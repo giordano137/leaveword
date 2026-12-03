@@ -23,6 +23,9 @@ var schema string
 
 const schemaVersion = 1
 
+// MaxSuspects bounds the suspected spam kept per form.
+const MaxSuspects = 500
+
 // ErrNotFound is returned when a form does not exist.
 var ErrNotFound = errors.New("not found")
 
@@ -43,6 +46,7 @@ type Stored struct {
 	ID        int64
 	FormID    string
 	CreatedAt time.Time
+	Suspect   bool
 }
 
 // Open opens or creates the database. A new file is readable by its owner only.
@@ -157,19 +161,27 @@ func (s *Store) Form(ctx context.Context, id string) (Form, error) {
 	return f, err
 }
 
-// Add saves a submission that has already been validated.
-func (s *Store) Add(ctx context.Context, formID string, in submission.Submission, now time.Time) error {
+// Add saves a submission that has already been validated. Suspected spam is
+// dropped once a form holds MaxSuspects of it.
+func (s *Store) Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool) error {
 	_, err := s.db.ExecContext(ctx,
-		`INSERT INTO submissions (form_id, intent, message, role, email, page, created_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		formID, in.Intent, in.Message, in.Role, in.Email, in.Page, now.Unix())
+		`INSERT INTO submissions (form_id, intent, message, role, email, page, created_at, suspect)
+		 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+		 WHERE NOT ?8 OR (SELECT COUNT(*) FROM submissions WHERE form_id = ?1 AND suspect) < ?9`,
+		formID, in.Intent, in.Message, in.Role, in.Email, in.Page, now.Unix(), suspect, MaxSuspects)
+	return err
+}
+
+// PurgeSuspects deletes suspected spam received before the given time.
+func (s *Store) PurgeSuspects(ctx context.Context, before time.Time) error {
+	_, err := s.db.ExecContext(ctx, "DELETE FROM submissions WHERE suspect AND created_at < ?", before.Unix())
 	return err
 }
 
 // List returns the submissions of one form, newest first.
 func (s *Store) List(ctx context.Context, formID string) ([]Stored, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, intent, message, role, email, page, created_at
+		`SELECT id, intent, message, role, email, page, created_at, suspect
 		 FROM submissions WHERE form_id = ? ORDER BY id DESC`, formID)
 	if err != nil {
 		return nil, err
@@ -180,7 +192,7 @@ func (s *Store) List(ctx context.Context, formID string) ([]Stored, error) {
 	for rows.Next() {
 		st := Stored{FormID: formID}
 		var created int64
-		if err := rows.Scan(&st.ID, &st.Intent, &st.Message, &st.Role, &st.Email, &st.Page, &created); err != nil {
+		if err := rows.Scan(&st.ID, &st.Intent, &st.Message, &st.Role, &st.Email, &st.Page, &created, &st.Suspect); err != nil {
 			return nil, err
 		}
 		st.CreatedAt = time.Unix(created, 0).UTC()
