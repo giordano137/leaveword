@@ -30,6 +30,7 @@ func TestValidate(t *testing.T) {
 		{"message not UTF-8", func(s *Submission) { s.Message = "\xff" }, ErrMessage},
 		{"unknown role", func(s *Submission) { s.Role = "admin" }, ErrRole},
 		{"email with display name", func(s *Submission) { s.Email = "A <a@example.org>" }, ErrEmail},
+		{"email with override character", func(s *Submission) { s.Email = "a\u202e@example.org" }, ErrEmail},
 		{"email without domain", func(s *Submission) { s.Email = "a" }, ErrEmail},
 		{"script address as page", func(s *Submission) { s.Page = "javascript:alert(1)" }, ErrPage},
 		{"page without host", func(s *Submission) { s.Page = "/docs" }, ErrPage},
@@ -56,6 +57,18 @@ func TestValidateCleans(t *testing.T) {
 	}
 	if got.Message != "Hello" {
 		t.Errorf("message = %q", got.Message)
+	}
+}
+
+func TestMessageHiddenCharacters(t *testing.T) {
+	in := valid()
+	in.Message = "a\r\nb\tc \x1b[2Jd\re\u202ef \U0001F469\u200d\U0001F4BB"
+	got, err := Validate(in, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "a\nb\tc [2Jdef \U0001F469\u200d\U0001F4BB"; got.Message != want {
+		t.Errorf("message = %q, want %q", got.Message, want)
 	}
 }
 

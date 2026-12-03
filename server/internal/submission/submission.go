@@ -59,14 +59,14 @@ type Submission struct {
 func Validate(in Submission, opts Options) (Submission, error) {
 	out := Submission{
 		Intent:  in.Intent,
-		Message: strings.TrimSpace(in.Message),
+		Message: strings.TrimSpace(cleanText(in.Message)),
 		Role:    in.Role,
 		Email:   strings.TrimSpace(in.Email),
 	}
 	if !slices.Contains(opts.Intents, out.Intent) {
 		return Submission{}, ErrIntent
 	}
-	if out.Message == "" || !utf8.ValidString(out.Message) || strings.ContainsRune(out.Message, 0) ||
+	if out.Message == "" || !utf8.ValidString(in.Message) || strings.ContainsRune(in.Message, 0) ||
 		utf8.RuneCountInString(out.Message) > opts.MessageLimit() {
 		return Submission{}, ErrMessage
 	}
@@ -84,9 +84,27 @@ func Validate(in Submission, opts Options) (Submission, error) {
 	return out, nil
 }
 
+// cleanText unifies line breaks and removes characters that are invisible but
+// can change how a terminal or page displays the text around them.
+func cleanText(s string) string {
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	return strings.Map(func(r rune) rune {
+		if r != '\n' && r != '\t' && isHidden(r) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
+// isHidden reports control characters and bidirectional overrides. Other format
+// characters stay, emoji sequences and some scripts need them.
+func isHidden(r rune) bool {
+	return unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r)
+}
+
 // validEmail accepts a bare address only, without a display name.
 func validEmail(s string) bool {
-	if len(s) > MaxEmail {
+	if len(s) > MaxEmail || strings.ContainsFunc(s, isHidden) {
 		return false
 	}
 	addr, err := mail.ParseAddress(s)
