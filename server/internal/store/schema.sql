@@ -17,7 +17,8 @@ CREATE TABLE submissions (
     role       TEXT NOT NULL,
     email      TEXT NOT NULL,
     page       TEXT NOT NULL,
-    created_at INTEGER NOT NULL -- Unix time in seconds
+    created_at INTEGER NOT NULL, -- Unix time in seconds
+    suspect    INTEGER NOT NULL  -- 1 if it looks like spam (ADR 0007)
 ) STRICT;
 
 CREATE INDEX submissions_by_form ON submissions (form_id, id);

@@ -39,7 +39,7 @@ func TestRoundTripSurvivesReopen(t *testing.T) {
 	}
 	in := submission.Submission{Intent: "idea", Message: "'); DROP TABLE forms;--", Page: "https://example.org/"}
 	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	if err := s.Add(ctx, form.ID, in, now); err != nil {
+	if err := s.Add(ctx, form.ID, in, now, false); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Close(); err != nil {
@@ -63,7 +63,7 @@ func TestUnknownForm(t *testing.T) {
 	if _, err := s.Form(ctx, "missing"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("Form: %v", err)
 	}
-	if err := s.Add(ctx, "missing", submission.Submission{}, time.Now()); err == nil {
+	if err := s.Add(ctx, "missing", submission.Submission{}, time.Now(), false); err == nil {
 		t.Error("Add accepted a submission for a form that does not exist")
 	}
 }
@@ -77,6 +77,40 @@ func TestFileIsPrivate(t *testing.T) {
 	}
 	if mode := info.Mode().Perm(); mode&0o077 != 0 {
 		t.Errorf("mode = %o", mode)
+	}
+}
+
+func TestSuspectsAreBoundedAndPurged(t *testing.T) {
+	ctx := context.Background()
+	s := open(t, filepath.Join(t.TempDir(), "q.db"))
+	if err := s.CreateForm(ctx, form); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Unix(1000, 0)
+	add := func(suspect bool) {
+		if err := s.Add(ctx, form.ID, submission.Submission{}, old, suspect); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count := func() int {
+		list, err := s.List(ctx, form.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(list)
+	}
+	for range MaxSuspects + 5 {
+		add(true)
+	}
+	add(false) // real messages are not affected by the bound
+	if got := count(); got != MaxSuspects+1 {
+		t.Fatalf("stored %d", got)
+	}
+	if err := s.PurgeSuspects(ctx, old.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if got := count(); got != 1 {
+		t.Fatalf("left %d, want the real message only", got)
 	}
 }
 
@@ -96,7 +130,7 @@ func TestSubmissionColumns(t *testing.T) {
 		}
 		got = append(got, name)
 	}
-	want := []string{"id", "form_id", "intent", "message", "role", "email", "page", "created_at"}
+	want := []string{"id", "form_id", "intent", "message", "role", "email", "page", "created_at", "suspect"}
 	if !slices.Equal(got, want) {
 		t.Errorf("columns = %v, want %v", got, want)
 	}
