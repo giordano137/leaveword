@@ -1,0 +1,9 @@
+[
+  { "in": "https://example.org/docs/start", "want": "https://example.org/docs/start" },
+  { "in": "https://user:secret@example.org/docs/a%2Fb?token=abc", "want": "https://example.org/docs/a%2Fb" },
+  { "in": "https://example.org/docs?page=2#risk-analysis", "want": "https://example.org/docs#risk-analysis" },
+  { "in": "https://example.org/docs#%C3%BCbersicht", "want": "https://example.org/docs#%C3%BCbersicht" },
+  { "in": "https://example.org/cb#access_token=abc&type=bearer", "want": "https://example.org/cb" },
+  { "in": "https://example.org/app#/reset/abc", "want": "https://example.org/app" },
+  { "in": "https://example.org/a#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "want": "https://example.org/a" }
+]

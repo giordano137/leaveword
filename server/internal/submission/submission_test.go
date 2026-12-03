@@ -1,7 +1,9 @@
 package submission
 
 import (
+	"encoding/json"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 )
@@ -47,16 +49,13 @@ func TestValidate(t *testing.T) {
 func TestValidateCleans(t *testing.T) {
 	in := valid()
 	in.Message = "  Hello \n"
-	in.Page = "https://user:secret@example.org/docs/a%2Fb?token=abc#part"
+	in.Page = "https://example.org/"
 	got, err := Validate(in, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got.Message != "Hello" {
 		t.Errorf("message = %q", got.Message)
-	}
-	if want := "https://example.org/docs/a%2Fb"; got.Page != want {
-		t.Errorf("page = %q, want %q", got.Page, want)
 	}
 }
 
@@ -72,6 +71,25 @@ func TestMessageLimit(t *testing.T) {
 		in.Message += "a"
 		if _, err := Validate(in, o); !errors.Is(err, ErrMessage) {
 			t.Errorf("limit %d: %d characters accepted", set, want+1)
+		}
+	}
+}
+
+// The widget has to show the same address as the server stores, so the cases
+// live outside the server and are meant to be used by both.
+func TestPageAddresses(t *testing.T) {
+	raw, err := os.ReadFile("../../../testdata/page-addresses.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct{ In, Want string }
+	if err := json.Unmarshal(raw, &cases); err != nil || len(cases) == 0 {
+		t.Fatalf("%d cases, %v", len(cases), err)
+	}
+	for _, c := range cases {
+		got, err := cleanPage(c.In)
+		if err != nil || got != c.Want {
+			t.Errorf("cleanPage(%q) = %q, %v, want %q", c.In, got, err, c.Want)
 		}
 	}
 }
