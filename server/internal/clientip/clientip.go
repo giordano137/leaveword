@@ -72,3 +72,6 @@ func parse(s string) netip.Addr {
 	}
 	return addr.Unmap().WithZone("")
 }
+
+// Trusted reports whether the connection comes from a configured proxy.
+func (r Resolver) Trusted(req *http.Request) bool { return r.trusts(parse(req.RemoteAddr)) }
