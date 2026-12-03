@@ -8,15 +8,17 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
-// The message limit counts characters, email and page address count bytes.
+// Message and anchor limits count characters, email and page address count bytes.
 const (
 	DefaultMaxMessage = 10_000
 	CeilingMaxMessage = 50_000 // no form can allow more
 	MaxEmail          = 254
 	MaxPage           = 2048
+	maxAnchor         = 100
 )
 
 var (
@@ -91,8 +93,9 @@ func validEmail(s string) bool {
 	return err == nil && addr.Address == s
 }
 
-// cleanPage keeps scheme, host and path. Query and fragment are dropped,
-// because they can carry tokens or other personal data.
+// cleanPage keeps scheme, host, path and a fragment that looks like a heading
+// anchor. User info and query are dropped, because they can carry tokens or
+// other personal data. A token inside the path is not detected.
 func cleanPage(s string) (string, error) {
 	if len(s) > MaxPage {
 		return "", ErrPage
@@ -101,5 +104,19 @@ func cleanPage(s string) (string, error) {
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
 		return "", ErrPage
 	}
-	return (&url.URL{Scheme: u.Scheme, Host: u.Host, Path: u.Path, RawPath: u.RawPath}).String(), nil
+	clean := &url.URL{Scheme: u.Scheme, Host: u.Host, Path: u.Path, RawPath: u.RawPath}
+	if isAnchor(u.Fragment) {
+		clean.Fragment, clean.RawFragment = u.Fragment, u.RawFragment
+	}
+	return clean.String(), nil
+}
+
+// isAnchor is a heuristic: letters, digits and a little punctuation, not too long.
+func isAnchor(s string) bool {
+	if s == "" || !utf8.ValidString(s) || utf8.RuneCountInString(s) > maxAnchor {
+		return false
+	}
+	return !strings.ContainsFunc(s, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsMark(r) && !unicode.IsDigit(r) && !strings.ContainsRune("-_.:", r)
+	})
 }
