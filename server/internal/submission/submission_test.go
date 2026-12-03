@@ -20,10 +20,10 @@ func TestValidate(t *testing.T) {
 	}{
 		{"minimal", func(*Submission) {}, nil},
 		{"with role and email", func(s *Submission) { s.Role, s.Email = "implementation", "a@example.org" }, nil},
-		{"longest message", func(s *Submission) { s.Message = strings.Repeat("ä", MaxMessage) }, nil},
+		{"longest message", func(s *Submission) { s.Message = strings.Repeat("ä", DefaultMaxMessage) }, nil},
 		{"unknown intent", func(s *Submission) { s.Intent = "other" }, ErrIntent},
 		{"blank message", func(s *Submission) { s.Message = " \n\t" }, ErrMessage},
-		{"message too long", func(s *Submission) { s.Message = strings.Repeat("ä", MaxMessage+1) }, ErrMessage},
+		{"message too long", func(s *Submission) { s.Message = strings.Repeat("ä", DefaultMaxMessage+1) }, ErrMessage},
 		{"message with NUL", func(s *Submission) { s.Message = "a\x00b" }, ErrMessage},
 		{"message not UTF-8", func(s *Submission) { s.Message = "\xff" }, ErrMessage},
 		{"unknown role", func(s *Submission) { s.Role = "admin" }, ErrRole},
@@ -57,5 +57,21 @@ func TestValidateCleans(t *testing.T) {
 	}
 	if want := "https://example.org/docs/a%2Fb"; got.Page != want {
 		t.Errorf("page = %q, want %q", got.Page, want)
+	}
+}
+
+func TestMessageLimit(t *testing.T) {
+	for set, want := range map[int]int{0: DefaultMaxMessage, -1: DefaultMaxMessage, 20: 20, 1_000_000: CeilingMaxMessage} {
+		o := opts
+		o.MaxMessage = set
+		in := valid()
+		in.Message = strings.Repeat("a", want)
+		if _, err := Validate(in, o); err != nil {
+			t.Errorf("limit %d: %d characters refused: %v", set, want, err)
+		}
+		in.Message += "a"
+		if _, err := Validate(in, o); !errors.Is(err, ErrMessage) {
+			t.Errorf("limit %d: %d characters accepted", set, want+1)
+		}
 	}
 }

@@ -17,7 +17,7 @@ var form = Form{
 	ID:      "f1",
 	Name:    "Docs",
 	Origins: []string{"https://example.org"},
-	Options: submission.Options{Intents: []string{"idea"}, Roles: []string{"implementation"}},
+	Options: submission.Options{Intents: []string{"idea"}, Roles: []string{"implementation"}, MaxMessage: 20_000},
 }
 
 func open(t *testing.T, path string) *Store {
