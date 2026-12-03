@@ -1,9 +1,10 @@
 CREATE TABLE forms (
-    id      TEXT PRIMARY KEY,
-    name    TEXT NOT NULL,
-    origins TEXT NOT NULL, -- JSON array of allowed origins
-    intents TEXT NOT NULL, -- JSON array of labels
-    roles   TEXT NOT NULL  -- JSON array of labels
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    origins     TEXT NOT NULL,   -- JSON array of allowed origins
+    intents     TEXT NOT NULL,   -- JSON array of labels
+    roles       TEXT NOT NULL,   -- JSON array of labels
+    max_message INTEGER NOT NULL -- characters, 0 means the default
 ) STRICT;
 
 -- No column for a client address, see ADR 0002.

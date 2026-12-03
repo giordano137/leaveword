@@ -11,11 +11,12 @@ import (
 	"unicode/utf8"
 )
 
-// Limits in characters, except for the email address and the page URL, in bytes.
+// The message limit counts characters, email and page address count bytes.
 const (
-	MaxMessage = 4000
-	MaxEmail   = 254
-	MaxPage    = 2048
+	DefaultMaxMessage = 10_000
+	CeilingMaxMessage = 50_000 // no form can allow more
+	MaxEmail          = 254
+	MaxPage           = 2048
 )
 
 var (
@@ -30,6 +31,16 @@ var (
 type Options struct {
 	Intents []string
 	Roles   []string
+	// MaxMessage is the longest message in characters. Zero means the default.
+	MaxMessage int
+}
+
+// MessageLimit is the limit that applies to this form.
+func (o Options) MessageLimit() int {
+	if o.MaxMessage <= 0 {
+		return DefaultMaxMessage
+	}
+	return min(o.MaxMessage, CeilingMaxMessage)
 }
 
 // Submission is one message sent through a form. Role and Email may be empty.
@@ -54,7 +65,7 @@ func Validate(in Submission, opts Options) (Submission, error) {
 		return Submission{}, ErrIntent
 	}
 	if out.Message == "" || !utf8.ValidString(out.Message) || strings.ContainsRune(out.Message, 0) ||
-		utf8.RuneCountInString(out.Message) > MaxMessage {
+		utf8.RuneCountInString(out.Message) > opts.MessageLimit() {
 		return Submission{}, ErrMessage
 	}
 	if out.Role != "" && !slices.Contains(opts.Roles, out.Role) {

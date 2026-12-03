@@ -113,8 +113,8 @@ func (s *Store) CreateForm(ctx context.Context, f Form) error {
 		cols[i] = string(b)
 	}
 	_, err := s.db.ExecContext(ctx,
-		"INSERT INTO forms (id, name, origins, intents, roles) VALUES (?, ?, ?, ?, ?)",
-		f.ID, f.Name, cols[0], cols[1], cols[2])
+		"INSERT INTO forms (id, name, origins, intents, roles, max_message) VALUES (?, ?, ?, ?, ?, ?)",
+		f.ID, f.Name, cols[0], cols[1], cols[2], f.Options.MaxMessage)
 	return err
 }
 
@@ -123,8 +123,8 @@ func (s *Store) Form(ctx context.Context, id string) (Form, error) {
 	f := Form{ID: id}
 	var origins, intents, roles []byte
 	err := s.db.QueryRowContext(ctx,
-		"SELECT name, origins, intents, roles FROM forms WHERE id = ?", id).
-		Scan(&f.Name, &origins, &intents, &roles)
+		"SELECT name, origins, intents, roles, max_message FROM forms WHERE id = ?", id).
+		Scan(&f.Name, &origins, &intents, &roles, &f.Options.MaxMessage)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Form{}, ErrNotFound
 	}
