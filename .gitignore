@@ -1,0 +1,17 @@
+# internal agent notes
+CLAUDE.md
+
+# OS
+.DS_Store
+
+# local configuration and data
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.db
+
+# dependencies and build output
+node_modules/
+dist/
