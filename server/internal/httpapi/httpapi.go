@@ -3,9 +3,12 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"mime"
@@ -44,6 +47,7 @@ type API struct {
 	Clients clientip.Resolver
 	Log     *slog.Logger
 	Key     []byte // signs form tokens
+	Widget  []byte // the built widget script, may be empty
 
 	warnProxy sync.Once
 }
@@ -80,7 +84,26 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/forms/{id}", a.settings)
 	mux.HandleFunc("POST /api/v1/forms/{id}/submissions", a.submit)
 	mux.HandleFunc("OPTIONS /api/v1/forms/{id}/submissions", a.preflight)
+	if len(a.Widget) > 0 {
+		mux.HandleFunc("GET /v1/widget.js", a.widget())
+	}
 	return a.recoverPanic(mux)
+}
+
+// widget serves the script to any website. Module scripts from another origin
+// need the CORS header. Which website may use a form is checked by the API.
+func (a *API) widget() http.HandlerFunc {
+	etag := fmt.Sprintf(`"%x"`, sha256.Sum256(a.Widget))
+	return func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Type", "text/javascript; charset=utf-8")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Access-Control-Allow-Origin", "*")
+		h.Set("Cross-Origin-Resource-Policy", "cross-origin")
+		h.Set("Cache-Control", "public, max-age=300")
+		h.Set("ETag", etag)
+		http.ServeContent(w, r, "widget.js", time.Time{}, bytes.NewReader(a.Widget))
+	}
 }
 
 // recoverPanic replaces the recovery of net/http, which logs the client address.

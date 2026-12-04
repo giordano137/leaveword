@@ -24,6 +24,7 @@ import (
 	"github.com/giordano137/quietform/server/internal/ratelimit"
 	"github.com/giordano137/quietform/server/internal/store"
 	"github.com/giordano137/quietform/server/internal/submission"
+	"github.com/giordano137/quietform/server/internal/widgetjs"
 )
 
 const usage = `usage:
@@ -93,7 +94,10 @@ func serve(ctx context.Context, s *store.Store, get func(string, string) string)
 		return fmt.Errorf("load key: %w", err)
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	api := &httpapi.API{Store: s, Key: key, Limiter: ratelimit.New(max, window), Clients: clients, Log: logger}
+	api := &httpapi.API{Store: s, Key: key, Widget: widgetjs.Script(), Limiter: ratelimit.New(max, window), Clients: clients, Log: logger}
+	if api.Widget == nil {
+		logger.Warn("built without the widget, /v1/widget.js is not served")
+	}
 	srv := &http.Server{
 		Addr:              get("LISTEN_ADDR", "127.0.0.1:8080"),
 		Handler:           api.Handler(),
