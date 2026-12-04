@@ -18,13 +18,18 @@ import (
 	"time"
 
 	"github.com/giordano137/quietform/server/internal/clientip"
+	"github.com/giordano137/quietform/server/internal/formtoken"
 	"github.com/giordano137/quietform/server/internal/ratelimit"
 	"github.com/giordano137/quietform/server/internal/store"
 	"github.com/giordano137/quietform/server/internal/submission"
 )
 
-// MinFillTime is how long a person needs at least to fill in the form.
-const MinFillTime = 3 * time.Second
+const (
+	// MinFillTime is how long a person needs at least to fill in the form.
+	MinFillTime = 3 * time.Second
+	// TokenLifetime is how long a form can stay open before it has to be loaded again.
+	TokenLifetime = 7 * 24 * time.Hour
+)
 
 // Store is what the handlers need from the database.
 type Store interface {
@@ -38,24 +43,39 @@ type API struct {
 	Limiter *ratelimit.Limiter
 	Clients clientip.Resolver
 	Log     *slog.Logger
+	Key     []byte // signs form tokens
 
 	warnProxy sync.Once
 }
 
 // request is the JSON a widget sends.
 type request struct {
-	Intent    string `json:"intent"`
-	Message   string `json:"message"`
-	Role      string `json:"role"`
-	Email     string `json:"email"`
-	Page      string `json:"page"`
-	Website   string `json:"website"`   // trap field, people leave it empty
-	ElapsedMS int64  `json:"elapsedMs"` // time between showing and sending
+	Intent  string `json:"intent"`
+	Message string `json:"message"`
+	Role    string `json:"role"`
+	Email   string `json:"email"`
+	Page    string `json:"page"`
+	Website string `json:"website"` // trap field, people leave it empty
+	Token   string `json:"token"`   // from the form settings
+}
+
+// settings is what a widget needs to show a form. Intents are objects, so that
+// fields such as a follow-up question can be added without a new API version.
+type settings struct {
+	Intents    []intent `json:"intents"`
+	Roles      []string `json:"roles"`
+	MaxMessage int      `json:"maxMessage"`
+	Token      string   `json:"token"`
+}
+
+type intent struct {
+	Label string `json:"label"`
 }
 
 // Handler returns the routes.
 func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v1/forms/{id}", a.settings)
 	mux.HandleFunc("POST /api/v1/forms/{id}/submissions", a.submit)
 	mux.HandleFunc("OPTIONS /api/v1/forms/{id}/submissions", a.preflight)
 	return a.recoverPanic(mux)
@@ -108,6 +128,19 @@ func (a *API) preflight(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (a *API) settings(w http.ResponseWriter, r *http.Request) {
+	form, _, ok := a.allowedForm(w, r)
+	if !ok {
+		return
+	}
+	out := settings{Intents: []intent{}, Roles: append([]string{}, form.Options.Roles...),
+		MaxMessage: form.Options.MessageLimit(), Token: formtoken.Sign(a.Key, form.ID, time.Now())}
+	for _, label := range form.Options.Intents {
+		out.Intents = append(out.Intents, intent{Label: label})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
 func (a *API) submit(w http.ResponseWriter, r *http.Request) {
 	form, origin, ok := a.allowedForm(w, r)
 	if !ok {
@@ -155,8 +188,14 @@ func (a *API) submit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	issued, signed := formtoken.Issued(a.Key, form.ID, in.Token)
+	age := time.Since(issued)
+	if signed && age > TokenLifetime {
+		reply(w, http.StatusUnprocessableEntity, "token_expired")
+		return
+	}
 	// Suspects get the same answer, so that a bot learns nothing.
-	suspect := in.Website != "" || in.ElapsedMS < MinFillTime.Milliseconds()
+	suspect := in.Website != "" || !signed || age < MinFillTime
 	if err := a.Store.Add(r.Context(), form.ID, clean, time.Now(), suspect); err != nil {
 		a.Log.Error("save submission", "error", err)
 		reply(w, http.StatusInternalServerError, "internal")
@@ -196,9 +235,13 @@ func code(err error) string {
 }
 
 func reply(w http.ResponseWriter, status int, result string) {
+	writeJSON(w, status, map[string]string{"result": result})
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]string{"result": result})
+	_ = json.NewEncoder(w).Encode(body)
 }

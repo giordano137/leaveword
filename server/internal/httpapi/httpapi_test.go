@@ -3,6 +3,7 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/giordano137/quietform/server/internal/clientip"
+	"github.com/giordano137/quietform/server/internal/formtoken"
 	"github.com/giordano137/quietform/server/internal/ratelimit"
 	"github.com/giordano137/quietform/server/internal/store"
 	"github.com/giordano137/quietform/server/internal/submission"
@@ -20,8 +22,17 @@ import (
 const (
 	site = "https://example.org"
 	path = "/api/v1/forms/f1/submissions"
-	good = `{"intent":"idea","message":"Hello","page":"https://example.org/docs","elapsedMs":5000}`
 )
+
+var key = []byte("test key")
+
+// body is a submission whose form was loaded the given time ago.
+func body(age time.Duration) string {
+	return `{"intent":"idea","message":"Hello","page":"https://example.org/docs","token":"` +
+		formtoken.Sign(key, "f1", time.Now().Add(-age)) + `"}`
+}
+
+var good = body(time.Minute)
 
 func setup(t *testing.T, max int) (http.Handler, *store.Store, *bytes.Buffer) {
 	t.Helper()
@@ -40,7 +51,7 @@ func setup(t *testing.T, max int) (http.Handler, *store.Store, *bytes.Buffer) {
 		t.Fatal(err)
 	}
 	logs := &bytes.Buffer{}
-	api := &API{Store: s, Limiter: ratelimit.New(max, time.Hour), Clients: clients,
+	api := &API{Store: s, Key: key, Limiter: ratelimit.New(max, time.Hour), Clients: clients,
 		Log: slog.New(slog.NewTextHandler(logs, nil))}
 	return api.Handler(), s, logs
 }
@@ -66,7 +77,9 @@ func TestSubmit(t *testing.T) {
 	}{
 		{"accepted", path, site, "application/json; charset=utf-8", good, 201, 1, false},
 		{"trap filled", path, site, "application/json", replace(`{`, `{"website":"x",`), 201, 1, true},
-		{"too fast", path, site, "application/json", replace(`5000`, `100`), 201, 1, true},
+		{"too fast", path, site, "application/json", body(time.Second), 201, 1, true},
+		{"no token", path, site, "application/json", replace(`"token":"`, `"token":"x`), 201, 1, true},
+		{"expired token", path, site, "application/json", body(TokenLifetime + time.Minute), 422, 0, false},
 		{"unknown form", "/api/v1/forms/no/submissions", site, "application/json", good, 404, 0, false},
 		{"foreign origin", path, "https://evil.example", "application/json", good, 403, 0, false},
 		{"no origin", path, "", "application/json", good, 403, 0, false},
@@ -93,6 +106,34 @@ func TestSubmit(t *testing.T) {
 				t.Errorf("suspect = %v", list[0].Suspect)
 			}
 		})
+	}
+}
+
+func TestSettings(t *testing.T) {
+	h, s, _ := setup(t, 1)
+	var token string
+	for range 3 { // loading does not use up the limit
+		w := send(h, "GET", "/api/v1/forms/f1", site, "", "")
+		var got settings
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || w.Code != 200 {
+			t.Fatalf("%d %v", w.Code, err)
+		}
+		if w.Header().Get("Access-Control-Allow-Origin") != site || len(got.Intents) != 1 ||
+			got.Intents[0].Label != "idea" || got.MaxMessage != 100 || !strings.Contains(w.Body.String(), `"roles":[]`) {
+			t.Fatalf("%s", w.Body)
+		}
+		token = got.Token
+	}
+	// A token that was just handed out is accepted, but too fresh to be a person.
+	sent := `{"intent":"idea","message":"Hi","page":"https://example.org/","token":"` + token + `"}`
+	if w := send(h, "POST", path, site, "application/json", sent); w.Code != 201 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if list, err := s.List(context.Background(), "f1"); err != nil || len(list) != 1 || !list[0].Suspect {
+		t.Fatalf("%+v %v", list, err)
+	}
+	if w := send(h, "GET", "/api/v1/forms/f1", "https://evil.example", "", ""); w.Code != 403 || strings.Contains(w.Body.String(), "token") {
+		t.Errorf("foreign origin: %d %s", w.Code, w.Body)
 	}
 }
 
