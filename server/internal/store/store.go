@@ -64,7 +64,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	}
 	// A file URI, so that characters such as "?" in the path are not read as options.
 	dsn := (&url.URL{Scheme: "file", Path: abs,
-		RawQuery: "_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000"}).String()
+		RawQuery: "_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000&_secure_delete=on"}).String()
 	db, err := sql.Open("sqlite3", dsn)
 	if err != nil {
 		return nil, err
@@ -174,7 +174,21 @@ func (s *Store) Add(ctx context.Context, formID string, in submission.Submission
 
 // PurgeSuspects deletes suspected spam received before the given time.
 func (s *Store) PurgeSuspects(ctx context.Context, before time.Time) error {
-	_, err := s.db.ExecContext(ctx, "DELETE FROM submissions WHERE suspect AND created_at < ?", before.Unix())
+	if _, err := s.db.ExecContext(ctx, "DELETE FROM submissions WHERE suspect AND created_at < ?", before.Unix()); err != nil {
+		return err
+	}
+	return s.erase(ctx)
+}
+
+// erase removes old content from the write-ahead log. secure_delete only
+// overwrites pages, earlier copies stay in the log until it is truncated.
+// Every function that deletes data has to call this.
+func (s *Store) erase(ctx context.Context) error {
+	var busy, logged, moved int
+	err := s.db.QueryRowContext(ctx, "PRAGMA wal_checkpoint(TRUNCATE)").Scan(&busy, &logged, &moved)
+	if err == nil && busy != 0 {
+		err = errors.New("deleted data is still in the log, the database is busy")
+	}
 	return err
 }
 
