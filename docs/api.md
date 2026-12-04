@@ -1,0 +1,49 @@
+# API v1
+
+The compatibility rules are in [ADR 0008](adr/0008-api-and-versions.md). This file describes the
+current contract. Nothing is released yet, so it may still change.
+
+Every request needs an `Origin` header that is on the list of the form.
+
+## `GET /api/v1/forms/{id}`
+
+The settings of a form. Load them when the form comes into view.
+
+```json
+{ "intents": [{ "label": "Share an idea" }], "roles": [], "maxMessage": 10000, "token": "..." }
+```
+
+`token` is a signed time stamp for this form. It is sent back with the submission and is valid for
+7 days.
+
+## `POST /api/v1/forms/{id}/submissions`
+
+`Content-Type: application/json`. Unknown fields are rejected.
+
+| Field | Content |
+|---|---|
+| `intent` | one of the labels of the form |
+| `message` | at most `maxMessage` characters |
+| `role` | empty or one of the roles |
+| `email` | empty or a bare address |
+| `page` | address of the page, on the same origin as the request |
+| `website` | trap field, stays empty |
+| `token` | from the settings |
+
+## Results
+
+Errors and the answer to a submission are `{"result": "..."}`.
+
+| Status | Result |
+|---|---|
+| 201 | `received` |
+| 400 | `invalid_json` |
+| 403 | `origin_not_allowed` |
+| 404 | `unknown_form` |
+| 413 | `too_large` |
+| 415 | `json_required` |
+| 422 | `invalid_intent`, `invalid_message`, `invalid_role`, `invalid_email`, `invalid_page`, `token_expired` |
+| 429 | `too_many_requests` |
+| 500 | `internal` |
+
+On `token_expired` a widget loads the settings again and keeps what was typed.

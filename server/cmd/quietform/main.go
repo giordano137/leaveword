@@ -88,8 +88,12 @@ func serve(ctx context.Context, s *store.Store, get func(string, string) string)
 	if err != nil {
 		return fmt.Errorf("TRUSTED_PROXIES: %w", err)
 	}
+	key, err := s.Secret(ctx, "form-token")
+	if err != nil {
+		return fmt.Errorf("load key: %w", err)
+	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	api := &httpapi.API{Store: s, Limiter: ratelimit.New(max, window), Clients: clients, Log: logger}
+	api := &httpapi.API{Store: s, Key: key, Limiter: ratelimit.New(max, window), Clients: clients, Log: logger}
 	srv := &http.Server{
 		Addr:              get("LISTEN_ADDR", "127.0.0.1:8080"),
 		Handler:           api.Handler(),
