@@ -29,6 +29,10 @@ var (
 	ErrPage    = errors.New("invalid page address")
 )
 
+// BuiltinIntents are stored by these IDs. A widget shows them in the language of
+// the page. Any other intent of a form is its own label (ADR 0011).
+var BuiltinIntents = []string{"feedback", "idea", "wish", "question"}
+
 // Options are the choices a form offers.
 type Options struct {
 	Intents []string
