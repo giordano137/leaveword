@@ -109,6 +109,23 @@ func TestPreflight(t *testing.T) {
 	}
 }
 
+type panicking struct{ Store }
+
+func (panicking) Form(context.Context, string) (store.Form, error) { panic("secret input") }
+
+func TestPanicIsLoggedWithoutItsValue(t *testing.T) {
+	logs := &bytes.Buffer{}
+	api := &API{Store: panicking{}, Log: slog.New(slog.NewTextHandler(logs, nil))}
+	w := send(api.Handler(), "POST", path, site, "application/json", good)
+	out := logs.String()
+	if w.Code != 500 || !strings.Contains(out, "httpapi_test.go") {
+		t.Fatalf("%d %q", w.Code, out)
+	}
+	if strings.Contains(out, "secret input") || strings.Contains(out, "192.0.2.1") {
+		t.Errorf("log leaks: %q", out)
+	}
+}
+
 func TestRateLimitAndLogs(t *testing.T) {
 	h, _, logs := setup(t, 1)
 	send(h, "POST", path, site, "application/json", good)
