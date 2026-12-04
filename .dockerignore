@@ -1,0 +1,12 @@
+# Only what the build needs, so no local data or notes reach the builder.
+*
+!server
+!widget
+widget/node_modules
+widget/demo
+server/internal/widgetjs/dist/*
+!server/internal/widgetjs/dist/.gitkeep
+**/*.db
+**/*.sqlite*
+**/.env*
+**/.DS_Store
