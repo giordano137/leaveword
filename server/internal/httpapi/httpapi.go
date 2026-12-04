@@ -11,6 +11,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
@@ -65,7 +66,8 @@ func (a *API) recoverPanic(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if v := recover(); v != nil {
-				a.Log.Error("panic in handler", "type", slog.AnyValue(v).Kind().String())
+				// The panic value can contain input, so only the code path is logged.
+				a.Log.Error("panic in handler", "stack", string(debug.Stack()))
 				reply(w, http.StatusInternalServerError, "internal")
 			}
 		}()
