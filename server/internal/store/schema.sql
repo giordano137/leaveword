@@ -22,3 +22,8 @@ CREATE TABLE submissions (
 ) STRICT;
 
 CREATE INDEX submissions_by_form ON submissions (form_id, id);
+
+CREATE TABLE secrets (
+    name  TEXT PRIMARY KEY,
+    value BLOB NOT NULL
+) STRICT;
