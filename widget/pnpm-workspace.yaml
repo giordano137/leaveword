@@ -1,0 +1,3 @@
+# Install scripts of dependencies are not run. esbuild works without its own.
+allowBuilds:
+  esbuild: false
