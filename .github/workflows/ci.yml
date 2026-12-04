@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays, to learn about new vulnerabilities in quiet weeks
   push:
     branches: [main]
   pull_request:
