@@ -51,6 +51,16 @@ function backgroundOf(el: Element): string {
   return "";
 }
 
+/** Works for any CSS color syntax, because the canvas does the parsing. */
+function isDark(color: string): boolean {
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx || !color) return false;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 110;
+}
+
 class QuietForm extends HTMLElement {
   #root = this.attachShadow({ mode: "open" });
   #view?: IntersectionObserver;
@@ -68,6 +78,7 @@ class QuietForm extends HTMLElement {
     this.#matchHost();
     this.#theme = new MutationObserver(() => this.#matchHost());
     for (const node of [document.documentElement, document.body]) this.#theme.observe(node, { attributes: true });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.#matchHost());
 
     // Ask the server only once the form is about to be seen (ADR 0009).
     this.#view = new IntersectionObserver((entries) => {
@@ -88,6 +99,9 @@ class QuietForm extends HTMLElement {
     if (bg) this.style.setProperty("--host-bg", bg);
     else this.style.removeProperty("--host-bg");
     this.style.setProperty("--host-text", getComputedStyle(this).color);
+    // Only set when it changes, the observer below must not see its own work.
+    const dark = isDark(bg);
+    if (dark !== this.hasAttribute("data-dark")) this.toggleAttribute("data-dark", dark);
   }
 
   #endpoint(path: string) {
@@ -137,7 +151,7 @@ class QuietForm extends HTMLElement {
     const count = h("p", { class: "count", hidden: "", "aria-live": "polite" });
 
     const section = h("select", { id: "section", name: "section" });
-    const sectionBox = h("div", { class: "block" }, h("label", { class: "label", for: "section" }, t("section")), section);
+    const sectionBox = h("div", { class: "block" }, h("label", { class: "label", for: "section" }, t("section")), h("div", { class: "select" }, section));
     // Read again on every choice: single page applications swap the content.
     const readSections = () => {
       const headings = [...document.querySelectorAll<HTMLElement>("h2[id], h3[id]")].filter((el) => isAnchor(el.id));
