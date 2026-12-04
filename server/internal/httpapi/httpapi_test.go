@@ -137,6 +137,25 @@ func TestSettings(t *testing.T) {
 	}
 }
 
+func TestWidget(t *testing.T) {
+	h := (&API{Widget: []byte("export {}")}).Handler()
+	w := send(h, "GET", "/v1/widget.js", "https://anywhere.example", "", "")
+	if w.Code != 200 || w.Body.String() != "export {}" || w.Header().Get("Access-Control-Allow-Origin") != "*" ||
+		!strings.HasPrefix(w.Header().Get("Content-Type"), "text/javascript") {
+		t.Fatalf("%d %v %q", w.Code, w.Header(), w.Body)
+	}
+	req := httptest.NewRequest("GET", "/v1/widget.js", nil)
+	req.Header.Set("If-None-Match", w.Header().Get("ETag"))
+	cached := httptest.NewRecorder()
+	h.ServeHTTP(cached, req)
+	if cached.Code != 304 {
+		t.Errorf("status %d with a matching ETag", cached.Code)
+	}
+	if got := send((&API{}).Handler(), "GET", "/v1/widget.js", "", "", ""); got.Code != 404 {
+		t.Errorf("status %d without a built widget", got.Code)
+	}
+}
+
 func TestPreflight(t *testing.T) {
 	h, _, _ := setup(t, 1)
 	for range 3 { // preflights do not use up the limit
