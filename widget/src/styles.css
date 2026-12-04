@@ -1,18 +1,20 @@
 /* Websites adjust the look with --qf-accent, --qf-on-accent, --qf-bg and --qf-text. */
-:host { display:block; container-type:inline-size; text-align:start; }
+:host { display:block; container-type:inline-size; text-align:start; max-width:var(--qf-max-width,560px); font-size:.94em; }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
 
 .card { --accent:var(--qf-accent,#0b6e75); --on-accent:var(--qf-on-accent,#fff);
   --bg:var(--qf-bg,var(--host-bg,#fff)); --text:var(--qf-text,var(--host-text,#17202a));
   --soft:color-mix(in oklab,var(--accent) 7%,var(--bg)); --edge:color-mix(in oklab,var(--text) 13%,var(--bg)); --dim:color-mix(in oklab,var(--text) 68%,var(--bg));
-  position:relative; isolation:isolate; overflow:hidden; border-radius:26px; background:var(--bg); color:var(--text); line-height:1.5;
+  position:relative; isolation:isolate; overflow:hidden; border-radius:20px; background:var(--bg); color:var(--text); line-height:1.5;
   box-shadow:0 0 0 1px var(--edge),0 2px 4px color-mix(in oklab,var(--text) 5%,transparent),0 30px 60px -30px color-mix(in oklab,var(--accent) 45%,transparent); }
-header { position:relative; isolation:isolate; padding:clamp(22px,5cqi,34px); background:radial-gradient(120% 160% at 100% 0,color-mix(in oklab,var(--accent) 24%,var(--bg)),var(--soft) 65%); }
+/* A darker page needs a lighter default accent to stay readable. */
+:host([data-dark]) .card { --accent:var(--qf-accent,#6ccbd3); --on-accent:var(--qf-on-accent,#06201f); }
+header { position:relative; isolation:isolate; padding:clamp(16px,4cqi,22px); background:radial-gradient(120% 160% at 100% 0,color-mix(in oklab,var(--accent) 24%,var(--bg)),var(--soft) 65%); }
 header::before { content:""; position:absolute; inset:0; z-index:-1; background:radial-gradient(color-mix(in oklab,var(--text) 22%,transparent) 1px,transparent 1.5px) 0 0/18px 18px; mask-image:radial-gradient(90% 100% at 85% 0,#000,transparent 75%); }
-h2 { margin:0; font-size:clamp(1.5rem,5.5cqi,2rem); line-height:1.15; letter-spacing:-.025em; text-wrap:balance; color:inherit; }
-header p { margin:8px 0 0; color:var(--dim); max-width:44ch; }
-.body { padding:clamp(16px,4cqi,28px); }
+h2 { margin:0; font-size:clamp(1.2rem,4.5cqi,1.4rem); line-height:1.2; letter-spacing:-.025em; text-wrap:balance; color:inherit; }
+header p { margin:4px 0 0; color:var(--dim); max-width:48ch; font-size:.92em; }
+.body { padding:clamp(12px,3cqi,18px); }
 fieldset { border:0; margin:0; padding:0; min-inline-size:0; }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 /* The trap field. Off screen, so that simple bots still fill it. */
@@ -21,28 +23,32 @@ fieldset { border:0; margin:0; padding:0; min-inline-size:0; }
 .tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
 .tile,.chip { position:relative; cursor:pointer; }
 .tile input,.chip input { position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; }
-.tile { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:16px 8px 14px; min-height:44px; border-radius:18px; background:var(--soft); box-shadow:inset 0 0 0 1px var(--edge); text-align:center; font-weight:600; font-size:.9rem; line-height:1.25; overflow-wrap:anywhere;
+.tile { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:5px; padding:10px 4px 9px; min-height:44px; border-radius:13px; background:var(--soft); box-shadow:inset 0 0 0 1px var(--edge); text-align:center; font-weight:600; font-size:.82rem; letter-spacing:-.005em; line-height:1.25; overflow-wrap:anywhere;
   transition:transform .2s,background .2s,box-shadow .2s,padding .6s cubic-bezier(.4,0,.2,1),gap .6s cubic-bezier(.4,0,.2,1),border-radius .6s; }
-.tile svg { flex:none; width:26px; height:26px; fill:none; stroke:var(--accent); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; transition:height .6s cubic-bezier(.4,0,.2,1),opacity .35s; }
+.tile svg { flex:none; width:20px; height:20px; fill:none; stroke:var(--accent); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; transition:height .6s cubic-bezier(.4,0,.2,1),opacity .35s; }
 .tile:hover { transform:translateY(-2px); }
 .tile:not(:has(input:checked)):hover { background:radial-gradient(110px circle at var(--x,50%) var(--y,50%),color-mix(in oklab,var(--accent) 24%,transparent),transparent 70%),var(--soft); box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent) 55%,transparent); }
 .tile:active { transform:scale(.97); }
 .tile:has(input:checked) { background:var(--accent); color:var(--on-accent); box-shadow:0 10px 22px -12px var(--accent); }
 .tile:has(input:checked) svg { stroke:var(--on-accent); }
-.open .tile { padding:11px 8px; gap:0; border-radius:14px; }
+.open .tile { justify-content:center; padding:8px 6px; gap:0; border-radius:11px; }
 .open .tile svg { height:0; opacity:0; }
 
 /* Unfolds once a tile is chosen. 0fr to 1fr animates to the content height. */
 .unfold { display:grid; grid-template-rows:0fr; visibility:hidden; transition:grid-template-rows .65s cubic-bezier(.4,0,.2,1),visibility .65s; }
 .unfold > div { overflow:hidden; min-height:0; margin:0 -16px; }
 .open .unfold { grid-template-rows:1fr; visibility:visible; }
-.inner { padding:18px 16px 4px; }
+.inner { padding:14px 16px 4px; }
 .label { display:block; font-weight:600; margin-block-end:8px; padding:0; }
 .label span { font-weight:400; color:var(--dim); }
 .block { margin-block-start:14px; }
 textarea,input[type=email],select { width:100%; font:inherit; font-size:max(16px,1rem); color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:14px; padding:12px 14px; transition:border-color .2s,box-shadow .2s; }
-textarea { min-height:110px; max-height:45dvh; resize:vertical; field-sizing:content; }
+textarea { min-height:96px; max-height:45dvh; resize:vertical; field-sizing:content; }
 textarea:focus,input[type=email]:focus,select:focus { outline:2px solid transparent; border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in oklab,var(--accent) 25%,transparent); }
+/* The same height and shape as the other fields, with an arrow of its own. */
+select { appearance:none; -webkit-appearance:none; min-height:46px; padding-inline-end:40px; cursor:pointer; }
+.select { position:relative; }
+.select::after { content:""; position:absolute; inset-inline-end:18px; top:calc(50% - 6px); width:7px; height:7px; border:solid var(--dim); border-width:0 2px 2px 0; transform:rotate(45deg); pointer-events:none; }
 .count { margin:6px 0 0; font-size:.85rem; color:var(--dim); text-align:end; }
 .chips { display:flex; flex-wrap:wrap; gap:6px; }
 .chip { display:flex; align-items:center; min-height:40px; padding:4px 14px; border-radius:99px; background:var(--soft); font-size:.9rem; }
@@ -51,7 +57,7 @@ textarea:focus,input[type=email]:focus,select:focus { outline:2px solid transpar
 .extra { font:inherit; font-size:.9rem; cursor:pointer; min-height:40px; padding:4px 14px; border-radius:99px; border:1px dashed color-mix(in oklab,var(--text) 30%,var(--bg)); background:transparent; color:var(--dim); }
 .extra[aria-expanded=true] { border-style:solid; border-color:var(--accent); color:var(--text); }
 
-.send { position:relative; overflow:hidden; font:inherit; font-weight:700; cursor:pointer; width:100%; margin-block-start:18px; min-height:52px; border:0; border-radius:16px; background:var(--accent); color:var(--on-accent); box-shadow:0 12px 26px -14px var(--accent); transition:transform .15s,filter .2s; }
+.send { position:relative; overflow:hidden; font:inherit; font-weight:700; cursor:pointer; width:100%; margin-block-start:14px; min-height:46px; border:0; border-radius:12px; background:var(--accent); color:var(--on-accent); box-shadow:0 12px 26px -14px var(--accent); transition:transform .15s,filter .2s; }
 .send::after { content:""; position:absolute; inset:0; background:linear-gradient(105deg,transparent 40%,color-mix(in oklab,#fff 28%,transparent) 50%,transparent 60%); transform:translateX(-100%); }
 .send:hover { filter:brightness(1.08); }
 .send:hover::after { transform:translateX(100%); transition:transform .7s; }
