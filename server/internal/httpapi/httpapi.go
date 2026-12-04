@@ -68,8 +68,10 @@ type settings struct {
 	Token      string   `json:"token"`
 }
 
+// intent has no label if it is built in, the widget translates it then.
 type intent struct {
-	Label string `json:"label"`
+	ID    string `json:"id"`
+	Label string `json:"label,omitempty"`
 }
 
 // Handler returns the routes.
@@ -135,8 +137,12 @@ func (a *API) settings(w http.ResponseWriter, r *http.Request) {
 	}
 	out := settings{Intents: []intent{}, Roles: append([]string{}, form.Options.Roles...),
 		MaxMessage: form.Options.MessageLimit(), Token: formtoken.Sign(a.Key, form.ID, time.Now())}
-	for _, label := range form.Options.Intents {
-		out.Intents = append(out.Intents, intent{Label: label})
+	for _, id := range form.Options.Intents {
+		it := intent{ID: id}
+		if !slices.Contains(submission.BuiltinIntents, id) {
+			it.Label = id
+		}
+		out.Intents = append(out.Intents, it)
 	}
 	writeJSON(w, http.StatusOK, out)
 }

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -42,7 +43,7 @@ func setup(t *testing.T, max int) (http.Handler, *store.Store, *bytes.Buffer) {
 	}
 	t.Cleanup(func() { s.Close() })
 	err = s.CreateForm(context.Background(), store.Form{ID: "f1", Name: "Docs", Origins: []string{site},
-		Options: submission.Options{Intents: []string{"idea"}, MaxMessage: 100}})
+		Options: submission.Options{Intents: []string{"idea", "Report a bug"}, MaxMessage: 100}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,8 +119,7 @@ func TestSettings(t *testing.T) {
 		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || w.Code != 200 {
 			t.Fatalf("%d %v", w.Code, err)
 		}
-		if w.Header().Get("Access-Control-Allow-Origin") != site || len(got.Intents) != 1 ||
-			got.Intents[0].Label != "idea" || got.MaxMessage != 100 || !strings.Contains(w.Body.String(), `"roles":[]`) {
+		if w.Header().Get("Access-Control-Allow-Origin") != site || !slices.Equal(got.Intents, []intent{{ID: "idea"}, {ID: "Report a bug", Label: "Report a bug"}}) || got.MaxMessage != 100 || !strings.Contains(w.Body.String(), `"roles":[]`) {
 			t.Fatalf("%s", w.Body)
 		}
 		token = got.Token

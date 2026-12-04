@@ -10,8 +10,16 @@ Every request needs an `Origin` header that is on the list of the form.
 The settings of a form. Load them when the form comes into view.
 
 ```json
-{ "intents": [{ "label": "Share an idea" }], "roles": [], "maxMessage": 10000, "token": "..." }
+{
+  "intents": [{ "id": "idea" }, { "id": "Report a bug", "label": "Report a bug" }],
+  "roles": [],
+  "maxMessage": 10000,
+  "token": "..."
+}
 ```
+
+An intent without a `label` is built in (`feedback`, `idea`, `wish`, `question`) and the widget shows
+it in the language of the page. A `label`, where present, is shown as it is.
 
 `token` is a signed time stamp for this form. It is sent back with the submission and is valid for
 7 days.
@@ -22,7 +30,7 @@ The settings of a form. Load them when the form comes into view.
 
 | Field | Content |
 |---|---|
-| `intent` | one of the labels of the form |
+| `intent` | the `id` of one of the intents of the form |
 | `message` | at most `maxMessage` characters |
 | `role` | empty or one of the roles |
 | `email` | empty or a bare address |

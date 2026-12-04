@@ -170,7 +170,7 @@ func addForm(ctx context.Context, s *store.Store, args []string, out io.Writer) 
 		ID:      strings.ToLower(rand.Text()),
 		Name:    *name,
 		Origins: allowed,
-		Options: submission.Options{Intents: []string{"Give feedback", "Share an idea", "Wish for something", "Ask a question"}},
+		Options: submission.Options{Intents: submission.BuiltinIntents},
 	}
 	if err := s.CreateForm(ctx, form); err != nil {
 		return err
