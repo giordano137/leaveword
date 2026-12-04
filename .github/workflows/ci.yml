@@ -57,6 +57,19 @@ jobs:
       - run: pnpm run test
       - run: pnpm run build
 
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag quietform:ci .
+      - name: The image starts and serves the widget
+        run: |
+          docker run --detach --name quietform --publish 127.0.0.1:8080:8080 quietform:ci
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 \
+            --output /dev/null http://127.0.0.1:8080/v1/widget.js || { docker logs quietform; exit 1; }
+
   commits:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
