@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -29,7 +30,7 @@ import (
 
 const usage = `usage:
   quietform serve
-  quietform form add -name NAME -origin https://example.org [-origin ...]
+  quietform form add -name NAME -origin https://example.org [-origin ...] [-role ROLE ...]
   quietform list FORM_ID
 
 environment:
@@ -138,6 +139,20 @@ func serve(ctx context.Context, s *store.Store, get func(string, string) string)
 	}
 }
 
+// roles collects repeated -role flags.
+type roles []string
+
+func (r *roles) String() string { return strings.Join(*r, ", ") }
+
+func (r *roles) Set(v string) error {
+	v = strings.TrimSpace(v)
+	if v == "" || slices.Contains(*r, v) {
+		return errors.New("a role must not be empty or repeated")
+	}
+	*r = append(*r, v)
+	return nil
+}
+
 type origins []string
 
 func (o *origins) String() string { return strings.Join(*o, " ") }
@@ -164,6 +179,8 @@ func addForm(ctx context.Context, s *store.Store, args []string, out io.Writer) 
 	name := flags.String("name", "", "name of the form")
 	var allowed origins
 	flags.Var(&allowed, "origin", "website that may use the form, repeatable")
+	var offered roles
+	flags.Var(&offered, "role", "role a sender can choose, repeatable")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -174,7 +191,7 @@ func addForm(ctx context.Context, s *store.Store, args []string, out io.Writer) 
 		ID:      strings.ToLower(rand.Text()),
 		Name:    *name,
 		Origins: allowed,
-		Options: submission.Options{Intents: submission.BuiltinIntents},
+		Options: submission.Options{Intents: submission.BuiltinIntents, Roles: offered},
 	}
 	if err := s.CreateForm(ctx, form); err != nil {
 		return err
