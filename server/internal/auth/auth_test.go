@@ -101,6 +101,25 @@ func TestSignInAndSessions(t *testing.T) {
 		return err == nil
 	}
 
+	// Repeated failures make the next attempt wait, also the right one.
+	var waited []time.Duration
+	a.Wait = func(_ context.Context, d time.Duration) error { waited = append(waited, d); return nil }
+	for range 6 {
+		a.Authenticate(ctx, "eve@example.org", "wrong")
+	}
+	if len(waited) != 3 || waited[0] != 500*time.Millisecond || waited[2] != 2*time.Second {
+		t.Errorf("waited %v", waited)
+	}
+	waited = nil
+	if _, err := a.Authenticate(ctx, "ada@example.org", password); err != nil || len(waited) != 0 {
+		t.Errorf("another address waited %v, %v", waited, err)
+	}
+	now = now.Add(forgetAfter)
+	a.Authenticate(ctx, "eve@example.org", "wrong")
+	if len(waited) != 0 {
+		t.Errorf("not forgotten: %v", waited)
+	}
+
 	// The password stage is short, and completing it replaces the value.
 	partial := start(storage.StagePassword)
 	if s, _, _ := a.Resume(ctx, partial); s.Stage != storage.StagePassword || a.Fresh(s) {

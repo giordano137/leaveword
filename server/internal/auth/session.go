@@ -66,6 +66,10 @@ type Service struct {
 	Store     Store
 	Lifetimes Lifetimes
 	Now       func() time.Time
+	// Wait pauses after repeated failures. Nil means no pause.
+	Wait func(ctx context.Context, d time.Duration) error
+
+	failures failures
 
 	dummyOnce sync.Once
 	dummy     string
@@ -77,7 +81,13 @@ func NormalizeEmail(email string) string { return strings.ToLower(strings.TrimSp
 // Authenticate checks email and password. An unknown or disabled account costs
 // the same time as a wrong password and gets the same answer.
 func (a *Service) Authenticate(ctx context.Context, email, password string) (storage.Account, error) {
-	account, err := a.Store.AccountByEmail(ctx, NormalizeEmail(email))
+	email = NormalizeEmail(email)
+	if d := a.failures.delay(email, a.Now()); d > 0 && a.Wait != nil {
+		if err := a.Wait(ctx, d); err != nil {
+			return storage.Account{}, err
+		}
+	}
+	account, err := a.Store.AccountByEmail(ctx, email)
 	if err != nil && !errors.Is(err, storage.ErrNotFound) {
 		return storage.Account{}, err
 	}
@@ -91,8 +101,10 @@ func (a *Service) Authenticate(ctx context.Context, email, password string) (sto
 		return storage.Account{}, err
 	}
 	if !ok || !usable {
+		a.failures.add(email, a.Now())
 		return storage.Account{}, ErrSignIn
 	}
+	a.failures.clear(email)
 	return account, nil
 }
 

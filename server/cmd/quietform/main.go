@@ -20,6 +20,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/giordano137/quietform/server/internal/adminapi"
+	"github.com/giordano137/quietform/server/internal/auth"
 	"github.com/giordano137/quietform/server/internal/clientip"
 	"github.com/giordano137/quietform/server/internal/design"
 	"github.com/giordano137/quietform/server/internal/httpapi"
@@ -42,9 +44,20 @@ environment:
   LISTEN_ADDR        default 127.0.0.1:8080
   RATE_LIMIT_MAX     default 20
   RATE_LIMIT_WINDOW  default 1h
-  TRUSTED_PROXIES    addresses or ranges of reverse proxies, default none`
+  TRUSTED_PROXIES    addresses or ranges of reverse proxies, default none
+  SETUP_TOKEN        for creating the first admin, at least 32 characters,
+                     default a new one in the log
+  REQUIRE_ADMIN_2FA  default true
+  SESSION_IDLE_DAYS  default 7
+  SESSION_MAX_DAYS   default 30, at most 90`
 
 const suspectRetention = 30 * 24 * time.Hour
+
+// Attempts to set up or sign in per client.
+const (
+	signInAttempts = 10
+	signInWindow   = 15 * time.Minute
+)
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -98,6 +111,14 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 	if err != nil {
 		return fmt.Errorf("TRUSTED_PROXIES: %w", err)
 	}
+	lifetimes, err := auth.ParseLifetimes(get("SESSION_IDLE_DAYS", ""), get("SESSION_MAX_DAYS", ""))
+	if err != nil {
+		return err
+	}
+	secondFactor := get("REQUIRE_ADMIN_2FA", "true")
+	if secondFactor != "true" && secondFactor != "false" {
+		return errors.New("REQUIRE_ADMIN_2FA must be true or false")
+	}
 	key, err := s.Secret(ctx, "form-token")
 	if err != nil {
 		return fmt.Errorf("load key: %w", err)
@@ -107,9 +128,20 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 	if api.Widget == nil {
 		logger.Warn("built without the widget, /v1/widget.js is not served")
 	}
+	setupToken, err := adminapi.CheckSetup(ctx, s, get("SETUP_TOKEN", ""), logger)
+	if err != nil {
+		return err
+	}
+	admin := &adminapi.API{Store: s, Clients: clients, Log: logger,
+		Auth:       &auth.Service{Store: s, Lifetimes: lifetimes, Now: time.Now, Wait: auth.Sleep},
+		Limiter:    ratelimit.New(signInAttempts, signInWindow),
+		SetupToken: setupToken, RequireSecondFactor: secondFactor == "true"}
+	routes := http.NewServeMux()
+	routes.Handle("/api/admin/", admin.Handler())
+	routes.Handle("/", api.Handler())
 	srv := &http.Server{
 		Addr:              get("LISTEN_ADDR", "127.0.0.1:8080"),
-		Handler:           api.Handler(),
+		Handler:           routes,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -125,6 +157,9 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 		for {
 			if err := s.PurgeSuspects(ctx, time.Now().Add(-suspectRetention)); err != nil && ctx.Err() == nil {
 				logger.Error("purge suspects", "error", err)
+			}
+			if err := s.PurgeSessions(ctx, time.Now(), time.Now().Add(-lifetimes.Idle)); err != nil && ctx.Err() == nil {
+				logger.Error("purge sessions", "error", err)
 			}
 			if err := s.PurgeExpired(ctx, time.Now()); err != nil && ctx.Err() == nil {
 				logger.Error("purge expired", "error", err)

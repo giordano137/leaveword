@@ -56,6 +56,8 @@ type Session struct {
 type Accounts interface {
 	// CreateFirstAdmin saves an admin only while no admin exists, else ErrExists.
 	CreateFirstAdmin(ctx context.Context, a Account) error
+	// HasAdmin says whether setup is closed. A disabled admin counts.
+	HasAdmin(ctx context.Context) (bool, error)
 	// CreateAccount returns ErrExists for a taken email address.
 	CreateAccount(ctx context.Context, a Account) error
 	Account(ctx context.Context, id string) (Account, error)
