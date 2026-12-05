@@ -1,9 +1,10 @@
 <script lang="ts">
+  import Codes from "../components/Codes.svelte";
   import { Failed, type Admin, type KeyInfo, type SessionInfo } from "../lib/admin.ts";
   import { errorText } from "../lib/errors.ts";
   import { settings, t } from "../lib/settings.svelte.ts";
 
-  let { api, signOut }: { api: Admin; signOut: () => void } = $props();
+  let { api, email, signOut }: { api: Admin; email: string; signOut: () => void } = $props();
 
   let keys = $state<KeyInfo[]>([]);
   let codesLeft = $state(0);
@@ -75,7 +76,7 @@
   </form>
   {#if codes.length}
     <p>{t("codesText")}</p>
-    <ul class="codes">{#each codes as code (code)}<li>{code}</li>{/each}</ul>
+    <Codes {codes} {email} />
   {/if}
   {#if keys.length}
     <p class="dim">{codesLeft} {t("codesLeft")}</p>
@@ -110,6 +111,4 @@
   button { min-height: 40px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
   button:disabled { cursor: progress; opacity: 0.65; }
   .error { padding: 10px 12px; border: 1px solid var(--new); border-radius: 10px; }
-  .codes { columns: 2; padding: 12px 16px; font: 600 15px/2 ui-monospace, monospace; background: var(--paper); border-radius: 10px; }
-  .codes li { display: block; border: 0; padding: 0; }
 </style>

@@ -1,16 +1,19 @@
 <script lang="ts">
+  import Codes from "../components/Codes.svelte";
   import Logo from "../components/Logo.svelte";
   import { Failed, type Admin } from "../lib/admin.ts";
   import { errorText } from "../lib/errors.ts";
   import type { AuthScreen, Screen } from "../lib/screens.ts";
   import { t } from "../lib/settings.svelte.ts";
 
-  let { screen, go, api, minPassword, codes, done }: {
+  let { screen, go, api, minPassword, codes, email, done }: {
     screen: AuthScreen;
     go: (next: Screen) => void;
     api: Admin;
     minPassword: number;
     codes: string[];
+    /** Of the account that is signed in, if known. */
+    email: string;
     /** The server was asked: draw what follows. "next" is for the preview without a server. */
     done: (next: Screen, codes?: string[]) => void;
   } = $props();
@@ -47,6 +50,14 @@
     };
   }
 
+  // A typing mistake in a new password would only show at the next sign-in.
+  function same(event: Event) {
+    const form = (event.currentTarget as HTMLInputElement).form!;
+    const first = form.elements.namedItem("password") as HTMLInputElement;
+    const second = form.elements.namedItem("repeat") as HTMLInputElement;
+    second.setCustomValidity(second.value && second.value !== first.value ? t("passwordsDiffer") : "");
+  }
+
   function glow(event: PointerEvent) {
     const area = event.currentTarget as HTMLElement;
     const box = area.getBoundingClientRect();
@@ -57,7 +68,10 @@
 
 {#snippet newPassword()}
   <label>{t("newPasswordMin").replace("{n}", String(minPassword))}
-    <input name="password" type="password" required minlength={minPassword} maxlength="256" autocomplete="new-password" />
+    <input name="password" type="password" required minlength={minPassword} maxlength="256" autocomplete="new-password" oninput={same} />
+  </label>
+  <label>{t("repeatPassword")}
+    <input name="repeat" type="password" required autocomplete="new-password" oninput={same} />
   </label>
 {/snippet}
 
@@ -135,9 +149,7 @@
       {:else if screen === "codes"}
         <h1>{t("codesTitle")}</h1>
         <p>{t("codesText")}</p>
-        <ul class="codes">
-          {#each codes as code (code)}<li>{code}</li>{/each}
-        </ul>
+        <Codes {codes} {email} />
         <form onsubmit={submit("forms", async () => {})}>
           <label class="check"><input type="checkbox" required />{t("codesSaved")}</label>
           <button class="primary">{t("done")}</button>
@@ -232,7 +244,6 @@
   .error { margin: -6px 0 16px; padding: 10px 12px; color: var(--ink); border: 1px solid var(--new); border-radius: 10px; }
   .card .error { margin: -4px 0 16px; color: var(--ink); }
   button:disabled { cursor: progress; opacity: 0.65; }
-  .codes { columns: 2; margin: 0 0 18px; padding: 12px 18px; list-style: none; font: 600 15px/2 ui-monospace, monospace; background: oklch(0 0 0 / 0.25); border-radius: 10px; }
 
   @keyframes settle { from { translate: 0 -28px; opacity: 0; } }
   @keyframes float { 50% { transform: translateY(-6px); } }
