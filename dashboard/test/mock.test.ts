@@ -18,3 +18,10 @@ test("search and filters narrow the result", () => {
   const found = query(all, "doku", { ...filter, search: "VORLAGE", intent: "question" }, null, 100).items;
   assert.ok(found.every((s) => s.intent === "question" && s.message.includes("Vorlage")));
 });
+
+test("highlighted ones are found whether open or done, never in spam", () => {
+  const marked = seed(0).map((s) => ({ ...s, starred: true }));
+  const found = query(marked, "doku", { ...filter, box: "starred" }, null, 200).items;
+  assert.ok(found.some((s) => s.done) && found.some((s) => !s.done));
+  assert.ok(found.every((s) => !s.spam));
+});

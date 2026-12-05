@@ -88,5 +88,7 @@
   "empty": "Nothing here right now.",
   "more": "Show older",
   "loading": "Loading",
-  "collapse": "Show less"
+  "collapse": "Show less",
+  "starredBox": "Highlighted",
+  "highlight": "Highlight"
 }

@@ -1,9 +1,9 @@
 // Made-up forms and submissions, and the rules a server would apply to them.
 export type Intent = "feedback" | "idea" | "wish" | "question";
-export type Box = "open" | "done" | "spam";
+export type Box = "open" | "done" | "starred" | "spam";
 export type Submission = {
   id: number; formId: string; intent: Intent; message: string; role: string; email: string;
-  page: string; createdAt: number; unread: boolean; done: boolean; spam: boolean; note: string;
+  page: string; createdAt: number; unread: boolean; done: boolean; spam: boolean; starred: boolean; note: string;
 };
 export type Form = { id: string; name: string; origin: string; pages: string[] };
 export type Filter = { box: Box; intent: Intent | ""; page: string; search: string };
@@ -45,6 +45,7 @@ export function seed(now: number): Submission[] {
       unread: i < 3,
       done: i > 40 || (f === 1 && i > 8),
       spam: i % 29 === 7,
+      starred: false,
       note: "",
     })),
   );
@@ -56,7 +57,8 @@ export function query(all: Submission[], formId: string, filter: Filter, after: 
   const search = filter.search.trim().toLowerCase();
   const matches = all
     .filter((s) => s.formId === formId)
-    .filter((s) => (filter.box === "spam" ? s.spam : !s.spam && s.done === (filter.box === "done")))
+    // "starred" spans open and done, so good ones do not disappear once handled.
+    .filter((s) => (filter.box === "spam" ? s.spam : !s.spam && (filter.box === "starred" ? s.starred : s.done === (filter.box === "done"))))
     .filter((s) => !filter.intent || s.intent === filter.intent)
     .filter((s) => !filter.page || s.page === filter.page)
     .filter((s) => !search || `${s.message}\n${s.email}`.toLowerCase().includes(search))

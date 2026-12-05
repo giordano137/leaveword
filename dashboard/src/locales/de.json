@@ -88,5 +88,7 @@
   "empty": "Hier ist gerade nichts.",
   "more": "Ältere anzeigen",
   "loading": "Lädt",
-  "collapse": "Weniger anzeigen"
+  "collapse": "Weniger anzeigen",
+  "starredBox": "Hervorgehoben",
+  "highlight": "Hervorheben"
 }
