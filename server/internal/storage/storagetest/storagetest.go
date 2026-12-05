@@ -24,11 +24,14 @@ var ctx = context.Background()
 // Run runs all checks, each on a database of its own.
 func Run(t *testing.T, empty New) {
 	for name, check := range map[string]func(*testing.T, storage.Store){
-		"unknown":   unknown,
-		"order":     order,
-		"suspects":  suspects,
-		"publish":   publish,
-		"retention": retention,
+		"unknown":     unknown,
+		"order":       order,
+		"suspects":    suspects,
+		"publish":     publish,
+		"retention":   retention,
+		"first admin": firstAdmin,
+		"accounts":    accounts,
+		"sessions":    sessions,
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := empty(t)()

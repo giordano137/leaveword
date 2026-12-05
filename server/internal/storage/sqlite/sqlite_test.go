@@ -101,7 +101,7 @@ func TestSchema1KeepsItsData(t *testing.T) {
 		t.Fatalf("items = %v, err = %v", items, err)
 	}
 	var version, open_, starred int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 2 {
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion {
 		t.Fatalf("version = %d, err = %v", version, err)
 	}
 	if err := s.db.QueryRow("SELECT COUNT(*), SUM(starred) FROM submissions WHERE done_at IS NULL").Scan(&open_, &starred); err != nil || open_ != 1 || starred != 0 {

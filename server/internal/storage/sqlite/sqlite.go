@@ -25,8 +25,11 @@ var schema string
 //go:embed 002_dashboard.sql
 var dashboard string
 
+//go:embed 003_accounts.sql
+var accounts string
+
 // migrations[n] leads from schema n to n+1. A released step is never changed.
-var migrations = []string{schema, dashboard}
+var migrations = []string{schema, dashboard, accounts}
 
 var schemaVersion = len(migrations)
 
