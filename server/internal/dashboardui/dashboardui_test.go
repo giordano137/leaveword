@@ -35,6 +35,9 @@ func TestDirectory(t *testing.T) {
 		if w.Code != want || strings.Contains(w.Body.String(), "secret") {
 			t.Errorf("%s: %d, want %d", path, w.Code, want)
 		}
+		if w.Header().Get("Strict-Transport-Security") == "" {
+			t.Errorf("%s: no HSTS", path)
+		}
 		if csp := w.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "frame-ancestors 'none'") || strings.Contains(csp, "unsafe") {
 			t.Errorf("%s: policy %q", path, csp)
 		}
