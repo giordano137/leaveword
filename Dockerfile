@@ -12,6 +12,8 @@ WORKDIR /src/dashboard
 COPY dashboard/package.json dashboard/pnpm-lock.yaml dashboard/pnpm-workspace.yaml ./
 RUN npm install --global pnpm@12.6.0 && pnpm install --frozen-lockfile
 COPY dashboard/ ./
+# The preview runs the widget's own source.
+COPY widget/src/ ../widget/src/
 RUN pnpm run build
 
 # go-sqlite3 is C code, so the server needs cgo. The Debian release must match

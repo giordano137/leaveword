@@ -1,8 +1,9 @@
 <script lang="ts">
-  import type { Account, Role } from "../lib/api.ts";
+  import type { Role } from "../lib/admin.ts";
   import { setLanguage, setTheme, settings, t, type Theme } from "../lib/settings.svelte.ts";
   import { initials, locales, type Key, type Language } from "../lib/text.ts";
 
+  type Account = { name: string; email: string; role: Role; pendingRequests: number };
   let { account, open }: { account: Account; open: (page: "account" | "accounts" | "signout") => void } = $props();
 
   const roles: Record<Role, Key> = { admin: "roleAdmin", editor: "roleEditor", viewer: "roleViewer" };

@@ -1,19 +1,101 @@
 <script lang="ts">
-  import { getDesign, publishDesign, saveDraft, type Design } from "../lib/api.ts";
+  import de from "../../../widget/src/locales/de.json";
+  import type { Admin } from "../lib/admin.ts";
   import { accentForLogo, textOn } from "../lib/check.ts";
+  import { intentIds, toDoc, toFields, type Fields } from "../lib/design.ts";
+  import { codeOf, errorText } from "../lib/errors.ts";
   import { readLogo } from "../lib/logo.ts";
   import { t } from "../lib/settings.svelte.ts";
   import Preview from "./Preview.svelte";
 
-  let { formId }: { formId: string } = $props();
+  let { formId, api, signOut }: { formId: string; api: Admin; signOut: () => void } = $props();
 
-  let draft = $state<Design | null>(null);
+  let draft = $state<Fields | null>(null);
+  // What visitors see, and what the server holds as draft, as text to compare.
   let published = $state("");
-  const changed = $derived(draft !== null && JSON.stringify(draft) !== published);
+  let saved = "";
+  let version = 0;
+  let error = $state("");
+  let busy = $state(false);
+  const changed = $derived(draft !== null && JSON.stringify(toDoc(draft)) !== published);
   const on = $derived(draft ? textOn(draft.accent) : null);
 
   let suggested = $state<string[]>([]);
   let logoMessage = $state<"" | "noColours" | "badLogo">("");
+  const positions = [["", "logoAuto"], ["top", "logoTop"], ["side", "logoSide"]] as const;
+  // The built-in texts, shown where nothing of one's own is entered.
+  const builtIn = de as Record<string, string>;
+
+  function fail(e: unknown) {
+    const code = codeOf(e);
+    if (code === "sign_in_required") return signOut();
+    error = errorText(code);
+  }
+
+  async function load() {
+    try {
+      const state = await api.design(formId);
+      published = JSON.stringify(toDoc(toFields(state.published)));
+      draft = toFields(state.draft ?? state.published);
+      saved = JSON.stringify(toDoc(draft));
+      version = state.version;
+    } catch (e) {
+      fail(e);
+    }
+  }
+  void load();
+
+  // One save after the other, each with the version the one before returned.
+  let queue: Promise<void> = Promise.resolve();
+  function save(): Promise<void> {
+    queue = queue.then(async () => {
+      if (!draft) return;
+      const doc = toDoc($state.snapshot(draft));
+      const text = JSON.stringify(doc);
+      if (text === saved) return;
+      version = await api.saveDraft(formId, version, doc);
+      saved = text;
+      error = "";
+    });
+    const done = queue;
+    queue = queue.catch(() => {});
+    return done;
+  }
+
+  // Every change is kept as a draft, a moment after typing stops.
+  $effect(() => {
+    if (!draft) return;
+    JSON.stringify(draft);
+    const wait = setTimeout(() => save().catch(fail), 700);
+    return () => clearTimeout(wait);
+  });
+
+  async function publish() {
+    busy = true;
+    try {
+      await save();
+      const text = saved;
+      await api.publishDesign(formId, version);
+      version += 1;
+      published = text;
+    } catch (e) {
+      fail(e);
+    }
+    busy = false;
+  }
+
+  async function discard() {
+    busy = true;
+    try {
+      await queue;
+      await api.discardDraft(formId);
+      await load();
+      suggested = [];
+    } catch (e) {
+      fail(e);
+    }
+    busy = false;
+  }
 
   // The strongest colour is taken over at once. It stays a draft and can be changed.
   async function chooseLogo(input: HTMLInputElement) {
@@ -37,84 +119,107 @@
     suggested = [];
     logoMessage = "";
   }
-
-  async function load() {
-    const stored = await getDesign(formId);
-    published = JSON.stringify(stored.published);
-    draft = stored.draft;
-  }
-  load();
-
-  // Every change is kept as a draft. Visitors see it only after publishing.
-  $effect(() => {
-    if (draft) saveDraft(formId, $state.snapshot(draft));
-  });
-
-  async function publish() {
-    await publishDesign(formId);
-    published = JSON.stringify(draft);
-  }
-  function discard() {
-    draft = JSON.parse(published);
-  }
 </script>
 
+{#if error && !draft}<p role="alert">{error}</p>{/if}
 {#if draft && on}
   <div class="studio">
-    <div>
-      <details open>
-        <summary>{t("logoAndColour")}</summary>
-        <label>{t("logo")}<input type="file" accept=".svg,.png,.webp,image/svg+xml,image/png,image/webp" onchange={(e) => chooseLogo(e.currentTarget)} /></label>
-        {#if draft.logo}
-          <button class="plain" onclick={removeLogo}>{t("removeLogo")}</button>
-        {/if}
+    <div class="column">
+      <section>
+        <h2>{t("logo")}</h2>
+        <p class="dim">{t("logoHelp")}</p>
+        <div class="logo">
+          {#if draft.logo}<img src={draft.logo} alt="" />{/if}
+          <label class="file">{t(draft.logo ? "replaceLogo" : "chooseLogo")}<input type="file" accept=".svg,.png,.webp,image/svg+xml,image/png,image/webp" onchange={(e) => chooseLogo(e.currentTarget)} /></label>
+          {#if draft.logo}<button type="button" class="plain" onclick={removeLogo}>{t("removeLogo")}</button>{/if}
+        </div>
         {#if logoMessage}<p class="dim" role="status">{t(logoMessage)}</p>{/if}
+        {#if draft.logo}
+          <h3 id="position">{t("logoPosition")}</h3>
+          <div class="segments" role="radiogroup" aria-labelledby="position">
+            {#each positions as [value, label] (value)}
+              <label><input type="radio" name="position" {value} bind:group={draft.logoPosition} /><span>{t(label)}</span></label>
+            {/each}
+          </div>
+          {#if !draft.logoPosition}<p class="dim">{t("logoAutoHelp")}</p>{/if}
+        {/if}
+      </section>
+
+      <section>
+        <h2>{t("accent")}</h2>
         {#if suggested.length}
           <p class="dim">{t("fromLogo")}</p>
           <div class="swatches">
             {#each suggested as colour (colour)}
-              <button aria-label={colour} title={colour} aria-pressed={draft.accent === colour} style:background={colour} onclick={() => (draft!.accent = colour)}></button>
+              <button type="button" aria-label={colour} title={colour} aria-pressed={draft.accent === colour} style:background={colour} onclick={() => (draft!.accent = colour)}></button>
             {/each}
           </div>
         {/if}
-        <label>{t("accent")} <input type="color" bind:value={draft.accent} oninput={() => (draft!.beforeLogo = "")} /></label>
+        <label class="colour"><input type="color" bind:value={draft.accent} oninput={() => (draft!.beforeLogo = "")} /><span>{draft.accent}</span></label>
         <p class="dim">{t(on.color === "#fff" ? "contrastWhite" : "contrastBlack")} {on.ratio.toFixed(1)} : 1</p>
         <label class="check"><input type="checkbox" bind:checked={draft.beam} />{t("beam")}</label>
-      </details>
-      <details>
-        <summary>{t("texts")}</summary>
-        <label>{t("greeting")}<input bind:value={draft.greeting} maxlength="120" /></label>
-        <label>{t("subline")}<textarea bind:value={draft.subline} maxlength="300"></textarea></label>
-      </details>
-      <details>
-        <summary>{t("intentsAndRoles")}</summary>
-        {#each draft.tiles as tile, i (i)}
-          <fieldset>
-            <label>{t("tileLabel")} {i + 1}<input bind:value={tile.label} maxlength="40" /></label>
-            <label>{t("tileQuestion")}<input bind:value={tile.question} maxlength="120" /></label>
-          </fieldset>
+      </section>
+
+      <section>
+        <h2>{t("texts")}</h2>
+        <p class="dim">{t("emptyMeansStandard")}</p>
+        <label>{t("greeting")}<input bind:value={draft.title} maxlength="120" placeholder={builtIn.title} /></label>
+        <label>{t("subline")}<textarea bind:value={draft.lead} maxlength="300" placeholder={builtIn.lead}></textarea></label>
+      </section>
+
+      <section>
+        <h2>{t("intentsAndRoles")}</h2>
+        {#each intentIds as id, i (id)}
+          <details>
+            <summary>{draft.tiles[i]!.label || builtIn[`intent.${id}`] || id}</summary>
+            <label>{t("tileLabel")}<input bind:value={draft.tiles[i]!.label} maxlength="40" placeholder={builtIn[`intent.${id}`]} /></label>
+            <label>{t("tileQuestion")}<input bind:value={draft.tiles[i]!.question} maxlength="120" placeholder={builtIn[`question.${id}`]} /></label>
+          </details>
         {/each}
-        <label>{t("rolesLines")}<textarea bind:value={draft.roles}></textarea></label>
+        <label class="roles">{t("rolesLines")}<textarea bind:value={draft.roles}></textarea></label>
         <p class="dim">{t("noRoleStays")}</p>
-      </details>
-      <div class="actions">
-        <button class="primary" disabled={!changed} onclick={publish}>{t("publish")}</button>
-        <button class="plain" disabled={!changed} onclick={discard}>{t("discard")}</button>
+      </section>
+
+      <div class="savebar" class:pending={changed}>
+        {#if error}<p class="error" role="alert">{error}</p>{:else}<p role="status">{t(changed ? "unpublished" : "published")}</p>{/if}
+        <button type="button" class="plain" disabled={!changed || busy} onclick={discard}>{t("discard")}</button>
+        <button type="button" class="primary" disabled={!changed || busy} onclick={publish}>{t("publish")}</button>
       </div>
-      <p class="dim" role="status">{t(changed ? "unpublished" : "published")}</p>
     </div>
     <Preview design={draft} />
   </div>
 {/if}
 
 <style>
-  .studio { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px; align-items: start; }
-  .swatches { display: flex; gap: 8px; margin-bottom: 14px; }
-  .swatches button { width: 40px; height: 40px; border: 2px solid var(--line); border-radius: 50%; }
+  .studio { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; align-items: start; }
+  .column { display: grid; gap: 16px; }
+  section { padding: 20px 22px; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  h3 { margin: 16px 0 8px; font-size: 14px; }
+  p.dim { margin: 4px 0 10px; font-size: 14px; }
+  label { font-size: 14px; }
+  .logo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .logo img { height: 56px; max-width: 180px; object-fit: contain; border-radius: 12px; }
+  .file { position: relative; margin: 0; padding: 8px 16px; font-weight: 700; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .file:focus-within { outline: 3px solid var(--petrol); outline-offset: 2px; }
+  .segments { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+  .segments label { position: relative; margin: 0; font-weight: 400; }
+  .segments input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .segments span { display: block; padding: 6px 16px; color: var(--dim); border-radius: 9px; }
+  .segments input:checked + span { color: var(--on-petrol); background: var(--petrol); font-weight: 700; }
+  .segments input:focus-visible + span { outline: 3px solid var(--petrol); outline-offset: 2px; }
+  .swatches { display: flex; gap: 8px; margin-bottom: 12px; }
+  .swatches button { width: 38px; height: 38px; border: 2px solid var(--line); border-radius: 50%; }
   .swatches button[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--paper) inset; }
-  details { padding: 4px 0; border-bottom: 1px solid var(--line); }
-  summary { padding: 12px 0; font-weight: 700; cursor: pointer; }
-  fieldset { margin: 0 0 8px; padding: 0 0 0 12px; border: 0; border-left: 3px solid var(--line); }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .colour { display: inline-flex; align-items: center; gap: 10px; font-weight: 400; font-family: ui-monospace, monospace; }
+  .colour input { width: 52px; height: 38px; padding: 0; background: none; border: 0; cursor: pointer; }
+  details { border-bottom: 1px solid var(--line); }
+  summary { padding: 11px 0; font-weight: 600; cursor: pointer; }
+  .roles { margin-top: 18px; }
+  .savebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 8px 8px 16px; border: 1px solid transparent; border-radius: 14px; }
+  .savebar p { flex: 1; margin: 0; font-size: 14px; color: var(--dim); }
+  .savebar .error { color: light-dark(oklch(0.5 0.18 28), oklch(0.78 0.13 28)); }
+  .savebar.pending { position: sticky; bottom: 12px; z-index: 2; background: var(--raised); border-color: var(--line); box-shadow: 0 16px 40px -18px oklch(0 0 0 / 0.55); }
   @media (max-width: 900px) { .studio { grid-template-columns: minmax(0, 1fr); } }
 </style>

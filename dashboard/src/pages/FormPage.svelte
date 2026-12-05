@@ -2,15 +2,14 @@
   import type { Admin, FormInfo, Role } from "../lib/admin.ts";
   import { codeOf, errorText } from "../lib/errors.ts";
   import { t } from "../lib/settings.svelte.ts";
+  import Design from "./Design.svelte";
   import FormSettings from "./FormSettings.svelte";
   import Inbox from "./Inbox.svelte";
 
-  let { id, api, role, samples, back, signOut }: {
+  let { id, api, role, back, signOut }: {
     id: string;
     api: Admin;
     role: Role;
-    /** The design with made-up data, during development only. */
-    samples: typeof import("../lib/sample.ts") | null;
     back: () => void;
     signOut: () => void;
   } = $props();
@@ -50,19 +49,15 @@
       <button aria-current={tab === value ? "page" : undefined} onclick={() => (tab = value)}>{t(label)}</button>
     {/each}
   </nav>
-  {#if tab === "settings"}
-    <!-- Hiding is a courtesy. The server refuses others (ADR 0003). -->
-    {#if admin}
-      <FormSettings {form} {api} {signOut} saved={(next) => (form = next)} gone={back} />
-    {:else}
-      <p class="dim">{t("adminOnly")}</p>
-    {/if}
-  {:else if tab === "inbox"}
+  {#if tab === "inbox"}
     <Inbox formId={form.id} {api} {role} {signOut} />
-  {:else if samples}
-    <samples.Design formId={form.id} />
+  {:else if !admin}
+    <!-- Hiding is a courtesy. The server refuses others (ADR 0003). -->
+    <p class="dim">{t("adminOnly")}</p>
+  {:else if tab === "design"}
+    <Design formId={form.id} {api} {signOut} />
   {:else}
-    <p class="dim">{t("comingSoon")}</p>
+    <FormSettings {form} {api} {signOut} saved={(next) => (form = next)} gone={back} />
   {/if}
 {/if}
 

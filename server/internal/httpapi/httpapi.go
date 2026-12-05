@@ -77,6 +77,8 @@ type settings struct {
 	Accent     string   `json:"accent,omitempty"`
 	Beam       bool     `json:"beam,omitempty"`
 	Logo       string   `json:"logo,omitempty"` // relative to the root of the server
+	// "top" or "side", empty lets the widget decide.
+	LogoPosition string `json:"logoPosition,omitempty"`
 }
 
 // intent has no label if it is built in, the widget translates it then.
@@ -192,7 +194,8 @@ func (a *API) settings(w http.ResponseWriter, r *http.Request) {
 	}
 	out := settings{Intents: []intent{}, Roles: append([]string{}, form.Options.Roles...),
 		MaxMessage: form.Options.MessageLimit(), Token: formtoken.Sign(a.Key, form.ID, time.Now()),
-		Title: form.Design.Title, Lead: form.Design.Lead, Accent: form.Design.Accent, Beam: form.Design.Beam}
+		Title: form.Design.Title, Lead: form.Design.Lead, Accent: form.Design.Accent, Beam: form.Design.Beam,
+		LogoPosition: form.Design.LogoPosition}
 	if form.LogoHash != "" {
 		out.Logo = "v1/logos/" + url.PathEscape(form.ID) + "/" + form.LogoHash
 	}

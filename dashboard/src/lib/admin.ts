@@ -24,6 +24,13 @@ export type Item = {
   unread: boolean; done: boolean; spam: boolean; starred: boolean; note: string; noteVersion: number;
 };
 export type ItemChange = { done?: boolean; starred?: boolean; spam?: boolean; note?: string; noteVersion?: number };
+/** The design as the server stores it. Empty means what the widget does by itself. */
+export type DesignDoc = {
+  title?: string; lead?: string; accent?: string; beam?: boolean; logoPosition?: "top" | "side";
+  intents?: Record<string, { label?: string; question?: string }>;
+  roles: string[]; logo?: string;
+};
+export type DesignState = { published: DesignDoc; draft?: DesignDoc; version: number };
 export type SessionInfo = { id: string; device: string; created: string; lastSeen: string; current?: boolean };
 
 /** code is what the server answered, or "offline", "key_cancelled". */
@@ -97,6 +104,11 @@ export const admin = {
   markRead: (formId: string, id: number) => call("POST", `forms/${encodeURIComponent(formId)}/submissions/${id}/read`),
   change: (formId: string, id: number, change: ItemChange) => call<Item>("PATCH", `forms/${encodeURIComponent(formId)}/submissions/${id}`, change),
   deleteItem: (formId: string, id: number) => call("DELETE", `forms/${encodeURIComponent(formId)}/submissions/${id}`),
+  design: (formId: string) => call<DesignState>("GET", `forms/${encodeURIComponent(formId)}/design`),
+  saveDraft: async (formId: string, version: number, design: DesignDoc) =>
+    (await call<{ version: number }>("PUT", `forms/${encodeURIComponent(formId)}/design/draft`, { version, design })).version,
+  discardDraft: (formId: string) => call("DELETE", `forms/${encodeURIComponent(formId)}/design/draft`),
+  publishDesign: (formId: string, version: number) => call("POST", `forms/${encodeURIComponent(formId)}/design/publish`, { version }),
   expiring: async (id: string, months: number) => (await call<{ count: number }>("GET", `forms/${encodeURIComponent(id)}/expiring?months=${months}`)).count,
 };
 

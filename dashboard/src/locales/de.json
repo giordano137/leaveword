@@ -125,7 +125,7 @@
   "deleteFormText": "Das Formular und alle seine Meldungen werden gelöscht. Gib zur Bestätigung den Namen des Formulars ein.",
   "adminOnly": "Das können nur Admins ändern.",
   "logoAndColour": "Logo und Farbe",
-  "logo": "Logo (SVG, PNG oder WebP, höchstens 512 KB)",
+  "logo": "Logo",
   "removeLogo": "Logo entfernen",
   "fromLogo": "Farben aus deinem Logo",
   "noColours": "Das Logo hat keine Farbe zum Vorschlagen.",
@@ -196,5 +196,16 @@
   "err_unknown_submission": "Diese Meldung gibt es nicht mehr.",
   "err_invalid_filter": "Diese Suche ist nicht möglich.",
   "err_invalid_note": "So lässt sich die Notiz nicht speichern.",
-  "homePage": "Startseite"
+  "homePage": "Startseite",
+  "logoHelp": "SVG, PNG oder WebP, höchstens 512 KB.",
+  "chooseLogo": "Datei wählen",
+  "replaceLogo": "Ersetzen",
+  "logoPosition": "Position",
+  "logoAuto": "Automatisch",
+  "logoTop": "Oben",
+  "logoSide": "Daneben",
+  "logoAutoHelp": "Neben dem Text, wenn Platz ist und das Logo kompakt ist, sonst oben.",
+  "emptyMeansStandard": "Leere Felder nutzen die eingebauten Texte, in der Sprache der Besucher.",
+  "err_invalid_design": "So lässt sich die Gestaltung nicht speichern. Prüfe die Länge von Texten und Rollen.",
+  "err_no_draft": "Es gibt nichts zu veröffentlichen."
 }

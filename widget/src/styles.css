@@ -12,8 +12,16 @@
 :host([data-dark]) .card { --accent:var(--qf-accent,var(--qf-form-accent-dark,#6ccbd3)); --on-accent:var(--qf-on-accent,var(--qf-form-on-accent-dark,#06201f)); }
 header { position:relative; isolation:isolate; padding:clamp(16px,4cqi,22px); background:radial-gradient(120% 160% at 100% 0,color-mix(in oklab,var(--qf-accent,var(--qf-form-tint,var(--accent))) 30%,var(--bg)),color-mix(in oklab,var(--qf-accent,var(--qf-form-tint,var(--accent))) 8%,var(--bg)) 65%); }
 header::before { content:""; position:absolute; inset:0; z-index:-1; background:radial-gradient(color-mix(in oklab,var(--text) 22%,transparent) 1px,transparent 1.5px) 0 0/18px 18px; mask-image:radial-gradient(90% 100% at 85% 0,#000,transparent 75%); }
+/* Beside the text: asked for, or by itself for a compact logo where there is room (ADR 0017). */
+header.side { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:14px; align-content:center; align-items:center; }
+header.side .logo { grid-row:1 / span 2; height:56px; max-width:34cqi; margin:0; }
+@container (min-width:420px) {
+  header.auto.compact { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:14px; align-items:center; }
+  header.auto.compact .logo { grid-row:1 / span 2; height:56px; margin:0; }
+}
 /* 64 px high with rounded corners (ADR 0004). */
 .logo { display:block; height:64px; width:auto; max-width:min(260px,100%); object-fit:contain; object-position:left; border-radius:14px; margin-block-end:14px; }
+@container (max-width:419px) { header .logo, header.side .logo { height:44px; } }
 h2 { margin:0; font-size:clamp(1.2rem,4.5cqi,1.4rem); line-height:1.2; letter-spacing:-.025em; text-wrap:balance; color:inherit; }
 header p { margin:4px 0 0; color:var(--dim); max-width:48ch; font-size:.92em; }
 .body { padding:clamp(12px,3cqi,18px); }

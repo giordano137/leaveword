@@ -53,6 +53,7 @@ docker compose exec -T quietform quietform form design FORM_ID < design.json
   "lead": "No account needed.",
   "accent": "#243b30",
   "beam": false,
+  "logoPosition": "side",
   "intents": { "idea": { "label": "Share an idea", "question": "Which idea?" } },
   "roles": ["Operations", "Management"],
   "logo": "data:image/png;base64,..."
@@ -103,8 +104,8 @@ own proxies, because the server believes what they say about the client.
 ## Sign-in and the second factor
 
 The dashboard is at the address of the server. It covers setup, sign-in, your keys and devices,
-forms (create, embed code, websites, retention, delete) and the inbox (filter, search, done, spam,
-highlight, note, delete). The design is still published with the command above. `DASHBOARD=off`
+forms (create, embed code, websites, retention, delete), the inbox (filter, search, done, spam,
+highlight, note, delete) and the design (logo, colour, texts, roles, with a preview). `DASHBOARD=off`
 leaves it out, a path serves that directory instead. Whatever is there has to be trusted like the
 server itself.
 

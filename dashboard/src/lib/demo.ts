@@ -1,6 +1,6 @@
 // Stands in for the server during development, so that every screen can be
 // looked at without one. Not part of a build.
-import type { Admin, FormInfo, Item } from "./admin.ts";
+import type { Admin, DesignState, FormInfo, Item } from "./admin.ts";
 import { deleteSubmission, listForms, listSubmissions, updateSubmission, type Submission } from "./api.ts";
 
 const asItem = (s: Submission): Item => ({ ...s, createdAt: new Date(s.createdAt).toISOString(), noteVersion: 0 });
@@ -18,7 +18,16 @@ async function sampleForms() {
   return made;
 }
 
+let designState: DesignState = { published: { roles: ["Umsetzung", "ISB"] }, version: 0 };
+
 export const demo: Admin = {
+  design: async () => structuredClone(designState),
+  saveDraft: async (_, version, design) => {
+    designState = { ...designState, draft: structuredClone(design), version: version + 1 };
+    return designState.version;
+  },
+  discardDraft: async () => { designState = { published: designState.published, version: designState.version + 1 }; },
+  publishDesign: async () => { designState = { published: designState.draft ?? designState.published, version: designState.version + 1 }; },
   forms: async () => structuredClone(await sampleForms()),
   createForm: async (name, origins) => {
     const form = { id: "new" + Date.now(), name, origins, retentionMonths: 0, version: 0, open: 0, unread: 0 };

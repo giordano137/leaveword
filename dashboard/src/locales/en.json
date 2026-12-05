@@ -125,7 +125,7 @@
   "deleteFormText": "The form and all its submissions are deleted. Type the name of the form to confirm.",
   "adminOnly": "Only admins can change this.",
   "logoAndColour": "Logo and colour",
-  "logo": "Logo (SVG, PNG or WebP, up to 512 KB)",
+  "logo": "Logo",
   "removeLogo": "Remove logo",
   "fromLogo": "Colours from your logo",
   "noColours": "The logo has no colour to suggest.",
@@ -196,5 +196,16 @@
   "err_unknown_submission": "This submission does not exist any more.",
   "err_invalid_filter": "This search is not possible.",
   "err_invalid_note": "The note cannot be saved like this.",
-  "homePage": "Home page"
+  "homePage": "Home page",
+  "logoHelp": "SVG, PNG or WebP, up to 512 KB.",
+  "chooseLogo": "Choose a file",
+  "replaceLogo": "Replace",
+  "logoPosition": "Position",
+  "logoAuto": "Automatic",
+  "logoTop": "Above",
+  "logoSide": "Beside",
+  "logoAutoHelp": "Beside the text where there is room and the logo is compact, otherwise above.",
+  "emptyMeansStandard": "Empty fields use the built-in texts, in the language of the visitor.",
+  "err_invalid_design": "This design cannot be saved. Check the lengths of texts and roles.",
+  "err_no_draft": "There is nothing to publish."
 }
