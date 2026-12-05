@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/giordano137/quietform/server/internal/clientip"
+	"github.com/giordano137/quietform/server/internal/design"
 	"github.com/giordano137/quietform/server/internal/formtoken"
 	"github.com/giordano137/quietform/server/internal/ratelimit"
 	"github.com/giordano137/quietform/server/internal/store"
@@ -38,6 +39,7 @@ const (
 type Store interface {
 	Form(ctx context.Context, id string) (store.Form, error)
 	Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool) error
+	Logo(ctx context.Context, formID, hash string) (design.Logo, error)
 }
 
 // API holds the dependencies of the handlers.
@@ -70,18 +72,25 @@ type settings struct {
 	Roles      []string `json:"roles"`
 	MaxMessage int      `json:"maxMessage"`
 	Token      string   `json:"token"`
+	Title      string   `json:"title,omitempty"`
+	Lead       string   `json:"lead,omitempty"`
+	Accent     string   `json:"accent,omitempty"`
+	Beam       bool     `json:"beam,omitempty"`
+	Logo       string   `json:"logo,omitempty"` // relative to the root of the server
 }
 
 // intent has no label if it is built in, the widget translates it then.
 type intent struct {
-	ID    string `json:"id"`
-	Label string `json:"label,omitempty"`
+	ID       string `json:"id"`
+	Label    string `json:"label,omitempty"`
+	Question string `json:"question,omitempty"`
 }
 
 // Handler returns the routes.
 func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/forms/{id}", a.settings)
+	mux.HandleFunc("GET /v1/logos/{id}/{hash}", a.logo)
 	mux.HandleFunc("POST /api/v1/forms/{id}/submissions", a.submit)
 	mux.HandleFunc("OPTIONS /api/v1/forms/{id}/submissions", a.preflight)
 	if len(a.Widget) > 0 {
@@ -104,6 +113,29 @@ func (a *API) widget() http.HandlerFunc {
 		h.Set("ETag", etag)
 		http.ServeContent(w, r, "widget.js", time.Time{}, bytes.NewReader(a.Widget))
 	}
+}
+
+// logo serves the image of a form to anyone: an <img> sends no Origin, and
+// every visitor sees it anyway. An SVG opened directly must not run anything.
+func (a *API) logo(w http.ResponseWriter, r *http.Request) {
+	logo, err := a.Store.Logo(r.Context(), r.PathValue("id"), r.PathValue("hash"))
+	if errors.Is(err, store.ErrNotFound) {
+		reply(w, http.StatusNotFound, "unknown_logo")
+		return
+	}
+	if err != nil {
+		a.Log.Error("load logo", "error", err)
+		reply(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", logo.Type)
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+	h.Set("Cross-Origin-Resource-Policy", "cross-origin")
+	h.Set("Access-Control-Allow-Origin", "*")
+	h.Set("Cache-Control", "public, max-age=31536000, immutable")
+	_, _ = w.Write(logo.Data)
 }
 
 // recoverPanic replaces the recovery of net/http, which logs the client address.
@@ -159,11 +191,17 @@ func (a *API) settings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := settings{Intents: []intent{}, Roles: append([]string{}, form.Options.Roles...),
-		MaxMessage: form.Options.MessageLimit(), Token: formtoken.Sign(a.Key, form.ID, time.Now())}
+		MaxMessage: form.Options.MessageLimit(), Token: formtoken.Sign(a.Key, form.ID, time.Now()),
+		Title: form.Design.Title, Lead: form.Design.Lead, Accent: form.Design.Accent, Beam: form.Design.Beam}
+	if form.LogoHash != "" {
+		out.Logo = "v1/logos/" + url.PathEscape(form.ID) + "/" + form.LogoHash
+	}
 	for _, id := range form.Options.Intents {
 		it := intent{ID: id}
 		if !slices.Contains(submission.BuiltinIntents, id) {
 			it.Label = id
+		} else if own, ok := form.Design.Intents[id]; ok {
+			it.Label, it.Question = own.Label, own.Question
 		}
 		out.Intents = append(out.Intents, it)
 	}

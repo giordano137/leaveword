@@ -27,6 +27,36 @@ Read what was sent:
 docker compose exec quietform quietform list FORM_ID
 ```
 
+## Design and retention
+
+There is no dashboard on the server yet. Publish a design from a file:
+
+```sh
+docker compose exec -T quietform quietform form design FORM_ID < design.json
+```
+
+```json
+{
+  "title": "Good to have you here",
+  "lead": "No account needed.",
+  "accent": "#243b30",
+  "beam": false,
+  "intents": { "idea": { "label": "Share an idea", "question": "Which idea?" } },
+  "roles": ["Operations", "Management"],
+  "logo": "data:image/png;base64,..."
+}
+```
+
+Every field is optional. Each call replaces the design and the logo. Without `roles` the roles stay.
+Visitors see the change when they load the page the next time.
+
+Delete submissions automatically after a number of months, `0` keeps them. Deleted data can still be
+in backups.
+
+```sh
+docker compose exec quietform quietform form retention FORM_ID 12
+```
+
 ## Add the form to a page
 
 ```html

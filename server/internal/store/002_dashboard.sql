@@ -12,6 +12,7 @@ CREATE TABLE logos (
     form_id TEXT NOT NULL REFERENCES forms (id) ON DELETE CASCADE,
     state   TEXT NOT NULL CHECK (state IN ('draft', 'published')),
     type    TEXT NOT NULL,
+    hash    TEXT NOT NULL,  -- part of the address of the logo
     data    BLOB NOT NULL,
     PRIMARY KEY (form_id, state)
 ) STRICT;

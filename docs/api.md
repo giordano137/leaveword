@@ -21,15 +21,14 @@ The settings of a form. Load them when the form comes into view.
 An intent without a `label` is built in (`feedback`, `idea`, `wish`, `question`) and the widget shows
 it in the language of the page. A `label`, where present, is shown as it is.
 
-Optional fields. The widget understands them, the server does not send them yet. Without them the
-widget uses its own texts and colours.
+Optional fields, from the published design. Without them the widget uses its own texts and colours.
 
 | Field | Content |
 |---|---|
 | `title`, `lead` | greeting and the text below it |
 | `intents[].question` | question above the text field |
 | `accent` | six-digit hex colour, `--qf-accent` of the website still wins |
-| `logo` | address on the quietform server |
+| `logo` | `v1/logos/{form}/{hash}`, relative to the server. A new logo has a new address |
 | `beam` | `true` for the running light |
 
 `token` is a signed time stamp for this form. It is sent back with the submission and is valid for

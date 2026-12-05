@@ -15,6 +15,7 @@ import (
 
 	sqlite3 "github.com/mattn/go-sqlite3" // also registers the "sqlite3" driver
 
+	"github.com/giordano137/quietform/server/internal/design"
 	"github.com/giordano137/quietform/server/internal/submission"
 )
 
@@ -44,6 +45,9 @@ type Form struct {
 	Name    string
 	Origins []string
 	Options submission.Options
+	// What was published. Set by Form, ignored by CreateForm.
+	Design   design.Design
+	LogoHash string // empty without a logo
 }
 
 // Stored is a submission as it was saved.
@@ -153,10 +157,12 @@ func (s *Store) CreateForm(ctx context.Context, f Form) error {
 // Form loads one form by its public ID.
 func (s *Store) Form(ctx context.Context, id string) (Form, error) {
 	f := Form{ID: id}
-	var origins, intents, roles []byte
+	var origins, intents, roles, published []byte
 	err := s.db.QueryRowContext(ctx,
-		"SELECT name, origins, intents, roles, max_message FROM forms WHERE id = ?", id).
-		Scan(&f.Name, &origins, &intents, &roles, &f.Options.MaxMessage)
+		`SELECT name, origins, intents, roles, max_message, design_published,
+		   COALESCE((SELECT hash FROM logos WHERE form_id = forms.id AND state = 'published'), '')
+		 FROM forms WHERE id = ?`, id).
+		Scan(&f.Name, &origins, &intents, &roles, &f.Options.MaxMessage, &published, &f.LogoHash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Form{}, ErrNotFound
 	}
@@ -167,6 +173,9 @@ func (s *Store) Form(ctx context.Context, id string) (Form, error) {
 		json.Unmarshal(origins, &f.Origins),
 		json.Unmarshal(intents, &f.Options.Intents),
 		json.Unmarshal(roles, &f.Options.Roles))
+	if len(published) > 0 {
+		err = errors.Join(err, json.Unmarshal(published, &f.Design))
+	}
 	return f, err
 }
 
