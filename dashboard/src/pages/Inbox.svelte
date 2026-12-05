@@ -6,7 +6,7 @@
 
   let { form }: { form: Form } = $props();
 
-  const boxes: [Box, Key][] = [["open", "open"], ["done", "doneBox"], ["spam", "spamBox"]];
+  const boxes: [Box, Key][] = [["open", "open"], ["done", "doneBox"], ["starred", "starredBox"], ["spam", "spamBox"]];
   const intents: [Intent, Key][] = [["feedback", "intentFeedback"], ["idea", "intentIdea"], ["wish", "intentWish"], ["question", "intentQuestion"]];
   const filter = $state<Filter>({ box: "open", intent: "", page: "", search: "" });
   let items = $state<Submission[]>([]);
@@ -64,6 +64,7 @@
     {item}
     origin={form.origin}
     open={opened === item.id}
+    unstarred={() => filter.box === "starred" && remove(item.id, "")}
     toggle={() => (opened = opened === item.id ? null : item.id)}
     gone={(message) => remove(item.id, message)}
     say={(message) => (status = message)}

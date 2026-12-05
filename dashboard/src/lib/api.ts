@@ -19,7 +19,7 @@ export async function listSubmissions(formId: string, filter: Filter, after: num
   return copy(query(submissions, formId, filter, after, 20));
 }
 
-export async function updateSubmission(id: number, change: Partial<Pick<Submission, "unread" | "done" | "spam" | "note">>) {
+export async function updateSubmission(id: number, change: Partial<Pick<Submission, "unread" | "done" | "spam" | "starred" | "note">>) {
   const found = submissions.find((s) => s.id === id);
   if (found) Object.assign(found, change);
 }

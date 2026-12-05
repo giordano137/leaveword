@@ -4,9 +4,9 @@
   import LightText from "../components/LightText.svelte";
   import type { Key } from "../lib/text.ts";
 
-  let { item, origin, open, toggle, gone, say }: {
+  let { item, origin, open, toggle, unstarred, gone, say }: {
     item: Submission; origin: string; open: boolean;
-    toggle: () => void; gone: (message: string) => void; say: (message: string) => void;
+    toggle: () => void; unstarred: () => void; gone: (message: string) => void; say: (message: string) => void;
   } = $props();
 
   const names: Record<Intent, Key> = { feedback: "intentFeedback", idea: "intentIdea", wish: "intentWish", question: "intentQuestion" };
@@ -20,6 +20,12 @@
       item.unread = false;
       updateSubmission(item.id, { unread: false });
     }
+  }
+
+  async function star() {
+    item.starred = !item.starred;
+    await updateSubmission(item.id, { starred: item.starred });
+    if (!item.starred) unstarred();
   }
 
   async function change(values: { done?: boolean; spam?: boolean }, message: string) {
@@ -44,7 +50,11 @@
   }
 </script>
 
-<article class="slip" class:unread={item.unread} class:open>
+<article class="slip" class:unread={item.unread} class:starred={item.starred} class:open>
+  <!-- A button of its own beside the head: buttons must not be nested. -->
+  <button class="star" aria-pressed={item.starred} aria-label={t("highlight")} title={t("highlight")} onclick={star}>
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.2 1 6L12 17l-5.35 2.8 1-6L3.3 9.6l6-.9z" /></svg>
+  </button>
   <button class="head" aria-expanded={open} onclick={press}>
     <!-- What a sender wrote is always shown as text, never as HTML. -->
     {#if !open}<span class="message">{item.message}</span>{/if}
@@ -98,7 +108,14 @@
   article:not(.open):hover { translate: 0 -2px; }
   article.unread { box-shadow: inset 5px 0 var(--new); }
   article.open { margin-block: 18px; }
-  .head { display: block; width: 100%; padding: 18px 28px; border: 0; background: none; text-align: left; }
+  /* Starred: warm ground and a filled star, so it is not told by colour alone. */
+  article.starred { background: color-mix(in oklab, var(--new) 13%, var(--sheet)); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--new) 70%, transparent); }
+  article.starred.unread { box-shadow: inset 5px 0 var(--new), inset 0 0 0 1.5px color-mix(in oklab, var(--new) 70%, transparent); }
+  .star { position: absolute; top: 24px; right: 12px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--dim); }
+  .star:hover { background: var(--wash); }
+  .star svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+  .star[aria-pressed="true"] svg { fill: var(--new); stroke: color-mix(in oklab, var(--new), black 30%); }
+  .head { display: block; width: 100%; padding: 18px 64px 18px 28px; border: 0; background: none; text-align: left; }
   .head:focus-visible { outline-offset: -4px; }
   .message { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 17px; }
   .unread .message { font-weight: 700; }

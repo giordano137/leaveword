@@ -14,6 +14,7 @@ should be easy to connect one later. The demands on design and security are high
 - Start with the forms. Each form has an inbox, an overview and settings.
 - A submission is **open** or **done**. Suspected spam is kept apart. Read and unread are kept per account. It can carry
   a note, be copied (without the email address) and be deleted.
+- It can be highlighted, a single mark the whole team sees. There are no tags.
 - Not part of it: boards, assignees, priorities, due dates, roadmaps, voting.
 
 ### Separation
