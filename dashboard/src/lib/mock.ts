@@ -27,7 +27,7 @@ const messages = [
 const essay = [
   "Ich arbeite seit drei Wochen mit der Anleitung und möchte etwas ausführlicher werden.",
   "Der Einstieg ist gut verständlich. Schwierig wird es ab dem dritten Schritt: Dort werden Begriffe benutzt, die erst im Glossar erklärt sind, ohne dass darauf verwiesen wird.",
-  "Mein Vorschlag:\n- Begriffe beim ersten Auftreten verlinken\n- ein durchgehendes Beispiel für einen Betrieb mit zehn Leuten\n- am Ende jedes Abschnitts sagen, was man jetzt in der Hand haben sollte",
+  "## Mein Vorschlag\n- Begriffe beim **ersten** Auftreten verlinken\n- ein durchgehendes Beispiel für einen Betrieb mit zehn Leuten\n- am Ende jedes Abschnitts sagen, was man jetzt in der Hand haben sollte",
   "Davon abgesehen: danke für die Arbeit. Ohne die Seite wäre ich nicht so weit gekommen.",
 ].join("\n\n");
 

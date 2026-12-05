@@ -1,6 +1,7 @@
 <script lang="ts">
   import { deleteSubmission, updateSubmission, type Intent, type Submission } from "../lib/api.ts";
   import { settings, t } from "../lib/settings.svelte.ts";
+  import LightText from "../components/LightText.svelte";
   import type { Key } from "../lib/text.ts";
 
   let { item, origin, open, toggle, gone, say }: {
@@ -46,7 +47,7 @@
 <article class="slip" class:unread={item.unread} class:open>
   <button class="head" aria-expanded={open} onclick={press}>
     <!-- What a sender wrote is always shown as text, never as HTML. -->
-    <span class="message" class:long>{item.message}</span>
+    {#if !open}<span class="message">{item.message}</span>{/if}
     <span class="meta dim">
       {#if item.unread}<span class="badge">{t("unread")}</span>{/if}
       <span>{t(names[item.intent])}</span>
@@ -58,6 +59,7 @@
 
   {#if open}
     <div class="body">
+      <div class="full" class:long><LightText source={item.message} /></div>
       <dl>
         <dt>{t("role")}</dt><dd>{item.role || t("noRole")}</dd>
         <dt>{t("email")}</dt>
@@ -100,10 +102,9 @@
   .head:focus-visible { outline-offset: -4px; }
   .message { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 17px; }
   .unread .message { font-weight: 700; }
-  /* The clamp has to be taken back explicitly, display: block alone does not. */
-  .open .message { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; font-size: 22px; line-height: 1.45; white-space: pre-wrap; }
+  .full { overflow-wrap: anywhere; font-size: 22px; line-height: 1.45; margin-bottom: 14px; }
   /* Long texts are for reading, not for a headline. */
-  .open .message.long { max-width: 68ch; font-size: 17px; line-height: 1.7; }
+  .full.long { max-width: 68ch; font-size: 17px; line-height: 1.7; }
   .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; margin-top: 8px; font-size: 14px; }
   .body { padding: 0 28px 22px; animation: rise 0.25s ease both; }
   @keyframes rise { from { opacity: 0; translate: 0 8px; } }
