@@ -71,8 +71,9 @@
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    border: 1px solid var(--line);
-    background: linear-gradient(140deg, var(--wash), var(--sheet));
+    border: 0;
+    background: var(--petrol);
+    color: var(--on-petrol);
     font-size: 14px;
     font-weight: 700;
     transition: box-shadow 0.2s, scale 0.15s;
@@ -89,10 +90,10 @@
     max-height: calc(100dvh - 88px);
     padding: 6px;
     color: var(--ink);
-    background: var(--sheet);
-    border: 1px solid var(--line);
+    background: var(--raised);
+    border: 1px solid color-mix(in oklab, var(--ink) 20%, transparent);
     border-radius: 18px;
-    box-shadow: 0 24px 60px -24px oklch(0 0 0 / 0.45);
+    box-shadow: 0 28px 70px -20px oklch(0 0 0 / 0.65), 0 4px 14px oklch(0 0 0 / 0.2);
     opacity: 0;
     translate: 0 -6px;
     transition: opacity 0.16s, translate 0.16s, display 0.16s allow-discrete, overlay 0.16s allow-discrete;
@@ -110,6 +111,6 @@
   .count { min-width: 22px; padding: 0 7px; text-align: center; font-size: 13px; font-weight: 700; border-radius: 99px; background: var(--new); color: var(--on-new); }
   .switch { clear: both; display: flex; gap: 4px; padding: 3px; margin: 0 6px 4px; border-radius: 12px; background: var(--paper); }
   .switch button { flex: 1; min-height: 34px; border: 0; border-radius: 9px; background: none; font-size: 14px; color: var(--dim); }
-  .switch button[aria-pressed="true"] { background: var(--sheet); color: var(--ink); font-weight: 700; box-shadow: 0 0 0 1px var(--line); }
+  .switch button[aria-pressed="true"] { background: var(--raised); color: var(--ink); font-weight: 700; box-shadow: 0 0 0 1px var(--line); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
