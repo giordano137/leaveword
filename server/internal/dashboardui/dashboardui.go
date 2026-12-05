@@ -52,6 +52,8 @@ func serve(files fs.FS) http.Handler {
 		h := w.Header()
 		h.Set("Content-Security-Policy", policy)
 		h.Set("X-Content-Type-Options", "nosniff")
+		// Browsers ignore this over plain HTTP. Only this host, not its subdomains.
+		h.Set("Strict-Transport-Security", "max-age=31536000")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
