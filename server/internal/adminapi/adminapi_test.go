@@ -161,8 +161,8 @@ func TestSecondFactorRequired(t *testing.T) {
 func TestForeignAndPlainRequests(t *testing.T) {
 	api, c, _ := setup(t, false)
 	for _, h := range [][]string{{"Sec-Fetch-Site", "cross-site"}, {"Sec-Fetch-Site", "same-site"}, {"Origin", "https://evil.example"}} {
-		if code, _ := c.do("POST", "setup", admin, h...); code != 403 {
-			t.Errorf("%v: %d", h, code)
+		if code, out := c.do("POST", "setup", admin, h...); code != 403 || out["result"] != "cross_origin" {
+			t.Errorf("%v: %d %v", h, code, out)
 		}
 	}
 	if code, _ := c.do("POST", "setup", admin, "Content-Type", "text/plain"); code != 415 {
