@@ -70,7 +70,9 @@ Roles from groups of the provider may follow later. The data model must not prev
 - Session in a cookie with `HttpOnly`, `Secure` and `SameSite`. No token readable by scripts.
 - Protection against cross-site request forgery for every change.
 - A strict Content Security Policy: own origin only, no inline script, no `eval`, no framing.
-- Everything a sender wrote is shown as text. `{@html}` is not used.
+- Everything a sender wrote is shown as text. `{@html}` is not used. The dashboard may format a light
+  subset of Markdown (headings, lists, bold, italic, code) with its own parser. No links, images or
+  HTML.
 - No requests to third parties: no CDN, external fonts or analytics.
 - Every endpoint has tests for who may not use it.
 - Dependencies are few, pinned and checked for licence and known vulnerabilities.
