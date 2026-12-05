@@ -1,6 +1,6 @@
 # ADR 0012: No logo in the widget, a form page with logo
 
-Status: accepted, 2026-12-04
+Status: accepted, 2026-12-04, changed 2026-12-05
 
 ## Context
 
@@ -9,7 +9,8 @@ makes the form taller. A form reached through a link has no such surroundings.
 
 ## Decision
 
-- **The embedded widget shows no logo.**
+- **The embedded widget shows a logo only if the form asks for it**, off by default. (Changed on
+  2026-12-05; before, it never showed one.)
 - Part of the first version, together with the dashboard: **a form page served by quietform**
   (planned: `/f/{id}`) with the widget, a title and a logo. It is switched on per form and off by
   default.
@@ -20,7 +21,7 @@ makes the form taller. A form reached through a link has no such surroundings.
 
 | Alternative | Why not |
 |---|---|
-| Logo in the widget | Duplicates the logo of the website. |
+| Logo always in the widget | Duplicates the logo of the website. |
 | No form page | No way to link to a form from an email or a README, or to use it where scripts cannot be added. |
 
 ## Consequences

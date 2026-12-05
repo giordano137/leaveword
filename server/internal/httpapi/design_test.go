@@ -13,7 +13,7 @@ func TestPublishedDesignIsServed(t *testing.T) {
 	h, s, _ := setup(t, 10)
 	svg := `<svg xmlns="http://www.w3.org/2000/svg"/>`
 	err := s.Publish(context.Background(), "f1", design.Input{
-		Design: design.Design{Title: "Hi", Accent: "#243b30", Intents: map[string]design.Intent{"idea": {Question: "Which?"}}},
+		Design: design.Design{Title: "Hi", Accent: "#243b30", WidgetLogo: true, Intents: map[string]design.Intent{"idea": {Question: "Which?"}}},
 		Logo:   &design.Logo{Type: "image/svg+xml", Hash: "abc", Data: []byte(svg)},
 	})
 	if err != nil {
@@ -35,5 +35,13 @@ func TestPublishedDesignIsServed(t *testing.T) {
 	}
 	if old := send(h, "GET", "/v1/logos/f1/other", "", "", ""); old.Code != 404 {
 		t.Errorf("wrong hash: %d", old.Code)
+	}
+
+	// Without asking for it, the embedded form gets no logo.
+	if err := s.Publish(context.Background(), "f1", design.Input{Logo: &design.Logo{Type: "image/svg+xml", Hash: "abc", Data: []byte(svg)}}); err != nil {
+		t.Fatal(err)
+	}
+	if w := send(h, "GET", "/api/v1/forms/f1", site, "", ""); strings.Contains(w.Body.String(), "logo") {
+		t.Errorf("logo sent although not asked for: %s", w.Body.String())
 	}
 }

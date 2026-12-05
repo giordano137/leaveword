@@ -26,7 +26,7 @@ export type Item = {
 export type ItemChange = { done?: boolean; starred?: boolean; spam?: boolean; note?: string; noteVersion?: number };
 /** The design as the server stores it. Empty means what the widget does by itself. */
 export type DesignDoc = {
-  title?: string; lead?: string; accent?: string; beam?: boolean; logoPosition?: "top" | "side";
+  title?: string; lead?: string; accent?: string; beam?: boolean; logoPosition?: "top" | "side"; widgetLogo?: boolean;
   intents?: Record<string, { label?: string; question?: string }>;
   roles: string[]; logo?: string;
 };

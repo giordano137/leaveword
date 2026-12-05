@@ -38,6 +38,8 @@ type Design struct {
 	Title  string `json:"title,omitempty"`
 	Lead   string `json:"lead,omitempty"`
 	Accent string `json:"accent,omitempty"`
+	// Whether the embedded form shows the logo (ADR 0012).
+	WidgetLogo bool           `json:"widgetLogo,omitempty"`
 	// "top", "side", or empty: the widget decides by room and shape.
 	LogoPosition string            `json:"logoPosition,omitempty"`
 	Beam         bool              `json:"beam,omitempty"`

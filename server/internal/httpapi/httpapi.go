@@ -196,7 +196,8 @@ func (a *API) settings(w http.ResponseWriter, r *http.Request) {
 		MaxMessage: form.Options.MessageLimit(), Token: formtoken.Sign(a.Key, form.ID, time.Now()),
 		Title: form.Design.Title, Lead: form.Design.Lead, Accent: form.Design.Accent, Beam: form.Design.Beam,
 		LogoPosition: form.Design.LogoPosition}
-	if form.LogoHash != "" {
+	// The website usually shows already who it belongs to (ADR 0012).
+	if form.LogoHash != "" && form.Design.WidgetLogo {
 		out.Logo = "v1/logos/" + url.PathEscape(form.ID) + "/" + form.LogoHash
 	}
 	for _, id := range form.Options.Intents {
