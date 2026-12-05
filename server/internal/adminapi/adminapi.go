@@ -1,5 +1,5 @@
-// Package adminapi is the API of the dashboard: setup, sign-in and sessions so
-// far. Everything here is for the same origin only, there is no CORS. Like the
+// Package adminapi is the API of the dashboard: setup, sign-in, sessions and
+// second factors so far. Everything here is for the same origin only, there is no CORS. Like the
 // public API it never logs client addresses or input.
 package adminapi
 
@@ -33,7 +33,8 @@ const cookieName = "__Host-quietform"
 
 // API holds the dependencies of the handlers.
 type API struct {
-	Store   storage.Accounts
+	Store   Store
+	Keys    *auth.Keys // nil without PUBLIC_URL
 	Auth    *auth.Service
 	Limiter *ratelimit.Limiter // attempts to set up or sign in
 	Clients clientip.Resolver
@@ -41,6 +42,12 @@ type API struct {
 
 	SetupToken          string // only used while there is no admin
 	RequireSecondFactor bool   // for admins
+}
+
+// Store is what the handlers need from the database.
+type Store interface {
+	storage.Accounts
+	storage.Keys
 }
 
 type signedIn func(w http.ResponseWriter, r *http.Request, s storage.Session, a storage.Account)
@@ -56,6 +63,14 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/admin/v1/sessions", a.full(a.endOthers))
 	mux.HandleFunc("DELETE /api/admin/v1/sessions/{id}", a.full(a.endOne))
 	// Refuses changing requests that a browser marks as coming from elsewhere.
+	mux.HandleFunc("GET /api/admin/v1/keys", a.full(a.listKeys))
+	mux.HandleFunc("POST /api/admin/v1/keys/begin", a.partly(a.beginAdd))
+	mux.HandleFunc("POST /api/admin/v1/keys", a.partly(a.finishAdd))
+	mux.HandleFunc("DELETE /api/admin/v1/keys/{id}", a.full(a.deleteKey))
+	mux.HandleFunc("POST /api/admin/v1/recovery-codes", a.full(a.newCodes))
+	mux.HandleFunc("POST /api/admin/v1/second/begin", a.partly(a.beginUse))
+	mux.HandleFunc("POST /api/admin/v1/second", a.partly(a.finishUse))
+	mux.HandleFunc("POST /api/admin/v1/second/recovery", a.partly(a.recover))
 	protection := http.NewCrossOriginProtection()
 	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		reply(w, http.StatusForbidden, "cross_origin")
@@ -115,20 +130,22 @@ type accountInfo struct {
 type state struct {
 	Setup   bool         `json:"setup,omitempty"`   // there is no admin yet
 	Account *accountInfo `json:"account,omitempty"` // only after a full sign-in
-	Next    string       `json:"next,omitempty"`    // "add_key" while a key is missing
+	Next    string       `json:"next,omitempty"`    // "add_key" or "use_key" after the password
 	// Admins run without a second factor, the dashboard says so.
 	SecondFactorOff bool `json:"secondFactorOff,omitempty"`
 	MinPassword     int  `json:"minPassword,omitempty"` // during setup
 }
 
-func (a *API) signedInState(stage string, account storage.Account) state {
+func (a *API) signedInState(stage string, account storage.Account, hasKey bool) state {
 	if stage != storage.StageFull {
-		// No keys exist yet, so the missing step is always adding one.
+		if hasKey {
+			return state{Next: "use_key"}
+		}
 		return state{Next: "add_key"}
 	}
 	return state{
 		Account:         &accountInfo{account.Email, account.Name, account.Role, account.Language, account.Theme},
-		SecondFactorOff: account.Role == storage.RoleAdmin && !a.RequireSecondFactor,
+		SecondFactorOff: account.Role == storage.RoleAdmin && !a.RequireSecondFactor && !hasKey,
 	}
 }
 
@@ -156,21 +173,31 @@ func (a *API) state(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		a.fail(w, "resume session", err)
 	default:
-		writeJSON(w, http.StatusOK, a.signedInState(s.Stage, account))
+		keys, err := a.Store.Keys(r.Context(), account.ID)
+		if err != nil {
+			a.fail(w, "list keys", err)
+			return
+		}
+		writeJSON(w, http.StatusOK, a.signedInState(s.Stage, account, len(keys) > 0))
 	}
 }
 
-// read accepts one small JSON object of a client within the limit.
+// read is decode for attempts at a secret, which are limited per client.
 func (a *API) read(w http.ResponseWriter, r *http.Request, into any) bool {
-	if t, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || t != "application/json" {
-		reply(w, http.StatusUnsupportedMediaType, "json_required")
-		return false
-	}
 	if !a.Limiter.Allow(a.Clients.Client(r)) {
 		reply(w, http.StatusTooManyRequests, "too_many_requests")
 		return false
 	}
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10))
+	return decode(w, r, 8<<10, into)
+}
+
+// decode accepts one JSON object.
+func decode(w http.ResponseWriter, r *http.Request, max int64, into any) bool {
+	if t, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || t != "application/json" {
+		reply(w, http.StatusUnsupportedMediaType, "json_required")
+		return false
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, max))
 	dec.DisallowUnknownFields()
 	if dec.Decode(into) != nil || dec.Decode(&struct{}{}) != io.EOF {
 		reply(w, http.StatusBadRequest, "invalid_json")
@@ -264,8 +291,14 @@ func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
 
 // start replaces whatever session the browser had with a new one.
 func (a *API) start(w http.ResponseWriter, r *http.Request, account storage.Account, status int) {
+	keys, err := a.Store.Keys(r.Context(), account.ID)
+	if err != nil {
+		a.fail(w, "list keys", err)
+		return
+	}
+	// Whoever has a key needs it, also where admins may do without one.
 	stage := storage.StageFull
-	if account.Role == storage.RoleAdmin && a.RequireSecondFactor {
+	if len(keys) > 0 || account.Role == storage.RoleAdmin && a.RequireSecondFactor {
 		stage = storage.StagePassword
 	}
 	if err := a.end(r); err != nil {
@@ -278,7 +311,7 @@ func (a *API) start(w http.ResponseWriter, r *http.Request, account storage.Acco
 		return
 	}
 	setCookie(w, token, int(a.Auth.Lifetimes.Max/time.Second))
-	writeJSON(w, status, a.signedInState(stage, account))
+	writeJSON(w, status, a.signedInState(stage, account, len(keys) > 0))
 }
 
 func setCookie(w http.ResponseWriter, value string, maxAge int) {

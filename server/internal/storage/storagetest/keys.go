@@ -1,0 +1,70 @@
+package storagetest
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/giordano137/quietform/server/internal/storage"
+)
+
+func keys(t *testing.T, s storage.Store) {
+	must(t, s.CreateFirstAdmin(ctx, account("ada", "")), s.CreateAccount(ctx, account("eve", storage.RoleViewer)))
+	key := func(id, accountID string) storage.Key {
+		return storage.Key{ID: []byte(id), AccountID: accountID, Name: id, Data: []byte("{}"), CreatedAt: start}
+	}
+	must(t, s.AddKey(ctx, key("one", "ada"), true))
+	want(t, "second first key", s.AddKey(ctx, key("two", "ada"), true), storage.ErrExists)
+	want(t, "known key", s.AddKey(ctx, key("one", "eve"), false), storage.ErrExists)
+	must(t, s.AddKey(ctx, key("two", "ada"), false), s.UseKey(ctx, "ada", []byte("two"), []byte("new"), start))
+	list, err := s.Keys(ctx, "ada")
+	if err != nil || len(list) != 2 || !reflect.DeepEqual(list[0], key("one", "ada")) ||
+		string(list[1].Data) != "new" || !list[1].UsedAt.Equal(start) {
+		t.Fatalf("keys = %+v, %v", list, err)
+	}
+
+	codes := [][]byte{[]byte("c1"), []byte("c2")}
+	must(t, s.ReplaceRecoveryCodes(ctx, "ada", [][]byte{[]byte("old")}), s.ReplaceRecoveryCodes(ctx, "ada", codes))
+	want(t, "replaced code", s.UseRecoveryCode(ctx, "ada", []byte("old")), storage.ErrNotFound)
+	want(t, "code of someone else", s.UseRecoveryCode(ctx, "eve", []byte("c1")), storage.ErrNotFound)
+	must(t, s.UseRecoveryCode(ctx, "ada", []byte("c1")))
+	want(t, "used code", s.UseRecoveryCode(ctx, "ada", []byte("c1")), storage.ErrNotFound)
+
+	want(t, "key of someone else", s.DeleteKey(ctx, "eve", []byte("one"), false), storage.ErrNotFound)
+	must(t, s.DeleteKey(ctx, "ada", []byte("one"), true))
+	want(t, "last key", s.DeleteKey(ctx, "ada", []byte("two"), true), storage.ErrLastKey)
+	if n, err := s.RecoveryCodesLeft(ctx, "ada"); err != nil || n != 1 {
+		t.Errorf("codes left = %d, %v", n, err)
+	}
+	must(t, s.DeleteKey(ctx, "ada", []byte("two"), false))
+	if n, err := s.RecoveryCodesLeft(ctx, "ada"); err != nil || n != 0 {
+		t.Errorf("codes without keys = %d, %v", n, err)
+	}
+
+	must(t, s.CreateSession(ctx, session("t", "ada")))
+	_, err = s.TakeChallenge(ctx, []byte("t"))
+	want(t, "no challenge", err, storage.ErrNotFound)
+	must(t, s.SetChallenge(ctx, []byte("t"), []byte("sign this")))
+	if got, err := s.TakeChallenge(ctx, []byte("t")); err != nil || string(got) != "sign this" {
+		t.Errorf("challenge = %q, %v", got, err)
+	}
+	_, err = s.TakeChallenge(ctx, []byte("t"))
+	want(t, "answered twice", err, storage.ErrNotFound)
+
+	// Only admins without a key are signed out.
+	must(t, s.CreateSession(ctx, session("v", "eve")), s.EndSessionsOfUnprotectedAdmins(ctx))
+	if count(t, s, "ada") != 0 || count(t, s, "eve") != 1 {
+		t.Error("wrong sessions ended")
+	}
+	must(t, s.CreateSession(ctx, session("u", "ada")), s.AddKey(ctx, key("keeps", "ada"), true), s.EndSessionsOfUnprotectedAdmins(ctx))
+	if count(t, s, "ada") != 1 {
+		t.Error("signed out an admin with a key")
+	}
+	must(t, s.DeleteKey(ctx, "ada", []byte("keeps"), false))
+
+	must(t, s.AddKey(ctx, key("three", "ada"), true), s.ReplaceRecoveryCodes(ctx, "ada", codes), s.RemoveSecondFactor(ctx, "ada"))
+	list, err = s.Keys(ctx, "ada")
+	n, err2 := s.RecoveryCodesLeft(ctx, "ada")
+	if err != nil || err2 != nil || len(list) != 0 || n != 0 || count(t, s, "ada") != 0 {
+		t.Errorf("after removing: %d keys, %d codes", len(list), n)
+	}
+}

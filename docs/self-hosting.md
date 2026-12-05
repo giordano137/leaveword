@@ -103,7 +103,18 @@ own proxies, because the server believes what they say about the client.
 ## Sign-in and the second factor
 
 The server has an API for setup and sign-in (`docs/admin-api.md`). **The dashboard is not part of it
-yet**, and neither are passkeys and security keys.
+yet.**
+
+Passkeys and security keys need `PUBLIC_URL`, the address of the server such as
+`https://feedback.example.org` (`deploy/` sets it from `SERVER_HOST`). Every key is bound to that
+host: after a change of the domain all keys have to be added again.
+
+The first key comes with ten recovery codes, each works once. Without keys and codes, remove the
+second factor of an account on the server, then sign in and add a new key:
+
+```sh
+docker compose exec quietform quietform account reset-2fa you@example.org
+```
 
 While there is no admin, setup asks for a token: `SETUP_TOKEN` if set (at least 32 characters, for
 example from `openssl rand -hex 32`), otherwise a new one that the server writes to its log. Remove
@@ -115,7 +126,7 @@ Admins sign in with a password and a passkey or security key. Without any of the
 REQUIRE_ADMIN_2FA=false
 ```
 
-in `.env` and restart with `docker compose up -d`. The password then has to be at least 15
+in `.env` and restart with `docker compose up -d`. An account that has a key keeps needing it. The password then has to be at least 15
 characters long instead of 12, and the password is the only protection of an admin account, so use a
 password manager. Editors and viewers may always skip the second factor. To require it again, remove
 the line.
