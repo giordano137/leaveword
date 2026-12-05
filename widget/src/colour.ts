@@ -58,3 +58,10 @@ export function onDark(hex: string): string {
   }
   return "#ffffff";
 }
+
+/** Instead of plain black on an accent: a very dark shade of it, if readable. */
+export function softBlack(hex: string): string {
+  const { c, h } = toLch(hex);
+  const shade = toHex({ l: 0.2, c: Math.min(c, 0.04), h });
+  return contrast(shade, hex) >= 4.5 ? shade : "#000000";
+}

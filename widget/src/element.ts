@@ -1,7 +1,7 @@
 // <quiet-form form="…">. All texts and labels are set as text, never as HTML.
 import { cleanMessage, cleanPage, isAnchor, length } from "./clean.ts";
 import { texts } from "./i18n.ts";
-import { onDark, tint } from "./colour.ts";
+import { onDark, softBlack, tint } from "./colour.ts";
 import { accent, logo, textOn, transport, type Preview, type Settings } from "./settings.ts";
 import css from "./styles.css";
 
@@ -165,7 +165,7 @@ class QuietForm extends HTMLElement {
       this.style.setProperty("--qf-form-on-accent", textOn(colour));
       const dark = onDark(colour);
       this.style.setProperty("--qf-form-accent-dark", dark);
-      this.style.setProperty("--qf-form-on-accent-dark", textOn(dark));
+      this.style.setProperty("--qf-form-on-accent-dark", textOn(dark) === "#fff" ? "#fff" : softBlack(dark));
       this.style.setProperty("--qf-form-tint", tint(colour));
     } else {
       for (const name of ["accent", "on-accent", "accent-dark", "on-accent-dark", "tint"]) {
