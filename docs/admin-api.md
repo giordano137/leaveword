@@ -31,6 +31,25 @@ After the password alone a session may use `second…`, and `keys/begin` and `ke
 has no key. Adding a key then completes the sign-in. After a full sign-in, adding and deleting keys
 and new codes need one from the last 10 minutes.
 
+### Forms
+
+After a full sign-in. Who may do what follows ADR 0003; a form someone has no access to is answered
+like one that does not exist.
+
+| Request | Who | Body | Answer |
+|---|---|---|---|
+| `GET forms` | all, their own forms | | `{"forms": [form]}` |
+| `POST forms` | admin | `name`, `origins` | 201 and form |
+| `PUT forms/{id}` | admin | `name`, `origins`, `retentionMonths`, `version` | form |
+| `DELETE forms/{id}` | admin | | 204 |
+| `GET forms/{id}/expiring?months=n` | admin | | `{"count": n}`, what such a retention would delete |
+
+A form is `id`, `name`, `origins`, `retentionMonths`, `version`, `open`, and in the list `latest` and
+`latestAt`. Send back the `version` you read: if someone else changed the form, the answer is
+`changed_meanwhile` (409). Deleting and a shorter retention need a sign-in from the last 10 minutes.
+
+Errors: `unknown_form` (404), `not_allowed` (403), `invalid_origin`, `invalid_retention` (422).
+
 State, with only what applies:
 
 | Field | Meaning |

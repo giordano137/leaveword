@@ -1,34 +1,100 @@
 <script lang="ts">
-  import { listForms } from "../lib/api.ts";
+  import type { Admin, FormInfo } from "../lib/admin.ts";
+  import { origin } from "../lib/check.ts";
+  import { codeOf, errorText } from "../lib/errors.ts";
   import { settings, t } from "../lib/settings.svelte.ts";
 
-  let { open }: { open: (id: string) => void } = $props();
-  const forms = listForms();
+  let { api, admin, open }: { api: Admin; admin: boolean; open: (id: string) => void } = $props();
+
+  let list = $state.raw<FormInfo[] | null>(null);
+  let error = $state("");
+  let problem = $state("");
+  let busy = $state(false);
+  let dialog = $state<HTMLDialogElement>();
   const day = $derived(new Intl.DateTimeFormat(settings.language, { day: "numeric", month: "long" }));
+
+  async function load() {
+    try {
+      list = await api.forms();
+    } catch (e) {
+      error = errorText(codeOf(e));
+    }
+  }
+  void load();
+
+  async function create(event: SubmitEvent) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget as HTMLFormElement);
+    const website = origin(String(data.get("website")));
+    if (!website) {
+      problem = errorText("invalid_origin");
+      return;
+    }
+    busy = true;
+    problem = "";
+    try {
+      const made = await api.createForm(String(data.get("name")), [website]);
+      dialog?.close();
+      // Its page shows the code to embed first.
+      open(made.id);
+    } catch (e) {
+      problem = errorText(codeOf(e));
+    }
+    busy = false;
+  }
 </script>
 
-<h1>{t("forms")}</h1>
-{#await forms}
+<div class="top">
+  <h1>{t("forms")}</h1>
+  {#if admin}
+    <button class="primary" onclick={() => { problem = ""; dialog?.showModal(); }}>+ {t("newForm")}</button>
+  {/if}
+</div>
+
+{#if error}
+  <p role="alert">{error}</p>
+{:else if !list}
   <p class="dim" role="status">{t("loading")}</p>
-{:then list}
+{:else}
   {#each list as form (form.id)}
     <button class="slip form" onclick={() => open(form.id)}>
       <span class="main">
         <strong>{form.name}</strong>
-        <span class="dim">{form.origin}</span>
-        <span>{form.open} {t("openCount")} {#if form.unread}<span class="badge">{form.unread} {t("newCount")}</span>{/if}</span>
+        <span class="dim">{form.origins.join(", ")}</span>
+        <span>{form.open} {t("openCount")}</span>
       </span>
-      {#if form.latest}
+      {#if form.latest && form.latestAt}
         <span class="latest">
-          <span class="dim">{day.format(form.latest.createdAt)}</span>
-          <span class="text">{form.latest.message}</span>
+          <span class="dim">{day.format(new Date(form.latestAt))}</span>
+          <span class="text">{form.latest}</span>
         </span>
       {/if}
     </button>
+  {:else}
+    <p class="dim">{admin ? t("noForms") : t("noFormsForYou")}</p>
   {/each}
-{/await}
+{/if}
+
+<dialog bind:this={dialog}>
+  <h2>{t("newForm")}</h2>
+  <form onsubmit={create} novalidate>
+    <label>{t("formName")}<input name="name" required maxlength="80" /></label>
+    <label>{t("website")}<input name="website" type="url" required placeholder="https://doku.example.org" /></label>
+    <p class="dim">{t("websitesHelp")}</p>
+    {#if problem}<p role="alert">{problem}</p>{/if}
+    <div class="actions">
+      <button type="button" class="plain" onclick={() => dialog?.close()}>{t("cancel")}</button>
+      <button class="primary" disabled={busy}>{t("create")}</button>
+    </div>
+  </form>
+</dialog>
 
 <style>
+  .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+  dialog { width: min(440px, calc(100vw - 32px)); padding: 22px; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 18px; }
+  dialog::backdrop { background: oklch(0 0 0 / 0.55); }
+  dialog h2 { margin: 0 0 14px; font-size: 18px; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
   .form { display: flex; gap: 24px; align-items: center; width: 100%; margin-top: 14px; padding: 22px 26px; border: 0; text-align: left; transition: translate 0.2s, background 0.2s; }
   .form:hover { translate: 0 -2px; background: var(--wash); }
   .form:focus-visible { outline-offset: -4px; }

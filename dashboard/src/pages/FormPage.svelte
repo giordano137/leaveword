@@ -1,49 +1,68 @@
 <script lang="ts">
-  import { currentAccount, listForms } from "../lib/api.ts";
+  import type { Admin, FormInfo } from "../lib/admin.ts";
+  import { codeOf, errorText } from "../lib/errors.ts";
   import { t } from "../lib/settings.svelte.ts";
-  import Design from "./Design.svelte";
   import FormSettings from "./FormSettings.svelte";
-  import Inbox from "./Inbox.svelte";
 
-  let { id, back }: { id: string; back: () => void } = $props();
-  // The component is created anew for every form, so reading id once is right.
+  let { id, api, admin, samples, back, signOut }: {
+    id: string;
+    api: Admin;
+    admin: boolean;
+    /** Inbox and design with made-up data, during development only. */
+    samples: typeof import("../lib/sample.ts") | null;
+    back: () => void;
+    signOut: () => void;
+  } = $props();
+
+  let form = $state.raw<FormInfo | null | undefined>(undefined);
+  let error = $state("");
+  const tabs = [["inbox", "inbox"], ["design", "design"], ["settings", "settingsTab"]] as const;
+  // Without submissions in the dashboard yet, the settings with the code come first.
   // svelte-ignore state_referenced_locally
-  const form = listForms().then((list) => list.find((f) => f.id === id));
-  const account = currentAccount();
-  const tabs = [["inbox", "inbox"], ["overview", "overview"], ["design", "design"], ["settings", "settingsTab"]] as const;
-  let tab = $state<(typeof tabs)[number][0]>("inbox");
+  let tab = $state<(typeof tabs)[number][0]>(samples ? "inbox" : "settings");
+
+  async function load() {
+    try {
+      // svelte-ignore state_referenced_locally
+      form = (await api.forms()).find((f) => f.id === id) ?? null;
+    } catch (e) {
+      error = errorText(codeOf(e));
+    }
+  }
+  void load();
+
+  // What the pages with made-up data expect.
+  const sample = $derived(form ? { id: form.id, name: form.name, origin: form.origins[0] ?? "", pages: [] as string[] } : null);
 </script>
 
 <button class="back dim" onclick={back}>← {t("forms")}</button>
-{#await form then found}
-  {#if found}
-    <h1>{found.name}</h1>
-    <div class="dim">{found.origin}</div>
-    <nav>
-      {#each tabs as [value, label] (value)}
-        <button aria-current={tab === value ? "page" : undefined} onclick={() => (tab = value)}>{t(label)}</button>
-      {/each}
-    </nav>
-    {#if tab === "inbox"}
-      <Inbox form={found} />
-    {:else if tab === "overview"}
-      <p class="dim">{t("comingSoon")}</p>
+{#if error}
+  <p role="alert">{error}</p>
+{:else if form === undefined}
+  <p class="dim" role="status">{t("loading")}</p>
+{:else if form === null}
+  <p class="dim">{t("empty")}</p>
+{:else}
+  <h1>{form.name}</h1>
+  <div class="dim">{form.origins.join(", ")}</div>
+  <nav>
+    {#each tabs as [value, label] (value)}
+      <button aria-current={tab === value ? "page" : undefined} onclick={() => (tab = value)}>{t(label)}</button>
+    {/each}
+  </nav>
+  {#if tab === "settings"}
+    <!-- Hiding is a courtesy. The server refuses others (ADR 0003). -->
+    {#if admin}
+      <FormSettings {form} {api} {signOut} saved={(next) => (form = next)} gone={back} />
     {:else}
-      <!-- Hiding is a courtesy. The server has to refuse others (ADR 0003). -->
-      {#await account then who}
-        {#if who.role !== "admin"}
-          <p class="dim">{t("adminOnly")}</p>
-        {:else if tab === "design"}
-          <Design formId={found.id} />
-        {:else}
-          <FormSettings form={found} gone={back} />
-        {/if}
-      {/await}
+      <p class="dim">{t("adminOnly")}</p>
     {/if}
+  {:else if samples && sample}
+    {#if tab === "inbox"}<samples.Inbox form={sample} />{:else}<samples.Design formId={sample.id} />{/if}
   {:else}
-    <p class="dim">{t("empty")}</p>
+    <p class="dim">{t("comingSoon")}</p>
   {/if}
-{/await}
+{/if}
 
 <style>
   /* The design tab needs room for the preview. */
