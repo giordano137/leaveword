@@ -38,6 +38,7 @@ const usage = `usage:
   quietform form design FORM_ID < design.json
   quietform form retention FORM_ID MONTHS    0 keeps submissions
   quietform list FORM_ID
+  quietform account reset-2fa EMAIL         removes keys, codes and sessions
 
 environment:
   DATABASE_PATH      default quietform.db
@@ -48,6 +49,7 @@ environment:
   SETUP_TOKEN        for creating the first admin, at least 32 characters,
                      default a new one in the log
   REQUIRE_ADMIN_2FA  default true
+  PUBLIC_URL         address of the server, needed for passkeys and security keys
   SESSION_IDLE_DAYS  default 7
   SESSION_MAX_DAYS   default 30, at most 90`
 
@@ -85,6 +87,8 @@ func run(ctx context.Context, args []string, env func(string) string, out io.Wri
 		command = func(s storage.Store) error { return publishDesign(ctx, s, args[2], os.Stdin) }
 	case len(args) == 4 && args[0] == "form" && args[1] == "retention":
 		command = func(s storage.Store) error { return setRetention(ctx, s, args[2], args[3]) }
+	case len(args) == 3 && args[0] == "account" && args[1] == "reset-2fa":
+		command = func(s storage.Store) error { return resetSecondFactor(ctx, s, args[2]) }
 	case len(args) == 2 && args[0] == "list":
 		command = func(s storage.Store) error { return list(ctx, s, args[1], out) }
 	default:
@@ -132,10 +136,23 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 	if err != nil {
 		return err
 	}
+	if secondFactor == "true" {
+		// The setting may have been off before.
+		if err := s.EndSessionsOfUnprotectedAdmins(ctx); err != nil {
+			return err
+		}
+	}
 	admin := &adminapi.API{Store: s, Clients: clients, Log: logger,
 		Auth:       &auth.Service{Store: s, Lifetimes: lifetimes, Now: time.Now, Wait: auth.Sleep},
 		Limiter:    ratelimit.New(signInAttempts, signInWindow),
 		SetupToken: setupToken, RequireSecondFactor: secondFactor == "true"}
+	if public := get("PUBLIC_URL", ""); public != "" {
+		if admin.Keys, err = auth.NewKeys(s, public); err != nil {
+			return err
+		}
+	} else if secondFactor == "true" {
+		logger.Warn("PUBLIC_URL is not set, so no admin can add a passkey or security key and finish signing in")
+	}
 	routes := http.NewServeMux()
 	routes.Handle("/api/admin/", admin.Handler())
 	routes.Handle("/", api.Handler())
@@ -290,4 +307,13 @@ func list(ctx context.Context, s storage.Store, formID string, out io.Writer) er
 			it.Role, it.Email, it.Page, strings.ReplaceAll(it.Message, "\n", "\n  | "))
 	}
 	return nil
+}
+
+// resetSecondFactor is the last resort for someone without keys and codes.
+func resetSecondFactor(ctx context.Context, s storage.Store, email string) error {
+	account, err := s.AccountByEmail(ctx, auth.NormalizeEmail(email))
+	if err != nil {
+		return fmt.Errorf("account %q: %w", email, err)
+	}
+	return s.RemoveSecondFactor(ctx, account.ID)
 }

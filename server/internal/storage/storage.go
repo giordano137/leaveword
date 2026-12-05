@@ -41,6 +41,7 @@ type Stored struct {
 // Store is what a database has to offer. Times are kept to the second.
 type Store interface {
 	Accounts
+	Keys
 
 	CreateForm(ctx context.Context, f Form) error
 	// Form returns ErrNotFound for an unknown ID.

@@ -8,6 +8,7 @@ services:
     restart: unless-stopped
     environment:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      PUBLIC_URL: https://${SERVER_HOST}
       SETUP_TOKEN: ${SETUP_TOKEN:-}
       REQUIRE_ADMIN_2FA: ${REQUIRE_ADMIN_2FA:-true}
       SESSION_IDLE_DAYS: ${SESSION_IDLE_DAYS:-7}
