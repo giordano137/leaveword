@@ -99,7 +99,6 @@
   "tileQuestion": "Frage über dem Textfeld",
   "rolesLines": "Rollen, eine pro Zeile",
   "noRoleStays": "„Keine Angabe“ bleibt immer wählbar.",
-  "looks": "Aussehen",
   "accent": "Akzentfarbe",
   "contrastWhite": "Schrift darauf ist weiß, Kontrast",
   "contrastBlack": "Schrift darauf ist schwarz, Kontrast",
@@ -129,5 +128,11 @@
   "saved": "Gespeichert",
   "deleteForm": "Formular löschen",
   "deleteFormText": "Das Formular und alle seine Meldungen werden gelöscht. Gib zur Bestätigung den Namen des Formulars ein.",
-  "adminOnly": "Das können nur Admins ändern."
+  "adminOnly": "Das können nur Admins ändern.",
+  "logoAndColour": "Logo und Farbe",
+  "logo": "Logo (SVG, PNG oder WebP, höchstens 512 KB)",
+  "removeLogo": "Logo entfernen",
+  "fromLogo": "Farben aus deinem Logo",
+  "noColours": "Das Logo hat keine Farbe zum Vorschlagen.",
+  "badLogo": "Diese Datei lässt sich nicht verwenden."
 }

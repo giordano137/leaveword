@@ -99,7 +99,6 @@
   "tileQuestion": "Question above the text field",
   "rolesLines": "Roles, one per line",
   "noRoleStays": "“Prefer not to say” can always be chosen.",
-  "looks": "Looks",
   "accent": "Accent colour",
   "contrastWhite": "Text on it is white, contrast",
   "contrastBlack": "Text on it is black, contrast",
@@ -129,5 +128,11 @@
   "saved": "Saved",
   "deleteForm": "Delete form",
   "deleteFormText": "The form and all its submissions are deleted. Type the name of the form to confirm.",
-  "adminOnly": "Only admins can change this."
+  "adminOnly": "Only admins can change this.",
+  "logoAndColour": "Logo and colour",
+  "logo": "Logo (SVG, PNG or WebP, up to 512 KB)",
+  "removeLogo": "Remove logo",
+  "fromLogo": "Colours from your logo",
+  "noColours": "The logo has no colour to suggest.",
+  "badLogo": "This file cannot be used."
 }

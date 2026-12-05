@@ -16,6 +16,8 @@
   </div>
   <div class="device" class:phone class:dark class:beam={design.beam} style:--a={design.accent} style:--on-a={textColor}>
     <div class="top">
+      <!-- 64 px high with rounded corners (ADR 0004). -->
+      {#if design.logo}<img class="logo" src={design.logo} alt="" />{/if}
       <h2>{design.greeting}</h2>
       <p>{design.subline}</p>
     </div>
@@ -44,6 +46,7 @@
   .phone { max-width: 360px; }
   .beam { box-shadow: 0 0 0 2px var(--a), 0 0 28px -4px var(--a); }
   .top { padding: 28px; background: color-mix(in oklab, var(--a) 14%, var(--bg)); overflow-wrap: anywhere; }
+  .logo { display: block; height: 64px; width: auto; max-width: min(260px, 100%); margin-bottom: 18px; object-fit: contain; object-position: left; border-radius: 14px; }
   h2 { margin: 0; font-size: 26px; line-height: 1.2; }
   .top p { margin: 8px 0 0; opacity: 0.75; }
   .inner { padding: 22px; container-type: inline-size; overflow-wrap: anywhere; }

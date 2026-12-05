@@ -22,3 +22,22 @@ export function origin(input: string): string | null {
     return null;
   }
 }
+
+// The strongest colours of an image, from RGBA pixels. Transparent, nearly
+// white, black and grey pixels say nothing about a brand and are left out.
+export function colours(pixels: ArrayLike<number>, limit = 3): string[] {
+  const groups = new Map<string, { n: number; r: number; g: number; b: number }>();
+  for (let i = 0; i + 3 < pixels.length; i += 4) {
+    const [r, g, b, a] = [pixels[i]!, pixels[i + 1]!, pixels[i + 2]!, pixels[i + 3]!];
+    const high = Math.max(r, g, b);
+    if (a < 200 || high - Math.min(r, g, b) < 40 || high < 40) continue;
+    const key = `${r >> 5},${g >> 5},${b >> 5}`;
+    const group = groups.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+    groups.set(key, { n: group.n + 1, r: group.r + r, g: group.g + g, b: group.b + b });
+  }
+  const hex = (sum: number, n: number) => Math.round(sum / n).toString(16).padStart(2, "0");
+  return [...groups.values()]
+    .sort((x, y) => y.n - x.n)
+    .slice(0, limit)
+    .map((c) => `#${hex(c.r, c.n)}${hex(c.g, c.n)}${hex(c.b, c.n)}`);
+}
