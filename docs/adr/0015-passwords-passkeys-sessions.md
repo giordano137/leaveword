@@ -25,6 +25,27 @@ the WebAuthn library and the session storage open.
 - The table for keys is made so that signing in with a passkey alone could be offered per account
   later. That is not decided.
 
+### Accounts and sessions
+
+- The sign-in name is the email address. quietform sends nothing to it for now.
+- A session ends after 7 days without use and at the latest after 30. The operator can change this
+  with `SESSION_IDLE_DAYS` and `SESSION_MAX_DAYS` (at most 90), the dashboard cannot.
+- A session after the password alone may only do the second step and ends after a few minutes. It may
+  add a key only while the account has none. Every change of the step gives a new cookie.
+- Everyone sees their sessions and can end one or all others. Admins can sign others out everywhere.
+  Changing or resetting a password and disabling an account end the sessions.
+- A session stores a rough device name such as "Safari, macOS" and when it was last used, no IP
+  address (ADR 0002).
+- Changing keys or password and inviting need a sign-in within the last 10 minutes.
+- The role is read from the account on every request, never kept in the session.
+- Accounts can be disabled without deleting them. There is always an active admin.
+- The first admin is created in one atomic step, so two setups cannot both succeed.
+- Wrong attempts slow sign-in down, they do not lock the account: strangers could lock out an admin.
+- A link to reset a password changes only the password, the second factor is still asked for.
+- WebAuthn gets the random ID of the account, not the email address.
+
+Not part of this, noted for later: a log of who did what.
+
 ## Alternatives
 
 | Alternative | Why not |
