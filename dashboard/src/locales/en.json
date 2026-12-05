@@ -244,5 +244,7 @@
   "err_unknown_account": "This account does not exist any more.",
   "err_unknown_link": "This link is used up or too old. Ask for a new one.",
   "err_account_disabled": "The account is disabled. Enable it first.",
-  "err_wrong_password": "The current password is wrong."
+  "err_wrong_password": "The current password is wrong.",
+  "broken": "This page could not be built. A focus or reader mode, an extension or a content blocker of your browser can cause this.",
+  "reload": "Reload"
 }

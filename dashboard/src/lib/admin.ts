@@ -56,6 +56,8 @@ async function call<T = unknown>(method: string, path: string, body?: object): P
     response = await fetch("api/admin/v1/" + path, {
       method,
       credentials: "same-origin",
+      // Waiting without an end looks like a broken page.
+      signal: AbortSignal.timeout(30_000),
       headers: body ? { "Content-Type": "application/json" } : undefined,
       body: body && JSON.stringify(body),
     });
