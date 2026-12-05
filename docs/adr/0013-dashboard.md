@@ -45,6 +45,13 @@ Svelte with Vite, without SvelteKit. Colours are defined in OKLCH.
 - Further accounts are invited with a link that the admin passes on. It works once and expires.
   Sign-in stays password plus passkey or security key (ADR 0003).
 
+### Languages
+
+- No text is written into components. Each language is one file of keys, as in the widget.
+- German and English are shipped. English is the fallback. A test compares the keys.
+- Dates, numbers and plurals are formatted with the `Intl` functions of the browser.
+- The language follows the browser and can be chosen per account.
+
 ### Security requirements
 
 - Sign-in exists before any endpoint returns submissions.
