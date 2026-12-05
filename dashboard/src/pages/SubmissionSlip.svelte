@@ -93,7 +93,7 @@
     <span class="meta dim">
       {#if item.unread}<span class="badge">{t("unread")}</span>{/if}
       <span>{kind}</span>
-      <span>{pageName(item.page)}</span>
+      <span>{pageName(item.page, t("homePage"))}</span>
       <span>{day.format(new Date(item.createdAt))}</span>
       {#if item.email}<span>{t("canReply")}</span>{/if}
     </span>
