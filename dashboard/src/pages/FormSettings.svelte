@@ -151,7 +151,7 @@
   .column { max-width: 560px; }
   h2 { margin: 32px 0 10px; font-size: 17px; }
   h2:first-child { margin-top: 0; }
-  pre { margin: 0 0 10px; padding: 14px; overflow-x: auto; font-size: 13px; background: var(--wash); border-radius: 10px; }
+  pre { margin: 0 0 10px; padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; background: var(--wash); border-radius: 10px; }
   form { margin-top: 28px; }
   .copy { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .copy span { font-size: 15px; font-weight: 700; color: var(--petrol); }
