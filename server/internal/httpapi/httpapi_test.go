@@ -16,7 +16,8 @@ import (
 	"github.com/giordano137/quietform/server/internal/clientip"
 	"github.com/giordano137/quietform/server/internal/formtoken"
 	"github.com/giordano137/quietform/server/internal/ratelimit"
-	"github.com/giordano137/quietform/server/internal/store"
+	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/quietform/server/internal/storage/sqlite"
 	"github.com/giordano137/quietform/server/internal/submission"
 )
 
@@ -35,14 +36,14 @@ func body(age time.Duration) string {
 
 var good = body(time.Minute)
 
-func setup(t *testing.T, max int) (http.Handler, *store.Store, *bytes.Buffer) {
+func setup(t *testing.T, max int) (http.Handler, *sqlite.Store, *bytes.Buffer) {
 	t.Helper()
-	s, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "q.db"))
+	s, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "q.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	err = s.CreateForm(context.Background(), store.Form{ID: "f1", Name: "Docs", Origins: []string{site},
+	err = s.CreateForm(context.Background(), storage.Form{ID: "f1", Name: "Docs", Origins: []string{site},
 		Options: submission.Options{Intents: []string{"idea", "Report a bug"}, MaxMessage: 100}})
 	if err != nil {
 		t.Fatal(err)
@@ -171,7 +172,7 @@ func TestPreflight(t *testing.T) {
 
 type panicking struct{ Store }
 
-func (panicking) Form(context.Context, string) (store.Form, error) { panic("secret input") }
+func (panicking) Form(context.Context, string) (storage.Form, error) { panic("secret input") }
 
 func TestPanicIsLoggedWithoutItsValue(t *testing.T) {
 	logs := &bytes.Buffer{}

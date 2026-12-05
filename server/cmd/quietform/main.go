@@ -24,7 +24,8 @@ import (
 	"github.com/giordano137/quietform/server/internal/design"
 	"github.com/giordano137/quietform/server/internal/httpapi"
 	"github.com/giordano137/quietform/server/internal/ratelimit"
-	"github.com/giordano137/quietform/server/internal/store"
+	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/quietform/server/internal/storage/sqlite"
 	"github.com/giordano137/quietform/server/internal/submission"
 	"github.com/giordano137/quietform/server/internal/widgetjs"
 )
@@ -61,22 +62,22 @@ func run(ctx context.Context, args []string, env func(string) string, out io.Wri
 		}
 		return fallback
 	}
-	var command func(*store.Store) error
+	var command func(storage.Store) error
 	switch {
 	case len(args) == 1 && args[0] == "serve":
-		command = func(s *store.Store) error { return serve(ctx, s, get) }
+		command = func(s storage.Store) error { return serve(ctx, s, get) }
 	case len(args) >= 2 && args[0] == "form" && args[1] == "add":
-		command = func(s *store.Store) error { return addForm(ctx, s, args[2:], out) }
+		command = func(s storage.Store) error { return addForm(ctx, s, args[2:], out) }
 	case len(args) == 3 && args[0] == "form" && args[1] == "design":
-		command = func(s *store.Store) error { return publishDesign(ctx, s, args[2], os.Stdin) }
+		command = func(s storage.Store) error { return publishDesign(ctx, s, args[2], os.Stdin) }
 	case len(args) == 4 && args[0] == "form" && args[1] == "retention":
-		command = func(s *store.Store) error { return setRetention(ctx, s, args[2], args[3]) }
+		command = func(s storage.Store) error { return setRetention(ctx, s, args[2], args[3]) }
 	case len(args) == 2 && args[0] == "list":
-		command = func(s *store.Store) error { return list(ctx, s, args[1], out) }
+		command = func(s storage.Store) error { return list(ctx, s, args[1], out) }
 	default:
 		return errors.New(usage)
 	}
-	s, err := store.Open(ctx, get("DATABASE_PATH", "quietform.db"))
+	s, err := sqlite.Open(ctx, get("DATABASE_PATH", "quietform.db"))
 	if err != nil {
 		return err
 	}
@@ -84,7 +85,7 @@ func run(ctx context.Context, args []string, env func(string) string, out io.Wri
 	return command(s)
 }
 
-func serve(ctx context.Context, s *store.Store, get func(string, string) string) error {
+func serve(ctx context.Context, s storage.Store, get func(string, string) string) error {
 	max, err := strconv.Atoi(get("RATE_LIMIT_MAX", "20"))
 	if err != nil || max < 1 {
 		return errors.New("RATE_LIMIT_MAX must be a positive number")
@@ -184,7 +185,7 @@ func (o *origins) Set(v string) error {
 	return nil
 }
 
-func addForm(ctx context.Context, s *store.Store, args []string, out io.Writer) error {
+func addForm(ctx context.Context, s storage.Store, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("form add", flag.ContinueOnError)
 	name := flags.String("name", "", "name of the form")
 	var allowed origins
@@ -197,7 +198,7 @@ func addForm(ctx context.Context, s *store.Store, args []string, out io.Writer) 
 	if *name == "" || len(allowed) == 0 || flags.NArg() > 0 {
 		return errors.New(usage)
 	}
-	form := store.Form{
+	form := storage.Form{
 		ID:      strings.ToLower(rand.Text()),
 		Name:    *name,
 		Origins: allowed,
@@ -212,7 +213,7 @@ func addForm(ctx context.Context, s *store.Store, args []string, out io.Writer) 
 
 // publishDesign reads from standard input, so that it also works with
 // "docker compose exec -T".
-func publishDesign(ctx context.Context, s *store.Store, formID string, in io.Reader) error {
+func publishDesign(ctx context.Context, s storage.Store, formID string, in io.Reader) error {
 	parsed, err := design.Parse(in)
 	if err != nil {
 		return err
@@ -223,7 +224,7 @@ func publishDesign(ctx context.Context, s *store.Store, formID string, in io.Rea
 	return nil
 }
 
-func setRetention(ctx context.Context, s *store.Store, formID, value string) error {
+func setRetention(ctx context.Context, s storage.Store, formID, value string) error {
 	months, err := strconv.Atoi(value)
 	if err != nil || months < 0 || months > 1200 {
 		return errors.New("MONTHS must be 0 or a number of months")
@@ -234,7 +235,7 @@ func setRetention(ctx context.Context, s *store.Store, formID, value string) err
 	return nil
 }
 
-func list(ctx context.Context, s *store.Store, formID string, out io.Writer) error {
+func list(ctx context.Context, s storage.Store, formID string, out io.Writer) error {
 	if _, err := s.Form(ctx, formID); err != nil {
 		return fmt.Errorf("form %q: %w", formID, err)
 	}

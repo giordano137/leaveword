@@ -24,7 +24,7 @@ import (
 	"github.com/giordano137/quietform/server/internal/design"
 	"github.com/giordano137/quietform/server/internal/formtoken"
 	"github.com/giordano137/quietform/server/internal/ratelimit"
-	"github.com/giordano137/quietform/server/internal/store"
+	"github.com/giordano137/quietform/server/internal/storage"
 	"github.com/giordano137/quietform/server/internal/submission"
 )
 
@@ -37,7 +37,7 @@ const (
 
 // Store is what the handlers need from the database.
 type Store interface {
-	Form(ctx context.Context, id string) (store.Form, error)
+	Form(ctx context.Context, id string) (storage.Form, error)
 	Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool) error
 	Logo(ctx context.Context, formID, hash string) (design.Logo, error)
 }
@@ -119,7 +119,7 @@ func (a *API) widget() http.HandlerFunc {
 // every visitor sees it anyway. An SVG opened directly must not run anything.
 func (a *API) logo(w http.ResponseWriter, r *http.Request) {
 	logo, err := a.Store.Logo(r.Context(), r.PathValue("id"), r.PathValue("hash"))
-	if errors.Is(err, store.ErrNotFound) {
+	if errors.Is(err, storage.ErrNotFound) {
 		reply(w, http.StatusNotFound, "unknown_logo")
 		return
 	}
@@ -154,22 +154,22 @@ func (a *API) recoverPanic(next http.Handler) http.Handler {
 
 // allowedForm loads the form and checks that the calling website may use it.
 // On success the response carries the CORS header for that origin.
-func (a *API) allowedForm(w http.ResponseWriter, r *http.Request) (store.Form, string, bool) {
+func (a *API) allowedForm(w http.ResponseWriter, r *http.Request) (storage.Form, string, bool) {
 	w.Header().Add("Vary", "Origin")
 	form, err := a.Store.Form(r.Context(), r.PathValue("id"))
-	if errors.Is(err, store.ErrNotFound) {
+	if errors.Is(err, storage.ErrNotFound) {
 		reply(w, http.StatusNotFound, "unknown_form")
-		return store.Form{}, "", false
+		return storage.Form{}, "", false
 	}
 	if err != nil {
 		a.Log.Error("load form", "error", err)
 		reply(w, http.StatusInternalServerError, "internal")
-		return store.Form{}, "", false
+		return storage.Form{}, "", false
 	}
 	origin := r.Header.Get("Origin")
 	if !slices.Contains(form.Origins, origin) {
 		reply(w, http.StatusForbidden, "origin_not_allowed")
-		return store.Form{}, "", false
+		return storage.Form{}, "", false
 	}
 	w.Header().Set("Access-Control-Allow-Origin", origin)
 	return form, origin, true
