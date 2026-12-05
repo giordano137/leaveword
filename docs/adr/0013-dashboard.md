@@ -17,6 +17,11 @@ should be easy to connect one later. The demands on design and security are high
 - It can be highlighted, a single mark the whole team sees. There are no tags.
 - Not part of it: boards, assignees, priorities, due dates, roadmaps, voting.
 
+### No level above forms
+
+This replaces "website" in ADR 0003: there are only forms, each with its allowed origins, and access
+is given per form. A grouping may be added later.
+
 ### Separation
 
 - The dashboard lives in `dashboard/` and consists of static files.
