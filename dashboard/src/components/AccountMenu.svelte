@@ -71,9 +71,9 @@
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    border: 0;
-    background: var(--petrol);
-    color: var(--on-petrol);
+    border: 1.5px solid color-mix(in oklab, var(--petrol) 55%, transparent);
+    background: color-mix(in oklab, var(--petrol) 22%, var(--sheet));
+    color: var(--ink);
     font-size: 14px;
     font-weight: 700;
     transition: box-shadow 0.2s, scale 0.15s;
