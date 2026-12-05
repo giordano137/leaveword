@@ -33,6 +33,7 @@ func Run(t *testing.T, empty New) {
 		"accounts":    accounts,
 		"sessions":    sessions,
 		"keys":        keys,
+		"forms":       managingForms,
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := empty(t)()

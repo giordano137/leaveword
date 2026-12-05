@@ -24,6 +24,7 @@ import (
 
 	"github.com/giordano137/quietform/server/internal/auth"
 	"github.com/giordano137/quietform/server/internal/clientip"
+	"github.com/giordano137/quietform/server/internal/forms"
 	"github.com/giordano137/quietform/server/internal/ratelimit"
 	"github.com/giordano137/quietform/server/internal/storage"
 )
@@ -48,29 +49,51 @@ type API struct {
 type Store interface {
 	storage.Accounts
 	storage.Keys
+	storage.Forms
+	CreateForm(ctx context.Context, f storage.Form) error
+	Form(ctx context.Context, id string) (storage.Form, error)
 }
 
 type signedIn func(w http.ResponseWriter, r *http.Request, s storage.Session, a storage.Account)
 
+type route struct {
+	pattern string
+	handler http.HandlerFunc
+}
+
+// routes is the whole API. A test expects every entry to say who may call it.
+func (a *API) routes() []route {
+	return []route{
+		{"GET state", a.state},
+		{"POST setup", a.setup},
+		{"POST session", a.signIn},
+		{"DELETE session", a.signOut},
+		{"GET sessions", a.full(a.sessions)},
+		{"DELETE sessions", a.full(a.endOthers)},
+		{"DELETE sessions/{id}", a.full(a.endOne)},
+		{"GET keys", a.full(a.listKeys)},
+		{"POST keys/begin", a.partly(a.beginAdd)},
+		{"POST keys", a.partly(a.finishAdd)},
+		{"DELETE keys/{id}", a.full(a.deleteKey)},
+		{"POST recovery-codes", a.full(a.newCodes)},
+		{"POST second/begin", a.partly(a.beginUse)},
+		{"POST second", a.partly(a.finishUse)},
+		{"POST second/recovery", a.partly(a.recover)},
+		{"GET forms", a.full(a.listForms)},
+		{"POST forms", a.full(a.createForm)},
+		{"PUT forms/{id}", a.full(a.form(forms.Manage, a.updateForm))},
+		{"DELETE forms/{id}", a.full(a.form(forms.Manage, a.deleteForm))},
+		{"GET forms/{id}/expiring", a.full(a.form(forms.Manage, a.expiring))},
+	}
+}
+
 // Handler returns the routes, all below /api/admin/v1/.
 func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/admin/v1/state", a.state)
-	mux.HandleFunc("POST /api/admin/v1/setup", a.setup)
-	mux.HandleFunc("POST /api/admin/v1/session", a.signIn)
-	mux.HandleFunc("DELETE /api/admin/v1/session", a.signOut)
-	mux.HandleFunc("GET /api/admin/v1/sessions", a.full(a.sessions))
-	mux.HandleFunc("DELETE /api/admin/v1/sessions", a.full(a.endOthers))
-	mux.HandleFunc("DELETE /api/admin/v1/sessions/{id}", a.full(a.endOne))
-	// Refuses changing requests that a browser marks as coming from elsewhere.
-	mux.HandleFunc("GET /api/admin/v1/keys", a.full(a.listKeys))
-	mux.HandleFunc("POST /api/admin/v1/keys/begin", a.partly(a.beginAdd))
-	mux.HandleFunc("POST /api/admin/v1/keys", a.partly(a.finishAdd))
-	mux.HandleFunc("DELETE /api/admin/v1/keys/{id}", a.full(a.deleteKey))
-	mux.HandleFunc("POST /api/admin/v1/recovery-codes", a.full(a.newCodes))
-	mux.HandleFunc("POST /api/admin/v1/second/begin", a.partly(a.beginUse))
-	mux.HandleFunc("POST /api/admin/v1/second", a.partly(a.finishUse))
-	mux.HandleFunc("POST /api/admin/v1/second/recovery", a.partly(a.recover))
+	for _, route := range a.routes() {
+		method, path, _ := strings.Cut(route.pattern, " ")
+		mux.HandleFunc(method+" /api/admin/v1/"+path, route.handler)
+	}
 	protection := http.NewCrossOriginProtection()
 	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		reply(w, http.StatusForbidden, "cross_origin")

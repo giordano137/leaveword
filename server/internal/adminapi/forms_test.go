@@ -1,0 +1,152 @@
+package adminapi
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/giordano137/quietform/server/internal/auth"
+	"github.com/giordano137/quietform/server/internal/ratelimit"
+	"github.com/giordano137/quietform/server/internal/storage"
+)
+
+const newForm = `{"name":" Docs ","origins":["https://Docs.example.org/"]}`
+
+func TestForms(t *testing.T) {
+	api, c, _ := setup(t, false)
+	now := time.Now()
+	api.Auth.Now = func() time.Time { return now }
+	c.do("POST", "setup", admin)
+
+	for body, want := range map[string]string{`{"name":"","origins":["https://a.example"]}`: "invalid_name",
+		`{"name":"x","origins":[]}`: "invalid_origin", `{"name":"x","origins":["a.example"]}`: "invalid_origin"} {
+		if _, out := c.do("POST", "forms", body); out["result"] != want {
+			t.Errorf("%s: %v", body, out)
+		}
+	}
+	code, made := c.do("POST", "forms", newForm)
+	if code != 201 || made["name"] != "Docs" || made["origins"].([]any)[0] != "https://docs.example.org" {
+		t.Fatalf("create: %d %v", code, made)
+	}
+	id := "forms/" + made["id"].(string)
+	update := func(retention, version int) (int, map[string]any) {
+		return c.do("PUT", id, `{"name":"Handbook","origins":["https://a.example"],"retentionMonths":`+
+			string(rune('0'+retention))+`,"version":`+string(rune('0'+version))+`}`)
+	}
+	if code, out := update(6, 0); code != 200 || out["version"] != 1.0 {
+		t.Fatalf("update: %d %v", code, out)
+	}
+	if _, out := update(6, 0); out["result"] != "changed_meanwhile" {
+		t.Errorf("stale: %v", out)
+	}
+	_, list := c.do("GET", "forms", "")
+	if f := list["forms"].([]any)[0].(map[string]any); f["name"] != "Handbook" || f["retentionMonths"] != 6.0 {
+		t.Errorf("list: %v", list)
+	}
+	if _, out := c.do("GET", id+"/expiring?months=1", ""); out["count"] != 0.0 {
+		t.Errorf("expiring: %v", out)
+	}
+
+	// Later, only what destroys nothing goes through.
+	now = now.Add(11 * time.Minute)
+	if _, out := update(3, 1); out["result"] != "sign_in_again" {
+		t.Errorf("shorten: %v", out)
+	}
+	if _, out := c.do("DELETE", id, ""); out["result"] != "sign_in_again" {
+		t.Errorf("delete: %v", out)
+	}
+	if code, out := update(9, 1); code != 200 {
+		t.Errorf("lengthen: %d %v", code, out)
+	}
+	c.do("POST", "session", login)
+	if code, _ := c.do("DELETE", id, ""); code != 204 {
+		t.Errorf("delete: %d", code)
+	}
+	if code, _ := c.do("DELETE", id, ""); code != 404 {
+		t.Errorf("deleted twice: %d", code)
+	}
+}
+
+// Every route is listed here with what each kind of caller gets. A new route
+// fails this test until somebody decides who may call it.
+func TestWhoMayCallWhat(t *testing.T) {
+	// anonymous, password only, viewer, editor with the form, editor without, admin
+	signIn := [6]int{401, 403, 200, 200, 200, 200}
+	rules := map[string][6]int{
+		// Their own checks are tested with the flows they belong to.
+		"GET state": {}, "POST setup": {}, "POST session": {}, "DELETE session": {},
+		"POST keys/begin": {}, "POST keys": {}, "POST second/begin": {}, "POST second": {}, "POST second/recovery": {},
+
+		"GET sessions": signIn, "GET keys": signIn, "GET forms": signIn,
+		"DELETE sessions":      {401, 403, 204, 204, 204, 204},
+		"DELETE sessions/{id}": {401, 403, 404, 404, 404, 404},
+		"DELETE keys/{id}":     {401, 403, 404, 404, 404, 404},
+		"POST recovery-codes":  {401, 403, 409, 409, 409, 409},
+
+		"POST forms":              {401, 403, 403, 403, 403, 415},
+		"PUT forms/{id}":          {401, 403, 403, 403, 404, 415},
+		"DELETE forms/{id}":       {401, 403, 403, 403, 404, 204},
+		"GET forms/{id}/expiring": {401, 403, 403, 403, 404, 422},
+	}
+	api, c, _ := setup(t, false)
+	api.Limiter = ratelimit.New(1000, time.Hour)
+	for _, r := range api.routes() {
+		if _, ok := rules[r.pattern]; !ok {
+			t.Errorf("%s: nobody decided who may call it", r.pattern)
+		}
+	}
+	if len(rules) != len(api.routes()) {
+		t.Errorf("%d rules for %d routes", len(rules), len(api.routes()))
+	}
+
+	ctx := context.Background()
+	c.do("POST", "setup", admin)
+	hash, _ := auth.HashPassword(ctx, password)
+	for name, role := range map[string]string{"viewer": storage.RoleViewer, "editor": storage.RoleEditor, "other": storage.RoleEditor} {
+		if err := api.Store.(interface {
+			CreateAccount(context.Context, storage.Account) error
+		}).CreateAccount(ctx, storage.Account{ID: name, Email: name + "@example.org", Name: name, PasswordHash: hash, Role: role, CreatedAt: time.Now()}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	clients := []*client{{t: t, h: c.h}, {t: t, h: c.h}}
+	for _, name := range []string{"viewer", "editor", "other"} {
+		x := &client{t: t, h: c.h}
+		x.do("POST", "session", strings.Replace(login, "ada@", name+"@", 1))
+		clients = append(clients, x)
+	}
+	clients = append(clients, c)
+
+	for pattern, want := range rules {
+		if want == ([6]int{}) {
+			continue
+		}
+		_, made := c.do("POST", "forms", newForm)
+		formID := made["id"].(string)
+		for _, name := range []string{"viewer", "editor"} {
+			if err := api.Store.GrantForm(ctx, name, formID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		method, path, _ := strings.Cut(pattern, " ")
+		if strings.HasPrefix(path, "forms/") {
+			path = strings.Replace(path, "{id}", formID, 1)
+		}
+		path = strings.Replace(path, "{id}", "abcd", 1)
+		// Anew each time: an admin signing out elsewhere would end it.
+		api.RequireSecondFactor = true
+		clients[1].do("POST", "session", login) // an admin after the password alone
+		api.RequireSecondFactor = false
+		for i, x := range clients {
+			// Bodies are left out: the answer to that shows the check let the caller through.
+			var headers []string
+			if method != "GET" && method != "DELETE" {
+				headers = []string{"Content-Type", "none"}
+			}
+			if code, out := x.do(method, path, "", headers...); code != want[i] {
+				t.Errorf("%s, caller %d: %d %v, want %d", pattern, i, code, out, want[i])
+			}
+		}
+	}
+}
