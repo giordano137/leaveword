@@ -78,6 +78,7 @@ type Store interface {
 	Accounts
 	Keys
 	Forms
+	Inbox
 
 	CreateForm(ctx context.Context, f Form) error
 	// Form returns ErrNotFound for an unknown ID.

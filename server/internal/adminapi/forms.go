@@ -51,6 +51,7 @@ type formInfo struct {
 	RetentionMonths int        `json:"retentionMonths"`
 	Version         int        `json:"version"`
 	Open            int        `json:"open"`
+	Unread          int        `json:"unread"`
 	Latest          string     `json:"latest,omitempty"`
 	LatestAt        *time.Time `json:"latestAt,omitempty"`
 }
@@ -69,10 +70,15 @@ func (a *API) listForms(w http.ResponseWriter, r *http.Request, _ storage.Sessio
 		a.fail(w, "list forms", err)
 		return
 	}
+	unread, err := a.Store.Unread(r.Context(), reader(account))
+	if err != nil {
+		a.fail(w, "count unread", err)
+		return
+	}
 	out := []formInfo{}
 	for _, o := range list {
 		i := info(o.Form)
-		i.Open = o.Open
+		i.Open, i.Unread = o.Open, unread[o.ID]
 		if !o.LatestAt.IsZero() {
 			// A beginning is enough for the list.
 			runes := []rune(o.Latest)

@@ -1,14 +1,15 @@
 <script lang="ts">
-  import type { Admin, FormInfo } from "../lib/admin.ts";
+  import type { Admin, FormInfo, Role } from "../lib/admin.ts";
   import { codeOf, errorText } from "../lib/errors.ts";
   import { t } from "../lib/settings.svelte.ts";
   import FormSettings from "./FormSettings.svelte";
+  import Inbox from "./Inbox.svelte";
 
-  let { id, api, admin, samples, back, signOut }: {
+  let { id, api, role, samples, back, signOut }: {
     id: string;
     api: Admin;
-    admin: boolean;
-    /** Inbox and design with made-up data, during development only. */
+    role: Role;
+    /** The design with made-up data, during development only. */
     samples: typeof import("../lib/sample.ts") | null;
     back: () => void;
     signOut: () => void;
@@ -17,22 +18,21 @@
   let form = $state.raw<FormInfo | null | undefined>(undefined);
   let error = $state("");
   const tabs = [["inbox", "inbox"], ["design", "design"], ["settings", "settingsTab"]] as const;
-  // Without submissions in the dashboard yet, the settings with the code come first.
-  // svelte-ignore state_referenced_locally
-  let tab = $state<(typeof tabs)[number][0]>(samples ? "inbox" : "settings");
+  let tab = $state<(typeof tabs)[number][0]>("inbox");
+  const admin = $derived(role === "admin");
 
   async function load() {
     try {
       // svelte-ignore state_referenced_locally
       form = (await api.forms()).find((f) => f.id === id) ?? null;
+      // A new form has nothing to read yet: start with the code to embed.
+      // svelte-ignore state_referenced_locally
+      if (form && !form.open && !form.latest && role === "admin") tab = "settings";
     } catch (e) {
       error = errorText(codeOf(e));
     }
   }
   void load();
-
-  // What the pages with made-up data expect.
-  const sample = $derived(form ? { id: form.id, name: form.name, origin: form.origins[0] ?? "", pages: [] as string[] } : null);
 </script>
 
 <button class="back dim" onclick={back}>← {t("forms")}</button>
@@ -57,8 +57,10 @@
     {:else}
       <p class="dim">{t("adminOnly")}</p>
     {/if}
-  {:else if samples && sample}
-    {#if tab === "inbox"}<samples.Inbox form={sample} />{:else}<samples.Design formId={sample.id} />{/if}
+  {:else if tab === "inbox"}
+    <Inbox formId={form.id} {api} {role} {signOut} />
+  {:else if samples}
+    <samples.Design formId={form.id} />
   {:else}
     <p class="dim">{t("comingSoon")}</p>
   {/if}

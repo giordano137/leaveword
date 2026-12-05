@@ -50,6 +50,7 @@ type Store interface {
 	storage.Accounts
 	storage.Keys
 	storage.Forms
+	storage.Inbox
 	CreateForm(ctx context.Context, f storage.Form) error
 	Form(ctx context.Context, id string) (storage.Form, error)
 }
@@ -84,6 +85,11 @@ func (a *API) routes() []route {
 		{"PUT forms/{id}", a.full(a.form(forms.Manage, a.updateForm))},
 		{"DELETE forms/{id}", a.full(a.form(forms.Manage, a.deleteForm))},
 		{"GET forms/{id}/expiring", a.full(a.form(forms.Manage, a.expiring))},
+		{"GET forms/{id}/submissions", a.full(a.form(forms.Read, a.inbox))},
+		{"GET forms/{id}/pages", a.full(a.form(forms.Read, a.pages))},
+		{"POST forms/{id}/submissions/{sid}/read", a.full(a.form(forms.Read, a.markRead))},
+		{"PATCH forms/{id}/submissions/{sid}", a.full(a.form(forms.Handle, a.changeSubmission))},
+		{"DELETE forms/{id}/submissions/{sid}", a.full(a.form(forms.Manage, a.deleteSubmission))},
 	}
 }
 

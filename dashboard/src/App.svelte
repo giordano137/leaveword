@@ -93,7 +93,7 @@
       <p class="dim">{t("comingSoon")}</p>
     {:else if screen.startsWith("form/")}
       {#key screen}
-        <FormPage id={screen.slice(5)} {api} {samples} admin={session.account?.role === "admin"} back={() => go("forms")} {signOut} />
+        <FormPage id={screen.slice(5)} {api} {samples} role={session.account?.role ?? "viewer"} back={() => go("forms")} {signOut} />
       {/key}
     {:else}
       <Forms {api} admin={session.account?.role === "admin"} open={(id) => go(`form/${id}`)} />

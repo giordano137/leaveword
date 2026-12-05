@@ -44,11 +44,31 @@ like one that does not exist.
 | `DELETE forms/{id}` | admin | | 204 |
 | `GET forms/{id}/expiring?months=n` | admin | | `{"count": n}`, what such a retention would delete |
 
-A form is `id`, `name`, `origins`, `retentionMonths`, `version`, `open`, and in the list `latest` and
-`latestAt`. Send back the `version` you read: if someone else changed the form, the answer is
+A form is `id`, `name`, `origins`, `retentionMonths`, `version`, `open`, `unread`, and in the list
+`latest` and `latestAt`. Send back the `version` you read: if someone else changed the form, the answer is
 `changed_meanwhile` (409). Deleting and a shorter retention need a sign-in from the last 10 minutes.
 
 Errors: `unknown_form` (404), `not_allowed` (403), `invalid_origin`, `invalid_retention` (422).
+
+### Inbox
+
+Below `forms/{id}/`. All text of a submission comes from a stranger and has to be shown as text.
+
+| Request | Who | Answer |
+|---|---|---|
+| `GET submissions?box=&intent=&page=&search=&after=` | all with the form | `{"items": [item], "more": bool}`, newest first |
+| `GET pages` | all with the form | `{"pages": [url]}` |
+| `POST submissions/{sid}/read` | all with the form | 204, for the own account |
+| `PATCH submissions/{sid}` | admin, editor | item |
+| `DELETE submissions/{sid}` | admin | 204 |
+
+`box` is `open` (default), `done`, `starred` or `spam`. `after` is the ID of the last item shown. An
+item is `id`, `intent`, `message`, `role`, `email`, `page`, `createdAt`, `unread`, `done`, `spam`,
+`starred`, `note`, `noteVersion`. `PATCH` takes any of `done`, `starred`, `spam`, `note`; a note
+needs the `noteVersion` that was read, else `changed_meanwhile` (409). Spam is deleted 30 days after
+it arrived or was marked.
+
+Errors: `unknown_submission` (404), `invalid_filter`, `invalid_note` (422).
 
 State, with only what applies:
 
