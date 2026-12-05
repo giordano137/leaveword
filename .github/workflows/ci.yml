@@ -84,6 +84,8 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --tag quietform:ci .
+      - name: The deploy example is complete
+        run: docker compose --env-file deploy/.env.example --file deploy/compose.yaml config --quiet
       - name: The image starts and serves the widget
         run: |
           docker run --detach --name quietform --publish 127.0.0.1:8080:8080 quietform:ci

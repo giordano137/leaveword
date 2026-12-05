@@ -12,6 +12,18 @@ The server listens on `127.0.0.1:8080` of the host. Set `QUIETFORM_PORT` to use 
 reverse proxy with HTTPS in front of it, because a page served over HTTPS cannot call a server over
 plain HTTP.
 
+## Behind Traefik
+
+`deploy/` has a Compose file for a host that already runs Traefik. It opens no port itself.
+
+```sh
+cd deploy
+cp .env.example .env   # then adjust it
+docker compose up -d --build
+```
+
+Run the commands below in `deploy/` if you use this file. Volume and network names are the same.
+
 ## Create a form
 
 ```sh
@@ -74,7 +86,8 @@ The browser requests `widget.js` from your server on every view of a page that i
 | `RATE_LIMIT_MAX` | `20` | submissions per client and window |
 | `RATE_LIMIT_WINDOW` | `1h` | |
 
-`compose.yaml` passes only `TRUSTED_PROXIES` on. Add the others under `environment` to change them.
+The `compose.yaml` in the root passes only `TRUSTED_PROXIES` on; add the others under `environment` to
+change them. `deploy/compose.yaml` passes all three on.
 
 Behind a reverse proxy every request reaches the server from the address of the proxy. Until that
 address is listed in `TRUSTED_PROXIES`, all visitors share one rate limit. A proxy on the Docker
