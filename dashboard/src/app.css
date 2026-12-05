@@ -1,0 +1,43 @@
+/* Design tokens. Every colour is a light and dark pair in OKLCH. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(oklch(0.965 0.008 215), oklch(0.19 0.022 225));
+  --sheet: light-dark(oklch(0.995 0.003 215), oklch(0.24 0.024 225));
+  --ink: light-dark(oklch(0.27 0.045 230), oklch(0.94 0.01 215));
+  --dim: light-dark(oklch(0.48 0.03 225), oklch(0.74 0.022 215));
+  --line: light-dark(oklch(0.87 0.018 215), oklch(0.36 0.028 222));
+  --petrol: light-dark(oklch(0.49 0.085 200), oklch(0.8 0.1 195));
+  --on-petrol: light-dark(oklch(0.99 0.005 200), oklch(0.2 0.04 220));
+  --wash: light-dark(oklch(0.93 0.028 200), oklch(0.3 0.042 210));
+  --new: oklch(0.84 0.15 88);
+  --on-new: oklch(0.27 0.06 80);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.55 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+}
+/* A trace of dots and light at the top, gone where people read. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 340px;
+  z-index: -1;
+  background:
+    radial-gradient(color-mix(in oklab, var(--petrol) 28%, transparent) 1px, transparent 1.5px) 0 0 / 22px 22px,
+    radial-gradient(60% 100% at 50% 0, color-mix(in oklab, var(--petrol) 12%, transparent), transparent);
+  mask-image: linear-gradient(black, transparent);
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--petrol); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
