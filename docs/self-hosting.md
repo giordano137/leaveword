@@ -100,6 +100,21 @@ docker network inspect quietform_default -f '{{(index .IPAM.Config 0).Gateway}}'
 The name of the network starts with the name of the Compose project. List only addresses of your
 own proxies, because the server believes what they say about the client.
 
+## Sign-in and the second factor
+
+**Not built yet.** This describes how it will work (ADR 0015).
+
+Admins sign in with a password and a passkey or security key. Without any of these, set
+
+```sh
+REQUIRE_ADMIN_2FA=false
+```
+
+in `.env` and restart with `docker compose up -d`. The password then has to be at least 15
+characters long instead of 12, and the dashboard shows a notice. The password is the only protection
+of an admin account in that case, so use a password manager. Editors and viewers may always skip the
+second factor. To require it again, remove the line.
+
 ## Privacy
 
 quietform does not store IP addresses. Other components of your setup, such as a reverse proxy, may
