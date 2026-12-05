@@ -102,8 +102,9 @@ own proxies, because the server believes what they say about the client.
 
 ## Sign-in and the second factor
 
-The dashboard is at the address of the server. So far it covers setup, sign-in, your keys and your
-signed-in devices; forms and submissions are still managed with the commands above. `DASHBOARD=off`
+The dashboard is at the address of the server. It covers setup, sign-in, your keys and devices, and
+forms: create one, copy the code for your page, change websites and retention, delete it. Reading
+submissions and the design still work with the commands above. `DASHBOARD=off`
 leaves it out, a path serves that directory instead. Whatever is there has to be trusted like the
 server itself.
 

@@ -3,6 +3,8 @@
   import AccountMenu from "./components/AccountMenu.svelte";
   import Logo from "./components/Logo.svelte";
   import Account from "./pages/Account.svelte";
+  import FormPage from "./pages/FormPage.svelte";
+  import Forms from "./pages/Forms.svelte";
   import { admin, type Admin, type State } from "./lib/admin.ts";
   import { errorText } from "./lib/errors.ts";
   import { isAuth, screenFor, screenFromHash, type Screen } from "./lib/screens.ts";
@@ -11,7 +13,7 @@
   // In development there is no server: every screen is drawn from the address,
   // with made-up data. A build drops both imports.
   const preview = import.meta.env.DEV;
-  const samples = import.meta.env.DEV ? import("./pages/SampleForms.svelte") : null;
+  const parts = import.meta.env.DEV ? import("./lib/sample.ts") : null;
   const stand = import.meta.env.DEV ? import("./lib/demo.ts") : null;
 
   apply();
@@ -20,6 +22,7 @@
   let session = $state.raw<State | null>(null);
   let codes = $state.raw<string[]>([]);
   let unreachable = $state(false);
+  let samples = $state.raw<typeof import("./lib/sample.ts") | null>(null);
 
   const screen = $derived<Screen>(codes.length ? "codes" : preview || !session ? wanted : screenFor(session, wanted));
 
@@ -33,6 +36,7 @@
   }
 
   async function start() {
+    if (parts) samples = await parts;
     if (stand) api = (await stand).demo;
     await refresh();
     if (preview) codes = wanted === "codes" ? ((await api.addKey("")) ?? []) : [];
@@ -84,12 +88,17 @@
     {#if session.secondFactorOff && !preview}<p class="warning">{t("secondFactorOff")}</p>{/if}
     {#if screen === "account"}
       <Account {api} {signOut} email={session.account?.email ?? ""} />
-    {:else if samples}
-      {#await samples then pages}<pages.default {screen} {go} />{/await}
+    {:else if screen === "accounts"}
+      <h1>{t("accounts")}</h1>
+      <p class="dim">{t("comingSoon")}</p>
+    {:else if screen.startsWith("form/")}
+      {#key screen}
+        <FormPage id={screen.slice(5)} {api} {samples} admin={session.account?.role === "admin"} back={() => go("forms")} {signOut} />
+      {/key}
     {:else}
-      <h1>{t("forms")}</h1>
-      <p class="dim">{t("formsSoon")}</p>
+      <Forms {api} admin={session.account?.role === "admin"} open={(id) => go(`form/${id}`)} />
     {/if}
+    {#if preview}<p class="dim note">{t("mockData")}</p>{/if}
   </main>
 {/if}
 
@@ -98,6 +107,7 @@
   header { display: flex; justify-content: space-between; align-items: center; padding-top: 20px; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; border-radius: 8px; background: none; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
   header + main { padding-bottom: 80px; }
+  .note { margin-top: 48px; font-size: 14px; }
   .message { display: grid; place-content: center; justify-items: center; gap: 12px; min-height: 100dvh; padding: 24px; }
   .warning { margin-top: 24px; padding: 10px 14px; border: 1px solid var(--new); border-radius: 12px; font-size: 15px; }
 </style>

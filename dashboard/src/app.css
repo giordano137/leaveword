@@ -73,5 +73,5 @@ header + main input:not([type="color"], [type="checkbox"]), header + main textar
 header + main label > textarea { min-height: 80px; font-weight: 400; resize: vertical; }
 label.check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
 button.primary, button.plain { min-height: 42px; padding: 7px 18px; border: 1px solid var(--line); border-radius: 10px; background: none; }
-header + main button.primary { border-color: var(--petrol); background: var(--petrol); color: var(--on-petrol); font-weight: 700; }
+header + main button.primary, dialog button.primary { border-color: var(--petrol); background: var(--petrol); color: var(--on-petrol); font-weight: 700; }
 button:disabled { opacity: 0.45; cursor: default; }

@@ -11,6 +11,11 @@ export type State = {
   secondFactorOff?: boolean;
 };
 export type KeyInfo = { id: string; name: string; created: string; used?: string };
+export type FormInfo = {
+  id: string; name: string; origins: string[]; retentionMonths: number; version: number;
+  open: number; latest?: string; latestAt?: string;
+};
+export type FormChange = Pick<FormInfo, "name" | "origins" | "retentionMonths" | "version">;
 export type SessionInfo = { id: string; device: string; created: string; lastSeen: string; current?: boolean };
 
 /** code is what the server answered, or "offline", "key_cancelled". */
@@ -72,6 +77,11 @@ export const admin = {
   sessions: async () => (await call<{ sessions: SessionInfo[] }>("GET", "sessions")).sessions,
   endSession: (id: string) => call("DELETE", "sessions/" + encodeURIComponent(id)),
   endOtherSessions: () => call("DELETE", "sessions"),
+  forms: async () => (await call<{ forms: FormInfo[] }>("GET", "forms")).forms,
+  createForm: (name: string, origins: string[]) => call<FormInfo>("POST", "forms", { name, origins }),
+  updateForm: (id: string, change: FormChange) => call<FormInfo>("PUT", "forms/" + encodeURIComponent(id), change),
+  deleteForm: (id: string) => call("DELETE", "forms/" + encodeURIComponent(id)),
+  expiring: async (id: string, months: number) => (await call<{ count: number }>("GET", `forms/${encodeURIComponent(id)}/expiring?months=${months}`)).count,
 };
 
 export type Admin = typeof admin;

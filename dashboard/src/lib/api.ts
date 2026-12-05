@@ -36,7 +36,6 @@ export type Design = {
   // The accent that applied before one was taken from a logo, "" if none was.
   beforeLogo: string;
 };
-export type FormSettings = { origins: string[]; retentionMonths: 0 | 6 | 12 };
 
 const startDesign: Design = {
   greeting: "Schön, dass du da bist",
@@ -60,7 +59,6 @@ const design = (id: string) => {
   if (!designs.has(id)) designs.set(id, { published: copy(startDesign), draft: copy(startDesign) });
   return designs.get(id)!;
 };
-const settingsOf = new Map<string, FormSettings>();
 
 export async function getDesign(id: string) {
   return copy(design(id));
@@ -70,18 +68,6 @@ export async function saveDraft(id: string, draft: Design) {
 }
 export async function publishDesign(id: string) {
   design(id).published = copy(design(id).draft);
-}
-export async function getFormSettings(id: string): Promise<FormSettings> {
-  const form = forms.find((f) => f.id === id);
-  return copy(settingsOf.get(id) ?? { origins: form ? [form.origin] : [], retentionMonths: 0 });
-}
-export async function saveFormSettings(id: string, value: FormSettings) {
-  settingsOf.set(id, copy(value));
-}
-export async function deleteForm(id: string) {
-  const index = forms.findIndex((f) => f.id === id);
-  if (index >= 0) forms.splice(index, 1);
-  submissions = submissions.filter((s) => s.formId !== id);
 }
 
 export type Role = "admin" | "editor" | "viewer";
