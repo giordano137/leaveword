@@ -101,3 +101,4 @@ Roles from groups of the provider may follow later. The data model must not prev
   until this is decided.
 - Password hashing, WebAuthn library and session storage.
 - Whether the Content Security Policy works with Svelte transitions has not been checked.
+- Showing a chosen logo before it is uploaded needs `img-src data:` or an upload first.

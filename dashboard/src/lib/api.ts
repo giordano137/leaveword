@@ -31,6 +31,8 @@ export async function deleteSubmission(id: number) {
 export type Design = {
   greeting: string; subline: string; tiles: { label: string; question: string }[];
   roles: string; accent: string; beam: boolean;
+  // A data URL here. The server will store the file and return its own address.
+  logo: string;
 };
 export type FormSettings = { origins: string[]; retentionMonths: 0 | 6 | 12 };
 
@@ -46,6 +48,7 @@ const startDesign: Design = {
   roles: "Umsetzung\nISB\nGeschäftsleitung\nAndere",
   accent: "#0b6e75",
   beam: false,
+  logo: "",
 };
 
 // Visitors see "published" until the draft is published.
