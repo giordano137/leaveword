@@ -102,8 +102,10 @@ own proxies, because the server believes what they say about the client.
 
 ## Sign-in and the second factor
 
-The server has an API for setup and sign-in (`docs/admin-api.md`). **The dashboard is not part of it
-yet.**
+The dashboard is at the address of the server. So far it covers setup, sign-in, your keys and your
+signed-in devices; forms and submissions are still managed with the commands above. `DASHBOARD=off`
+leaves it out, a path serves that directory instead. Whatever is there has to be trusted like the
+server itself.
 
 Passkeys and security keys need `PUBLIC_URL`, the address of the server such as
 `https://feedback.example.org` (`deploy/` sets it from `SERVER_HOST`). Every key is bound to that

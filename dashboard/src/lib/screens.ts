@@ -15,3 +15,15 @@ export function screenFromHash(hash: string): Screen {
 export function isAuth(screen: Screen): screen is AuthScreen {
   return (authScreens as readonly string[]).includes(screen);
 }
+
+type SessionState = { setup?: boolean; next?: "add_key" | "use_key"; account?: object };
+
+// Which screen the server's answer allows. The part after "#" only chooses
+// among those.
+export function screenFor(state: SessionState, wanted: Screen): Screen {
+  if (state.setup) return "setup";
+  if (state.next === "add_key") return "addkey";
+  if (state.next === "use_key") return wanted === "recover" ? "recover" : "key";
+  if (!state.account) return "login";
+  return isAuth(wanted) ? "forms" : wanted;
+}

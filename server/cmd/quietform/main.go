@@ -23,6 +23,7 @@ import (
 	"github.com/giordano137/quietform/server/internal/adminapi"
 	"github.com/giordano137/quietform/server/internal/auth"
 	"github.com/giordano137/quietform/server/internal/clientip"
+	"github.com/giordano137/quietform/server/internal/dashboardui"
 	"github.com/giordano137/quietform/server/internal/design"
 	"github.com/giordano137/quietform/server/internal/httpapi"
 	"github.com/giordano137/quietform/server/internal/ratelimit"
@@ -49,6 +50,7 @@ environment:
   SETUP_TOKEN        for creating the first admin, at least 32 characters,
                      default a new one in the log
   REQUIRE_ADMIN_2FA  default true
+  DASHBOARD          "off", or a directory instead of the built-in dashboard
   PUBLIC_URL         address of the server, needed for passkeys and security keys
   SESSION_IDLE_DAYS  default 7
   SESSION_MAX_DAYS   default 30, at most 90`
@@ -156,6 +158,14 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 	routes := http.NewServeMux()
 	routes.Handle("/api/admin/", admin.Handler())
 	routes.Handle("/", api.Handler())
+	dashboard, err := dashboardui.Handler(get("DASHBOARD", ""))
+	if err != nil {
+		return fmt.Errorf("DASHBOARD: %w", err)
+	}
+	if dashboard != nil {
+		routes.Handle("GET /{$}", dashboard)
+		routes.Handle("GET /assets/", dashboard)
+	}
 	srv := &http.Server{
 		Addr:              get("LISTEN_ADDR", "127.0.0.1:8080"),
 		Handler:           routes,

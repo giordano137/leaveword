@@ -18,6 +18,7 @@ const widgetStyles = {
 export default defineConfig({
   base: "./",
   plugins: [widgetStyles, svelte()],
-  build: { assetsInlineLimit: 0 },
+  // Into the server, which embeds it. public/.gitkeep keeps the folder in Git.
+  build: { assetsInlineLimit: 0, outDir: "../server/internal/dashboardui/dist", emptyOutDir: true },
   server: { fs: { allow: [".", "../widget/src"] } },
 });

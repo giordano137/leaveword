@@ -1,17 +1,49 @@
 <script lang="ts">
   import Logo from "../components/Logo.svelte";
-  import { newRecoveryCodes } from "../lib/api.ts";
+  import { Failed, type Admin } from "../lib/admin.ts";
+  import { errorText } from "../lib/errors.ts";
   import type { AuthScreen, Screen } from "../lib/screens.ts";
   import { t } from "../lib/settings.svelte.ts";
 
-  let { screen, go }: { screen: AuthScreen; go: (next: Screen) => void } = $props();
-  const codes = newRecoveryCodes();
+  let { screen, go, api, minPassword, codes, done }: {
+    screen: AuthScreen;
+    go: (next: Screen) => void;
+    api: Admin;
+    minPassword: number;
+    codes: string[];
+    /** The server was asked: draw what follows. "next" is for the preview without a server. */
+    done: (next: Screen, codes?: string[]) => void;
+  } = $props();
 
-  // Mock: nothing is checked or kept. Fields are emptied with the screen.
-  function to(next: Screen) {
+  let busy = $state(false);
+  let error = $state("");
+  // A message belongs to the screen it appeared on, except for a run-out sign-in.
+  let shown = "";
+  $effect(() => {
+    if (screen !== shown && shown && screen !== "login") error = "";
+    shown = screen;
+  });
+
+  async function run(next: Screen, action: () => Promise<unknown>) {
+    busy = true;
+    error = "";
+    try {
+      const result = await action();
+      done(next, Array.isArray(result) ? result : undefined);
+    } catch (e) {
+      const code = e instanceof Failed ? e.code : "internal";
+      error = errorText(code);
+      // The step after the password lasts a few minutes only.
+      if (code === "sign_in_required") done("login");
+    }
+    busy = false;
+  }
+
+  function submit(next: Screen, action: (field: (name: string) => string) => Promise<unknown>) {
     return (event: SubmitEvent) => {
       event.preventDefault();
-      go(next);
+      const data = new FormData(event.currentTarget as HTMLFormElement);
+      void run(next, () => action((name) => String(data.get(name) ?? "")));
     };
   }
 
@@ -24,7 +56,13 @@
 </script>
 
 {#snippet newPassword()}
-  <label>{t("newPassword")}<input type="password" required minlength="12" autocomplete="new-password" /></label>
+  <label>{t("newPasswordMin").replace("{n}", String(minPassword))}
+    <input name="password" type="password" required minlength={minPassword} maxlength="256" autocomplete="new-password" />
+  </label>
+{/snippet}
+
+{#snippet problem()}
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
 {/snippet}
 
 <!-- The pointer glow is decoration only. -->
@@ -44,59 +82,63 @@
     <div class="card">
       {#if screen === "login"}
         <h1>{t("signIn")}</h1>
-        <form onsubmit={to("key")}>
-          <label>{t("email")}<input type="email" required autocomplete="username" /></label>
-          <label>{t("password")}<input type="password" required autocomplete="current-password" /></label>
-          <button class="primary">{t("continue")}</button>
+        {@render problem()}
+        <form onsubmit={submit("key", (f) => api.signIn(f("email"), f("password")))}>
+          <label>{t("email")}<input name="email" type="email" required autocomplete="username" /></label>
+          <label>{t("password")}<input name="password" type="password" required autocomplete="current-password" /></label>
+          <button class="primary" disabled={busy}>{t("continue")}</button>
         </form>
-        <div class="or">{t("or")}</div>
-        <button class="second" onclick={() => go("pending")}>{t("sso")}</button>
       {:else if screen === "setup"}
         <h1>{t("setupTitle")}</h1>
         <p>{t("setupText")}</p>
-        <form onsubmit={to("addkey")}>
-          <label>{t("token")}<input type="password" required autocomplete="off" /></label>
-          <label>{t("email")}<input type="email" required autocomplete="username" /></label>
+        {@render problem()}
+        <form onsubmit={submit("addkey", (f) => api.setup(f("token"), f("name"), f("email"), f("password")))}>
+          <label>{t("token")}<input name="token" type="password" required autocomplete="off" /></label>
+          <label>{t("name")}<input name="name" required maxlength="80" autocomplete="name" /></label>
+          <label>{t("email")}<input name="email" type="email" required autocomplete="username" /></label>
           {@render newPassword()}
-          <button class="primary">{t("createAdmin")}</button>
+          <button class="primary" disabled={busy}>{t("createAdmin")}</button>
         </form>
       {:else if screen === "invite"}
         <h1>{t("inviteTitle")}</h1>
         <p>{t("inviteText")}</p>
-        <form onsubmit={to("addkey")}>
+        <form onsubmit={submit("addkey", async () => {})}>
           {@render newPassword()}
           <button class="primary">{t("continue")}</button>
         </form>
       {:else if screen === "key"}
         <h1>{t("keyTitle")}</h1>
         <p>{t("keyText")}</p>
-        <button class="primary" onclick={() => go("forms")}>{t("useKey")}</button>
+        {@render problem()}
+        <button class="primary" disabled={busy} onclick={() => run("forms", api.useKey)}>{t("useKey")}</button>
         <button class="link" onclick={() => go("recover")}>{t("noKey")}</button>
+        <button class="link" onclick={() => run("login", api.signOut)}>{t("signOut")}</button>
       {:else if screen === "recover"}
         <h1>{t("recoverTitle")}</h1>
         <p>{t("recoverText")}</p>
+        {@render problem()}
         <!-- To the account page on purpose: there the lost key can be removed. -->
-        <form onsubmit={to("account")}>
-          <label>{t("recoveryCode")}<input required autocomplete="off" spellcheck="false" /></label>
-          <button class="primary">{t("signIn")}</button>
+        <form onsubmit={submit("account", (f) => api.recover(f("code")))}>
+          <label>{t("recoveryCode")}<input name="code" required autocomplete="off" spellcheck="false" /></label>
+          <button class="primary" disabled={busy}>{t("signIn")}</button>
         </form>
         <button class="link" onclick={() => go("key")}>{t("back")}</button>
       {:else if screen === "addkey"}
         <h1>{t("addKeyTitle")}</h1>
         <p>{t("addKeyText")}</p>
-        <form onsubmit={to("codes")}>
-          <label>{t("keyName")}<input required maxlength="60" /></label>
-          <button class="primary">{t("registerKey")}</button>
+        {@render problem()}
+        <form onsubmit={submit("codes", (f) => api.addKey(f("keyName")))}>
+          <label>{t("keyName")}<input name="keyName" required maxlength="60" /></label>
+          <button class="primary" disabled={busy}>{t("registerKey")}</button>
         </form>
+        <button class="link" onclick={() => run("login", api.signOut)}>{t("signOut")}</button>
       {:else if screen === "codes"}
         <h1>{t("codesTitle")}</h1>
         <p>{t("codesText")}</p>
-        {#await codes then list}
-          <ul class="codes">
-            {#each list as code (code)}<li>{code}</li>{/each}
-          </ul>
-        {/await}
-        <form onsubmit={to("forms")}>
+        <ul class="codes">
+          {#each codes as code (code)}<li>{code}</li>{/each}
+        </ul>
+        <form onsubmit={submit("forms", async () => {})}>
           <label class="check"><input type="checkbox" required />{t("codesSaved")}</label>
           <button class="primary">{t("done")}</button>
         </form>
@@ -187,9 +229,10 @@
   .second { background: oklch(1 0 0 / 0.04); border: 1px solid oklch(1 0 0 / 0.32); }
   .second:hover { background: oklch(1 0 0 / 0.12); }
   .link { display: block; margin: 14px auto 0; padding: 6px 10px; border: 0; background: none; color: var(--dim); text-decoration: underline; }
-  .or { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--dim); font-size: 14px; }
-  .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid oklch(1 0 0 / 0.22); }
-  .codes { columns: 2; margin: 0 0 18px; padding: 12px 18px; list-style: none; font: 600 17px/2 ui-monospace, monospace; background: oklch(0 0 0 / 0.25); border-radius: 10px; }
+  .error { margin: -6px 0 16px; padding: 10px 12px; color: var(--ink); border: 1px solid var(--new); border-radius: 10px; }
+  .card .error { margin: -4px 0 16px; color: var(--ink); }
+  button:disabled { cursor: progress; opacity: 0.65; }
+  .codes { columns: 2; margin: 0 0 18px; padding: 12px 18px; list-style: none; font: 600 15px/2 ui-monospace, monospace; background: oklch(0 0 0 / 0.25); border-radius: 10px; }
 
   @keyframes settle { from { translate: 0 -28px; opacity: 0; } }
   @keyframes float { 50% { transform: translateY(-6px); } }

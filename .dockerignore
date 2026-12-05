@@ -2,6 +2,11 @@
 *
 !server
 !widget
+!dashboard
+dashboard/node_modules
+dashboard/test
+server/internal/dashboardui/dist/*
+!server/internal/dashboardui/dist/.gitkeep
 widget/node_modules
 widget/demo
 server/internal/widgetjs/dist/*

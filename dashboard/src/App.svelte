@@ -2,43 +2,92 @@
   import Auth from "./auth/Auth.svelte";
   import AccountMenu from "./components/AccountMenu.svelte";
   import Logo from "./components/Logo.svelte";
-  import FormPage from "./pages/FormPage.svelte";
-  import Forms from "./pages/Forms.svelte";
-  import { currentAccount } from "./lib/api.ts";
-  import { isAuth, screenFromHash, type Screen } from "./lib/screens.ts";
+  import Account from "./pages/Account.svelte";
+  import { admin, type Admin, type State } from "./lib/admin.ts";
+  import { errorText } from "./lib/errors.ts";
+  import { isAuth, screenFor, screenFromHash, type Screen } from "./lib/screens.ts";
   import { apply, t } from "./lib/settings.svelte.ts";
 
+  // In development there is no server: every screen is drawn from the address,
+  // with made-up data. A build drops both imports.
+  const preview = import.meta.env.DEV;
+  const samples = import.meta.env.DEV ? import("./pages/SampleForms.svelte") : null;
+  const stand = import.meta.env.DEV ? import("./lib/demo.ts") : null;
+
   apply();
-  const account = currentAccount();
-  let screen = $state<Screen>(screenFromHash(location.hash));
+  let wanted = $state<Screen>(screenFromHash(location.hash));
+  let api = $state.raw<Admin>(admin);
+  let session = $state.raw<State | null>(null);
+  let codes = $state.raw<string[]>([]);
+  let unreachable = $state(false);
+
+  const screen = $derived<Screen>(codes.length ? "codes" : preview || !session ? wanted : screenFor(session, wanted));
+
+  async function refresh() {
+    try {
+      session = await api.state();
+      unreachable = false;
+    } catch {
+      unreachable = true;
+    }
+  }
+
+  async function start() {
+    if (stand) api = (await stand).demo;
+    await refresh();
+    if (preview) codes = wanted === "codes" ? ((await api.addKey("")) ?? []) : [];
+  }
+  void start();
 
   function go(next: Screen) {
     location.hash = next;
   }
+
+  async function done(next: Screen, made?: string[]) {
+    // The codes stay in memory until the person confirms having them.
+    codes = made ?? [];
+    if (preview) return go(next);
+    if (!codes.length) {
+      await refresh();
+      go(next);
+    }
+  }
+
+  async function signOut() {
+    await api.signOut().catch(() => {});
+    await done("login");
+  }
 </script>
 
-<svelte:window onhashchange={() => (screen = screenFromHash(location.hash))} />
+<svelte:window onhashchange={() => (wanted = screenFromHash(location.hash))} />
 
-{#if isAuth(screen)}
-  <Auth {screen} {go} />
+{#if unreachable}
+  <main class="message">
+    <p role="alert">{errorText("offline")}</p>
+    <button onclick={refresh}>{t("continue")}</button>
+  </main>
+{:else if !session}
+  <main class="message"><p role="status">{t("loading")}</p></main>
+{:else if isAuth(screen)}
+  <Auth {screen} {go} {api} {codes} {done} minPassword={session.minPassword ?? 12} />
 {:else}
   <header>
     <button class="brand" onclick={() => go("forms")}><Logo />quietform</button>
-    {#await account then who}
-      <AccountMenu account={who} open={(next) => go(next === "signout" ? "login" : next)} />
-    {/await}
+    {#if session.account}
+      <AccountMenu account={{ ...session.account, pendingRequests: 0 }} open={(next) => (next === "signout" ? signOut() : go(next))} />
+    {/if}
   </header>
 
   <main>
-    {#if screen === "forms"}
-      <Forms open={(id) => go(`form/${id}`)} />
-    {:else if screen === "account" || screen === "accounts"}
-      <h1>{t(screen === "account" ? "myAccount" : "accounts")}</h1>
-      <p class="dim">{t("comingSoon")}</p>
+    {#if session.secondFactorOff && !preview}<p class="warning">{t("secondFactorOff")}</p>{/if}
+    {#if screen === "account"}
+      <Account {api} {signOut} />
+    {:else if samples}
+      {#await samples then pages}<pages.default {screen} {go} />{/await}
     {:else}
-      {#key screen}<FormPage id={screen.slice(5)} back={() => go("forms")} />{/key}
+      <h1>{t("forms")}</h1>
+      <p class="dim">{t("formsSoon")}</p>
     {/if}
-    <p class="note dim">{t("mockData")}</p>
   </main>
 {/if}
 
@@ -46,6 +95,7 @@
   header, header + main { max-width: 760px; margin: 0 auto; padding-inline: 24px; }
   header { display: flex; justify-content: space-between; align-items: center; padding-top: 20px; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; border-radius: 8px; background: none; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
-  header + main .note { font-size: 14px; margin-top: 48px; }
   header + main { padding-bottom: 80px; }
+  .message { display: grid; place-content: center; justify-items: center; gap: 12px; min-height: 100dvh; padding: 24px; }
+  .warning { margin-top: 24px; padding: 10px 14px; border: 1px solid var(--new); border-radius: 12px; font-size: 15px; }
 </style>
