@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { colours, origin, textOn } from "../src/lib/check.ts";
+import { accentForLogo, colours, origin, textOn } from "../src/lib/check.ts";
 
 test("text colour is readable on any accent", () => {
   assert.equal(textOn("#000000").color, "#fff");
@@ -20,4 +20,15 @@ test("colours come from the most used strong pixels", () => {
   const image = [...px(50, 255, 255, 255, 255), ...px(30, 200, 30, 40, 255), ...px(10, 20, 90, 200, 255), ...px(99, 0, 255, 0, 0), ...px(40, 90, 90, 90, 255)];
   assert.deepEqual(colours(image), ["#c81e28", "#145ac8"]);
   assert.deepEqual(colours(px(5, 0, 0, 0, 255)), []);
+});
+
+test("a logo colour leaves with its logo", () => {
+  const start = { accent: "#0b6e75", beforeLogo: "" };
+  const first = accentForLogo(start, "#aa0000");
+  const second = accentForLogo(first, "#00aa00");
+  assert.equal(second.accent, "#00aa00");
+  assert.deepEqual(accentForLogo(second, undefined), start); // removed, or no colour
+  assert.deepEqual(accentForLogo(start, undefined), start);
+  // Chosen by hand afterwards: beforeLogo is cleared and the colour stays.
+  assert.equal(accentForLogo({ accent: "#123456", beforeLogo: "" }, undefined).accent, "#123456");
 });

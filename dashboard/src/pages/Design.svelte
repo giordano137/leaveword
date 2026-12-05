@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getDesign, publishDesign, saveDraft, type Design } from "../lib/api.ts";
-  import { textOn } from "../lib/check.ts";
+  import { accentForLogo, textOn } from "../lib/check.ts";
   import { readLogo } from "../lib/logo.ts";
   import { t } from "../lib/settings.svelte.ts";
   import Preview from "./Preview.svelte";
@@ -25,10 +25,17 @@
       draft.logo = read.url;
       suggested = read.colours;
       logoMessage = read.colours.length ? "" : "noColours";
-      if (read.colours[0]) draft.accent = read.colours[0];
+      Object.assign(draft, accentForLogo(draft, read.colours[0]));
     } catch {
       logoMessage = "badLogo";
     }
+  }
+
+  function removeLogo() {
+    if (!draft) return;
+    Object.assign(draft, accentForLogo(draft, undefined), { logo: "" });
+    suggested = [];
+    logoMessage = "";
   }
 
   async function load() {
@@ -59,7 +66,7 @@
         <summary>{t("logoAndColour")}</summary>
         <label>{t("logo")}<input type="file" accept=".svg,.png,.webp,image/svg+xml,image/png,image/webp" onchange={(e) => chooseLogo(e.currentTarget)} /></label>
         {#if draft.logo}
-          <button class="plain" onclick={() => { draft!.logo = ""; suggested = []; logoMessage = ""; }}>{t("removeLogo")}</button>
+          <button class="plain" onclick={removeLogo}>{t("removeLogo")}</button>
         {/if}
         {#if logoMessage}<p class="dim" role="status">{t(logoMessage)}</p>{/if}
         {#if suggested.length}
@@ -70,7 +77,7 @@
             {/each}
           </div>
         {/if}
-        <label>{t("accent")} <input type="color" bind:value={draft.accent} /></label>
+        <label>{t("accent")} <input type="color" bind:value={draft.accent} oninput={() => (draft!.beforeLogo = "")} /></label>
         <p class="dim">{t(on.color === "#fff" ? "contrastWhite" : "contrastBlack")} {on.ratio.toFixed(1)} : 1</p>
         <label class="check"><input type="checkbox" bind:checked={draft.beam} />{t("beam")}</label>
       </details>

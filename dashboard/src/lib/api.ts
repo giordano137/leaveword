@@ -33,6 +33,8 @@ export type Design = {
   roles: string; accent: string; beam: boolean;
   // A data URL here. The server will store the file and return its own address.
   logo: string;
+  // The accent that applied before one was taken from a logo, "" if none was.
+  beforeLogo: string;
 };
 export type FormSettings = { origins: string[]; retentionMonths: 0 | 6 | 12 };
 
@@ -49,6 +51,7 @@ const startDesign: Design = {
   accent: "#0b6e75",
   beam: false,
   logo: "",
+  beforeLogo: "",
 };
 
 // Visitors see "published" until the draft is published.
