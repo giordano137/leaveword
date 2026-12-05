@@ -173,7 +173,7 @@
           <details>
             <summary>{draft.tiles[i]!.label || builtIn[`intent.${id}`] || id}</summary>
             <label>{t("tileLabel")}<input bind:value={draft.tiles[i]!.label} maxlength="40" placeholder={builtIn[`intent.${id}`]} /></label>
-            <label>{t("tileQuestion")}<input bind:value={draft.tiles[i]!.question} maxlength="120" placeholder={builtIn[`question.${id}`]} /></label>
+            <label>{t("tileQuestion")}<input bind:value={draft.tiles[i]!.question} maxlength="120" placeholder={builtIn[`ask.${id}`]} /></label>
           </details>
         {/each}
         <label class="roles">{t("rolesLines")}<textarea bind:value={draft.roles}></textarea></label>
