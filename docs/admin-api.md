@@ -30,4 +30,4 @@ Without any of them nobody is signed in.
 Errors: `sign_in_required` (401), `second_step_required` (403), `wrong_email_or_password` (401),
 `wrong_token` (403), `setup_closed` (409), `invalid_email`, `invalid_name`, `invalid_password` (422),
 `unknown_session` (404), `too_many_requests` (429, 10 attempts per client in 15 minutes),
-`json_required` (415), `invalid_json` (400).
+`cross_origin` (403), `json_required` (415), `invalid_json` (400).

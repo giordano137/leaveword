@@ -56,7 +56,11 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/admin/v1/sessions", a.full(a.endOthers))
 	mux.HandleFunc("DELETE /api/admin/v1/sessions/{id}", a.full(a.endOne))
 	// Refuses changing requests that a browser marks as coming from elsewhere.
-	return a.guard(http.NewCrossOriginProtection().Handler(mux))
+	protection := http.NewCrossOriginProtection()
+	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		reply(w, http.StatusForbidden, "cross_origin")
+	}))
+	return a.guard(protection.Handler(mux))
 }
 
 func (a *API) guard(next http.Handler) http.Handler {
