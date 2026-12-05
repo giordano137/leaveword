@@ -17,7 +17,8 @@
   // svelte-ignore state_referenced_locally
   let name = $state(form.name);
   // svelte-ignore state_referenced_locally
-  let websites = $state(form.origins.join("\n"));
+  let origins = $state.raw(form.origins);
+  let adding = $state("");
   // svelte-ignore state_referenced_locally
   let retention = $state(form.retentionMonths);
   let status = $state("");
@@ -33,7 +34,28 @@
 
   const code = $derived(embedCode(location.href, form.id));
   const months = $derived([...new Set([0, 6, 12, form.retentionMonths])].sort((a, b) => a - b));
-  const removed = $derived(form.origins.filter((o) => !websites.split("\n").some((line) => origin(line) === o)));
+  const removed = $derived(form.origins.filter((o) => !origins.includes(o)));
+  const changed = $derived(name !== form.name || retention !== form.retentionMonths || adding.trim() !== "" || origins.join() !== form.origins.join());
+
+  /** Takes over what is typed in the line for a new website. */
+  function add(): boolean {
+    error = "";
+    if (!adding.trim()) return true;
+    const found = origin(adding);
+    if (!found) {
+      error = `${t("badOrigin")} ${adding.trim()}`;
+      return false;
+    }
+    if (!origins.includes(found)) origins = [...origins, found];
+    adding = "";
+    return true;
+  }
+
+  function enter(event: KeyboardEvent) {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    add();
+  }
 
   async function copyCode() {
     try {
@@ -70,15 +92,16 @@
     event.preventDefault();
     status = error = "";
     again = false;
-    const lines = websites.split("\n").map((l) => l.trim()).filter(Boolean);
-    const bad = lines.find((l) => origin(l) === null);
-    if (bad) error = `${t("badOrigin")} ${bad}`;
-    else if (!lines.length) error = t("needOrigin");
-    if (error) return;
+    if (!add()) return;
+    if (!origins.length) {
+      error = t("needOrigin");
+      return;
+    }
     busy = true;
     try {
-      const next = await api.updateForm(form.id, { name, origins: lines.map((l) => origin(l)!), retentionMonths: retention, version: form.version });
-      websites = next.origins.join("\n");
+      const next = await api.updateForm(form.id, { name, origins, retentionMonths: retention, version: form.version });
+      origins = next.origins;
+      name = next.name;
       affected = 0;
       saved({ ...form, ...next, open: form.open });
       status = t("saved");
@@ -104,35 +127,73 @@
 </script>
 
 <div class="column">
-  <h2>{t("embed")}</h2>
-  <p class="dim">{t("embedHelp")}</p>
-  <pre>{code}</pre>
-  <div class="copy">
-    <button class="plain" onclick={copyCode}>{t("copyCode")}</button>
-    <span role="status">{#if copied}✓ {copied}{/if}</span>
-  </div>
+  <section aria-labelledby="embed-title">
+    <header>
+      <h2 id="embed-title">{t("embed")}</h2>
+      <p>{t("embedHelp")}</p>
+    </header>
+    <div class="code">
+      <pre>{code}</pre>
+      <button type="button" onclick={copyCode}>{copied ? "✓ " + copied : t("copyCode")}</button>
+      <span class="sr" role="status">{copied}</span>
+    </div>
+  </section>
 
   <form onsubmit={save} novalidate>
-    <label>{t("formName")}<input bind:value={name} maxlength="80" required /></label>
-    <label>{t("websites")}<textarea bind:value={websites} spellcheck="false" aria-describedby="websites-help"></textarea></label>
-    <p class="dim" id="websites-help">{t("websitesHelp")}</p>
-    {#if removed.length}<p class="warning">{t("originRemoved")} {removed.join(", ")}</p>{/if}
-    <label>{t("retention")}
-      <select bind:value={retention} onchange={preview}>
-        {#each months as value (value)}
-          <option {value}>{value === 0 ? t("never") : t("afterMonths").replace("{n}", String(value))}</option>
-        {/each}
-      </select>
-    </label>
-    {#if affected}<p class="warning" role="status">{t("wouldDelete").replace("{n}", String(affected))}</p>{/if}
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
-    {#if again}<button type="button" class="plain" onclick={signOut}>{t("signInAgain")}</button>{/if}
-    <button class="primary" disabled={busy}>{t("save")}</button>
-  </form>
-  <p class="dim" role="status">{status}</p>
+    <section aria-labelledby="general-title">
+      <header><h2 id="general-title">{t("general")}</h2></header>
+      <label class="field">{t("formName")}<input bind:value={name} maxlength="80" required /></label>
 
-  <h2>{t("deleteForm")}</h2>
-  <button class="plain" onclick={() => { typed = ""; dialog.showModal(); }}>{t("deleteForm")}</button>
+      <fieldset>
+        <legend>{t("allowedWebsites")}</legend>
+        <p>{t("websitesHelp")}</p>
+        <ul>
+          {#each origins as site (site)}
+            <li>
+              <span>{site}</span>
+              <button type="button" onclick={() => (origins = origins.filter((o) => o !== site))} aria-label={`${t("remove")}: ${site}`}>×</button>
+            </li>
+          {/each}
+        </ul>
+        <div class="add">
+          <input bind:value={adding} type="url" placeholder="https://doku.example.org" aria-label={t("addWebsite")} onkeydown={enter} spellcheck="false" />
+          <button type="button" onclick={add} disabled={!adding.trim()}>{t("add")}</button>
+        </div>
+        {#if removed.length}<p class="warning">{t("originRemoved")} {removed.join(", ")}</p>{/if}
+      </fieldset>
+    </section>
+
+    <section aria-labelledby="retention-title">
+      <header>
+        <h2 id="retention-title">{t("retention")}</h2>
+        <p>{retention ? t("retentionOn").replace("{n}", String(retention)) : t("retentionOff")}</p>
+      </header>
+      <div class="segments" role="radiogroup" aria-labelledby="retention-title">
+        {#each months as value (value)}
+          <label>
+            <input type="radio" name="retention" {value} bind:group={retention} onchange={preview} />
+            <span>{value === 0 ? t("never") : t("monthsShort").replace("{n}", String(value))}</span>
+          </label>
+        {/each}
+      </div>
+      {#if affected}<p class="warning" role="status">{t("wouldDelete").replace("{n}", String(affected))}</p>{/if}
+    </section>
+
+    <!-- Stays in view while there is something to save. -->
+    <div class="savebar" class:pending={changed}>
+      {#if error}<p class="error" role="alert">{error}</p>{:else}<p role="status">{changed ? t("unsaved") : status}</p>{/if}
+      {#if again}<button type="button" class="plain" onclick={signOut}>{t("signInAgain")}</button>{/if}
+      <button class="primary" disabled={busy || !changed}>{t("save")}</button>
+    </div>
+  </form>
+
+  <section class="danger" aria-labelledby="delete-title">
+    <header>
+      <h2 id="delete-title">{t("deleteForm")}</h2>
+      <p>{t("deleteHint")}</p>
+    </header>
+    <button type="button" onclick={() => { typed = ""; dialog.showModal(); }}>{t("deleteForm")}</button>
+  </section>
 
   <dialog bind:this={dialog}>
     <h2>{t("deleteForm")}: {form.name}</h2>
@@ -148,17 +209,50 @@
 </div>
 
 <style>
-  .column { max-width: 560px; }
-  h2 { margin: 32px 0 10px; font-size: 17px; }
-  h2:first-child { margin-top: 0; }
-  pre { margin: 0 0 10px; padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; background: var(--wash); border-radius: 10px; }
-  form { margin-top: 28px; }
-  .copy { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .copy span { font-size: 15px; font-weight: 700; color: var(--petrol); }
-  .warning { padding: 10px 12px; border: 1px solid var(--new); border-radius: 10px; font-size: 15px; }
-  .error { color: light-dark(oklch(0.5 0.18 28), oklch(0.78 0.13 28)); }
+  .column { display: grid; gap: 18px; max-width: 680px; }
+  form { display: grid; gap: 18px; }
+  section { padding: 22px 24px; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; }
+  header { margin-bottom: 16px; }
+  h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+  header p, fieldset > p { margin: 2px 0 0; color: var(--dim); font-size: 14px; }
+
+  .code { position: relative; padding: 16px 16px 60px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .code button { position: absolute; right: 10px; bottom: 10px; min-height: 36px; padding: 4px 14px; font-size: 14px; font-weight: 700; background: var(--raised); border: 1px solid var(--line); border-radius: 9px; }
+  .code button:hover { border-color: var(--petrol); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  .field { margin: 0 0 20px; font-size: 14px; }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  legend { padding: 0; font-size: 14px; font-weight: 600; }
+  ul { margin: 10px 0 8px; padding: 0; list-style: none; }
+  li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 4px 6px 4px 14px; background: var(--wash); border-radius: 10px; overflow-wrap: anywhere; }
+  li + li { margin-top: 6px; }
+  li button { flex: none; width: 34px; height: 34px; font-size: 20px; line-height: 1; color: var(--dim); background: none; border: 0; border-radius: 8px; }
+  li button:hover { color: var(--ink); background: var(--raised); }
+  .add { display: flex; gap: 8px; }
+  .add input { flex: 1; min-width: 0; }
+  .add button { padding: 4px 16px; background: none; border: 1px solid var(--line); border-radius: 10px; }
+
+  .segments { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+  .segments label { position: relative; margin: 0; font-weight: 400; }
+  .segments input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .segments span { display: block; min-width: 96px; padding: 7px 16px; text-align: center; color: var(--dim); border-radius: 9px; transition: background 0.15s, color 0.15s; }
+  .segments input:checked + span { color: var(--on-petrol); background: var(--petrol); font-weight: 700; }
+  .segments input:focus-visible + span { outline: 3px solid var(--petrol); outline-offset: 2px; }
+
+  .savebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 8px 8px 8px 16px; border: 1px solid transparent; border-radius: 14px; }
+  .savebar p { flex: 1; margin: 0; color: var(--dim); font-size: 14px; }
+  .savebar.pending { position: sticky; bottom: 12px; background: var(--raised); border-color: var(--line); box-shadow: 0 16px 40px -18px oklch(0 0 0 / 0.55); }
+  .savebar .error { color: light-dark(oklch(0.5 0.18 28), oklch(0.78 0.13 28)); }
+  .warning { margin: 14px 0 0; padding: 10px 14px; border: 1px solid var(--new); border-radius: 10px; font-size: 14px; color: var(--ink); }
+
+  .danger { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; border-color: color-mix(in oklab, oklch(0.65 0.19 28) 45%, var(--line)); }
+  .danger header { margin: 0; }
+  .danger button { min-height: 40px; padding: 6px 16px; font-weight: 700; color: light-dark(oklch(0.5 0.18 28), oklch(0.78 0.13 28)); background: none; border: 1px solid currentColor; border-radius: 10px; }
+  .danger button:hover { background: color-mix(in oklab, currentColor 12%, transparent); }
+
   dialog { width: min(440px, calc(100vw - 32px)); padding: 22px; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 18px; }
   dialog::backdrop { background: oklch(0 0 0 / 0.55); }
-  dialog form { margin-top: 0; }
   .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 </style>
