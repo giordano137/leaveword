@@ -28,6 +28,56 @@ export async function deleteSubmission(id: number) {
   submissions = submissions.filter((s) => s.id !== id);
 }
 
+export type Design = {
+  greeting: string; subline: string; tiles: { label: string; question: string }[];
+  roles: string; accent: string; beam: boolean;
+};
+export type FormSettings = { origins: string[]; retentionMonths: 0 | 6 | 12 };
+
+const startDesign: Design = {
+  greeting: "Schön, dass du da bist",
+  subline: "Wir freuen uns, von dir zu hören. Ganz ohne Konto.",
+  tiles: [
+    { label: "Feedback geben", question: "Was ist dir aufgefallen?" },
+    { label: "Idee teilen", question: "Welche Idee hast du?" },
+    { label: "Etwas wünschen", question: "Was wünschst du dir?" },
+    { label: "Frage stellen", question: "Was möchtest du wissen?" },
+  ],
+  roles: "Umsetzung\nISB\nGeschäftsleitung\nAndere",
+  accent: "#0b6e75",
+  beam: false,
+};
+
+// Visitors see "published" until the draft is published.
+const designs = new Map<string, { published: Design; draft: Design }>();
+const design = (id: string) => {
+  if (!designs.has(id)) designs.set(id, { published: copy(startDesign), draft: copy(startDesign) });
+  return designs.get(id)!;
+};
+const settingsOf = new Map<string, FormSettings>();
+
+export async function getDesign(id: string) {
+  return copy(design(id));
+}
+export async function saveDraft(id: string, draft: Design) {
+  design(id).draft = copy(draft);
+}
+export async function publishDesign(id: string) {
+  design(id).published = copy(design(id).draft);
+}
+export async function getFormSettings(id: string): Promise<FormSettings> {
+  const form = forms.find((f) => f.id === id);
+  return copy(settingsOf.get(id) ?? { origins: form ? [form.origin] : [], retentionMonths: 0 });
+}
+export async function saveFormSettings(id: string, value: FormSettings) {
+  settingsOf.set(id, copy(value));
+}
+export async function deleteForm(id: string) {
+  const index = forms.findIndex((f) => f.id === id);
+  if (index >= 0) forms.splice(index, 1);
+  submissions = submissions.filter((s) => s.formId !== id);
+}
+
 export type Role = "admin" | "editor" | "viewer";
 export type Account = { name: string; email: string; role: Role; pendingRequests: number };
 
