@@ -103,7 +103,7 @@
       </div>
       <p class="dim" role="status">{t(changed ? "unpublished" : "published")}</p>
     </div>
-    <Preview design={draft} textColor={on.color} />
+    <Preview design={draft} />
   </div>
 {/if}
 
