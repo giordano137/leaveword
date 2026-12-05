@@ -1,0 +1,89 @@
+package httpapi
+
+import (
+	"errors"
+	"html/template"
+	"net/http"
+	"strings"
+
+	"github.com/giordano137/quietform/server/internal/storage"
+)
+
+// The form page (ADR 0012): the widget alone on a page of this server, for a
+// link in an email or where no script can be added.
+
+type pageSettings struct {
+	Layout string `json:"layout,omitempty"` // "centered", empty: two columns
+	Lead   string `json:"lead,omitempty"`
+	Trust  bool   `json:"trust"`
+}
+
+// fromPage reports whether a request comes from the form page of this server.
+func (a *API) fromPage(r *http.Request, form storage.Form) bool {
+	if a.Own == "" || !form.PageEnabled {
+		return false
+	}
+	origin := r.Header.Get("Origin")
+	return origin == a.Own || origin == "" && r.Header.Get("Sec-Fetch-Site") == "same-origin"
+}
+
+// Search engines are asked to stay away: a public form attracts spam.
+var pageTemplate = template.Must(template.New("page").Parse(`<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{.Title}}</title>
+<link rel="stylesheet" href="../v1/page.css">
+<script type="module" src="../v1/widget.js"></script>
+</head>
+<body>
+<main><quiet-form form="{{.ID}}" page></quiet-form></main>
+</body>
+</html>
+`))
+
+const pagePolicy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; " +
+	"connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
+func (a *API) page(w http.ResponseWriter, r *http.Request) {
+	form, err := a.Store.Form(r.Context(), r.PathValue("id"))
+	if err != nil && !errors.Is(err, storage.ErrNotFound) {
+		a.Log.Error("load form", "error", err)
+		reply(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	// Switched off looks like a form that does not exist.
+	if err != nil || !form.PageEnabled || a.Own == "" {
+		http.NotFound(w, r)
+		return
+	}
+	lang, title := "en", "Feedback"
+	if strings.HasPrefix(strings.ToLower(r.Header.Get("Accept-Language")), "de") {
+		lang = "de"
+	}
+	// The greeting, not the name: that one was chosen for the dashboard.
+	if form.Design.Title != "" {
+		title = form.Design.Title
+	}
+	h := w.Header()
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	h.Set("Content-Security-Policy", pagePolicy)
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Cross-Origin-Opener-Policy", "same-origin")
+	h.Set("Strict-Transport-Security", "max-age=31536000")
+	h.Set("Cache-Control", "no-cache")
+	h.Set("Vary", "Accept-Language")
+	if err := pageTemplate.Execute(w, map[string]string{"Lang": lang, "Title": title, "ID": form.ID}); err != nil {
+		a.Log.Error("write form page", "error", err)
+	}
+}
+
+func (a *API) pageStyle(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	_, _ = w.Write([]byte(`:root{color-scheme:light dark}body{margin:0;font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}`))
+}

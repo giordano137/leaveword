@@ -185,6 +185,25 @@ class QuietForm extends HTMLElement {
       }
     }
     card.classList.toggle("beam", settings.beam === true);
+    this.#page(header, settings);
+  }
+
+  /** The form page of the server: more room, an introduction and what is promised. */
+  #page(header: Element, settings: Settings) {
+    const page = this.hasAttribute("page") ? settings.page : undefined;
+    header.querySelector(".trust")?.remove();
+    if (!page) {
+      this.removeAttribute("data-page");
+      return;
+    }
+    this.setAttribute("data-page", page.layout === "centered" ? "centered" : "split");
+    header.className = "";
+    const lead = header.querySelector("p")!;
+    if (page.lead) lead.textContent = page.lead;
+    if (page.trust) {
+      header.append(h("ul", { class: "trust" },
+        ...["trust.account", "trust.email", "trust.ip"].map((key) => h("li", {}, svg("M5 13l4 4L19 7"), h("span", {}, this.#t(key))))));
+    }
   }
 
   async #show(card: HTMLElement, body: HTMLElement) {
@@ -207,7 +226,9 @@ class QuietForm extends HTMLElement {
       const input = h("input", { type: "radio", name: group, value });
       if (group === "intent") input.required = true;
       if (group === "role" && !value) input.defaultChecked = true;
-      return h("label", { class: cls }, input, ...(icon ? [svg(icon)] : []), h("span", {}, text));
+      // On the form page the tiles have room for a few words more.
+      const about = icon && this.hasAttribute("data-page") && icons[value] ? [h("small", {}, this.#t("about." + value))] : [];
+      return h("label", { class: cls }, input, ...(icon ? [svg(icon)] : []), h("span", {}, text), ...about);
     };
 
     const tiles = h("div", { class: "tiles" },

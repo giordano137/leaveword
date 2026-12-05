@@ -33,11 +33,11 @@ func managingForms(t *testing.T, s storage.Store) {
 	}
 
 	origins := []string{"https://new.example"}
-	must(t, s.UpdateForm(ctx, "a", "Z", origins, 6, 0))
-	want(t, "stale version", s.UpdateForm(ctx, "a", "other", origins, 0, 0), storage.ErrChanged)
-	want(t, "unknown form", s.UpdateForm(ctx, "none", "x", origins, 0, 0), storage.ErrNotFound)
+	must(t, s.UpdateForm(ctx, "a", "Z", origins, true, 6, 0))
+	want(t, "stale version", s.UpdateForm(ctx, "a", "other", origins, false, 0, 0), storage.ErrChanged)
+	want(t, "unknown form", s.UpdateForm(ctx, "none", "x", origins, false, 0, 0), storage.ErrNotFound)
 	f, err := s.Form(ctx, "a")
-	if err != nil || f.Name != "Z" || !slices.Equal(f.Origins, origins) || f.RetentionMonths != 6 || f.Version != 1 {
+	if err != nil || f.Name != "Z" || !slices.Equal(f.Origins, origins) || f.RetentionMonths != 6 || !f.PageEnabled || f.Version != 1 {
 		t.Errorf("form = %+v, %v", f, err)
 	}
 

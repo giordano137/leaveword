@@ -50,14 +50,20 @@ type formInfo struct {
 	Origins         []string   `json:"origins"`
 	RetentionMonths int        `json:"retentionMonths"`
 	Version         int        `json:"version"`
+	Page            bool       `json:"page"`
+	PageURL         string     `json:"pageUrl,omitempty"`
 	Open            int        `json:"open"`
 	Unread          int        `json:"unread"`
 	Latest          string     `json:"latest,omitempty"`
 	LatestAt        *time.Time `json:"latestAt,omitempty"`
 }
 
-func info(f storage.Form) formInfo {
-	return formInfo{ID: f.ID, Name: f.Name, Origins: f.Origins, RetentionMonths: f.RetentionMonths, Version: f.Version}
+func (a *API) info(f storage.Form) formInfo {
+	i := formInfo{Page: f.PageEnabled, ID: f.ID, Name: f.Name, Origins: f.Origins, RetentionMonths: f.RetentionMonths, Version: f.Version}
+	if f.PageEnabled && a.Own != "" {
+		i.PageURL = a.Own + "/f/" + f.ID
+	}
+	return i
 }
 
 func (a *API) listForms(w http.ResponseWriter, r *http.Request, _ storage.Session, account storage.Account) {
@@ -77,7 +83,7 @@ func (a *API) listForms(w http.ResponseWriter, r *http.Request, _ storage.Sessio
 	}
 	out := []formInfo{}
 	for _, o := range list {
-		i := info(o.Form)
+		i := a.info(o.Form)
 		i.Open, i.Unread = o.Open, unread[o.ID]
 		if !o.LatestAt.IsZero() {
 			// A beginning is enough for the list.
@@ -126,13 +132,14 @@ func (a *API) createForm(w http.ResponseWriter, r *http.Request, _ storage.Sessi
 		a.fail(w, "create form", err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, info(f))
+	writeJSON(w, http.StatusCreated, a.info(f))
 }
 
 func (a *API) updateForm(w http.ResponseWriter, r *http.Request, s storage.Session, _ storage.Account, f storage.Form) {
 	var in struct {
 		Name            string   `json:"name"`
 		Origins         []string `json:"origins"`
+		Page            bool     `json:"page"`
 		RetentionMonths int      `json:"retentionMonths"`
 		Version         int      `json:"version"`
 	}
@@ -147,10 +154,14 @@ func (a *API) updateForm(w http.ResponseWriter, r *http.Request, s storage.Sessi
 		reply(w, http.StatusUnprocessableEntity, "invalid_retention")
 		return
 	}
+	if in.Page && a.Own == "" {
+		reply(w, http.StatusConflict, "public_url_missing")
+		return
+	}
 	if forms.Shortens(f.RetentionMonths, in.RetentionMonths) && !a.fresh(w, s) {
 		return
 	}
-	err := a.Store.UpdateForm(r.Context(), f.ID, name, origins, in.RetentionMonths, in.Version)
+	err := a.Store.UpdateForm(r.Context(), f.ID, name, origins, in.Page, in.RetentionMonths, in.Version)
 	switch {
 	case errors.Is(err, storage.ErrChanged):
 		reply(w, http.StatusConflict, "changed_meanwhile")
@@ -159,8 +170,8 @@ func (a *API) updateForm(w http.ResponseWriter, r *http.Request, s storage.Sessi
 	case err != nil:
 		a.fail(w, "update form", err)
 	default:
-		f.Name, f.Origins, f.RetentionMonths, f.Version = name, origins, in.RetentionMonths, in.Version+1
-		writeJSON(w, http.StatusOK, info(f))
+		f.Name, f.Origins, f.PageEnabled, f.RetentionMonths, f.Version = name, origins, in.Page, in.RetentionMonths, in.Version+1
+		writeJSON(w, http.StatusOK, a.info(f))
 	}
 }
 

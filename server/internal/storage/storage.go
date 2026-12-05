@@ -34,9 +34,9 @@ type Overview struct {
 type Forms interface {
 	// Overview lists all forms by name, or those given to an account.
 	Overview(ctx context.Context, accountID string) ([]Overview, error)
-	// UpdateForm changes name, websites and retention if the version still
+	// UpdateForm changes name, websites, form page and retention if the version still
 	// matches, else ErrChanged.
-	UpdateForm(ctx context.Context, id, name string, origins []string, retentionMonths, version int) error
+	UpdateForm(ctx context.Context, id, name string, origins []string, page bool, retentionMonths, version int) error
 	// DeleteForm removes a form with its submissions and logo.
 	DeleteForm(ctx context.Context, id string) error
 	// Expiring counts the submissions a retention would delete now.
@@ -57,8 +57,9 @@ type Form struct {
 	Origins []string
 	Options submission.Options
 	// Set by Form, ignored by CreateForm.
-	RetentionMonths int // 0 keeps
-	Version         int // raised by every change of the settings
+	RetentionMonths int  // 0 keeps
+	PageEnabled     bool // the form page of the server (ADR 0012)
+	Version         int  // raised by every change of the settings
 	// What was published. Set by Form, ignored by CreateForm.
 	Design   design.Design
 	LogoHash string // empty without a logo

@@ -38,5 +38,12 @@
   "errorSend": "That did not work. Your text is still here, please try again.",
   "errorLimit": "Too many messages from your connection. Please try again later.",
   "errorEmail": "Please check the email address.",
-  "errorMessage": "Please check your message. It may be empty or too long."
+  "errorMessage": "Please check your message. It may be empty or too long.",
+  "trust.account": "No account, no sign-up",
+  "trust.email": "Email only if you want an answer",
+  "trust.ip": "quietform does not store your IP address",
+  "about.feedback": "What you noticed",
+  "about.idea": "What could be new",
+  "about.wish": "What is still missing",
+  "about.question": "What is unclear"
 }

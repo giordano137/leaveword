@@ -246,5 +246,15 @@
   "err_account_disabled": "The account is disabled. Enable it first.",
   "err_wrong_password": "The current password is wrong.",
   "broken": "This page could not be built. A focus or reader mode, an extension or a content blocker of your browser can cause this.",
-  "reload": "Reload"
+  "reload": "Reload",
+  "formPage": "Form page",
+  "formPageHelp": "A page of this server with only the form, for a link in an email or a README.",
+  "formPageOn": "Offer a form page",
+  "openPage": "Open the page",
+  "pageDesignHelp": "Switched on under Settings. Changes show there after publishing.",
+  "layout": "Layout",
+  "layoutSplit": "Two columns",
+  "layoutCentered": "Centred",
+  "pageLead": "Introduction on the page",
+  "showTrust": "Show the three assurances (no account, optional email, no IP address)"
 }

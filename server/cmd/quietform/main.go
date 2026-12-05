@@ -11,6 +11,7 @@ import (
 	"log"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"slices"
@@ -154,6 +155,18 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 		}
 	} else if secondFactor == "true" {
 		logger.Warn("PUBLIC_URL is not set, so no admin can add a passkey or security key and finish signing in")
+	}
+	if admin.Keys != nil {
+		// NewKeys has checked the address.
+		u, err := url.Parse(get("PUBLIC_URL", ""))
+		if err != nil {
+			return err
+		}
+		origin, err := forms.Origin(u.Scheme + "://" + u.Host)
+		if err != nil {
+			return fmt.Errorf("PUBLIC_URL: %w", err)
+		}
+		api.Own, admin.Own = origin, origin
 	}
 	routes := http.NewServeMux()
 	routes.Handle("/api/admin/", admin.Handler())

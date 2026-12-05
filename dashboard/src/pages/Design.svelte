@@ -183,6 +183,18 @@
         <p class="dim">{t("noRoleStays")}</p>
       </section>
 
+      <section>
+        <h2>{t("formPage")}</h2>
+        <p class="dim">{t("pageDesignHelp")}</p>
+        <h3 id="layout">{t("layout")}</h3>
+        <div class="segments" role="radiogroup" aria-labelledby="layout">
+          <label><input type="radio" name="layout" value="" bind:group={draft.pageLayout} /><span>{t("layoutSplit")}</span></label>
+          <label><input type="radio" name="layout" value="centered" bind:group={draft.pageLayout} /><span>{t("layoutCentered")}</span></label>
+        </div>
+        <label class="roles">{t("pageLead")}<textarea bind:value={draft.pageLead} maxlength="1000" placeholder={draft.lead || builtIn.lead}></textarea></label>
+        <label class="check"><input type="checkbox" checked={!draft.hideTrust} onchange={(e) => (draft!.hideTrust = !e.currentTarget.checked)} />{t("showTrust")}</label>
+      </section>
+
       <div class="savebar" class:pending={changed}>
         {#if error}<p class="error" role="alert">{error}</p>{:else}<p role="status">{t(changed ? "unpublished" : "published")}</p>{/if}
         <button type="button" class="plain" disabled={!changed || busy} onclick={discard}>{t("discard")}</button>

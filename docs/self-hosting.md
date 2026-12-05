@@ -142,6 +142,10 @@ the line.
 
 Sign-in needs HTTPS, the browser does not keep the cookie otherwise.
 
+## Form page
+
+Switch it on per form under Settings. The address is `PUBLIC_URL/f/FORM_ID`. It needs `PUBLIC_URL`.
+
 ## Privacy
 
 quietform does not store IP addresses. Other components of your setup, such as a reverse proxy, may
