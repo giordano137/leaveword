@@ -1,14 +1,19 @@
 // <quiet-form form="…">. All texts and labels are set as text, never as HTML.
 import { cleanMessage, cleanPage, isAnchor, length } from "./clean.ts";
 import { texts } from "./i18n.ts";
+import { accent, logo, textOn, transport, type Preview, type Settings } from "./settings.ts";
 import css from "./styles.css";
 
-type Settings = {
-  intents: { id: string; label?: string }[];
-  roles: string[];
-  maxMessage: number;
-  token: string;
-};
+// A constructed style sheet: a <style> element would need 'unsafe-inline' in the
+// Content Security Policy of the website.
+let sheet: CSSStyleSheet | undefined;
+function styles(): CSSStyleSheet {
+  if (!sheet) {
+    sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+  }
+  return sheet;
+}
 
 // The server that delivered this script is the one that receives the messages.
 const base = new URL("../", import.meta.url);
@@ -66,19 +71,56 @@ class QuietForm extends HTMLElement {
   #view?: IntersectionObserver;
   #theme?: MutationObserver;
   #t = texts("en", false);
+  #preview?: Preview;
+  #picked = "";
+
+  get preview(): Preview | undefined {
+    return this.#preview;
+  }
+
+  /** Set by the dashboard. A property on purpose: no markup can switch it on. */
+  set preview(value: Preview | undefined) {
+    this.#preview = value;
+    if (this.isConnected) this.#render();
+  }
+
+  #server() {
+    return transport(base, this.getAttribute("form") ?? "", () => this.#preview, (url, init) => fetch(url, init));
+  }
 
   connectedCallback() {
+    // A value assigned before the element was defined sits on the instance.
+    if (Object.hasOwn(this, "preview")) {
+      const early = (this as { preview?: Preview }).preview;
+      delete (this as { preview?: Preview }).preview;
+      this.#preview = early;
+    }
+    this.#render();
+  }
+
+  #render() {
+    this.#view?.disconnect();
+    this.#theme?.disconnect();
     const lang = this.getAttribute("lang") || this.closest("[lang]")?.getAttribute("lang") || "en";
     this.#t = texts(lang, this.hasAttribute("formal"));
     const body = h("div", { class: "body" });
     const card = h("section", { class: "card", "aria-label": this.#t("title") },
       h("header", {}, h("h2", {}, this.#t("title")), h("p", {}, this.#t("lead"))), body);
-    this.#root.replaceChildren(h("style", {}, css), card);
+    this.#root.adoptedStyleSheets = [styles()];
+    this.#root.replaceChildren(card);
 
     this.#matchHost();
     this.#theme = new MutationObserver(() => this.#matchHost());
     for (const node of [document.documentElement, document.body]) this.#theme.observe(node, { attributes: true });
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.#matchHost());
+
+    if (this.#preview) {
+      // Drawn at once, without the animation of unfolding.
+      card.classList.add("instant");
+      this.#build(card, body, { ...this.#preview, maxMessage: 10000, token: "" });
+      requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove("instant")));
+      return;
+    }
 
     // Ask the server only once the form is about to be seen (ADR 0009).
     this.#view = new IntersectionObserver((entries) => {
@@ -104,19 +146,32 @@ class QuietForm extends HTMLElement {
     if (dark !== this.hasAttribute("data-dark")) this.toggleAttribute("data-dark", dark);
   }
 
-  #endpoint(path: string) {
-    return new URL(`api/v1/forms/${encodeURIComponent(this.getAttribute("form") ?? "")}${path}`, base);
-  }
+  /** Texts, colour, logo and light as the form is set up. */
+  #dress(card: HTMLElement, settings: Settings) {
+    const header = card.querySelector("header")!;
+    header.querySelector("h2")!.textContent = settings.title || this.#t("title");
+    header.querySelector("p")!.textContent = settings.lead || this.#t("lead");
+    card.setAttribute("aria-label", settings.title || this.#t("title"));
 
-  async #settings(): Promise<Settings> {
-    const response = await fetch(this.#endpoint(""), { credentials: "omit" });
-    if (!response.ok) throw new Error(`settings: ${response.status}`);
-    return (await response.json()) as Settings;
+    header.querySelector(".logo")?.remove();
+    const source = logo(settings.logo, base);
+    if (source) header.prepend(h("img", { class: "logo", src: source, alt: "" }));
+
+    // Set as its own pair, so that --qf-accent of the website still wins.
+    const colour = accent(settings.accent);
+    if (colour) {
+      this.style.setProperty("--qf-form-accent", colour);
+      this.style.setProperty("--qf-form-on-accent", textOn(colour));
+    } else {
+      this.style.removeProperty("--qf-form-accent");
+      this.style.removeProperty("--qf-form-on-accent");
+    }
+    card.classList.toggle("beam", settings.beam === true);
   }
 
   async #show(card: HTMLElement, body: HTMLElement) {
     try {
-      this.#build(card, body, await this.#settings());
+      this.#build(card, body, await this.#server().settings());
     } catch {
       const retry = h("button", { type: "button", class: "extra" }, this.#t("retry"));
       retry.onclick = () => void this.#show(card, body);
@@ -127,6 +182,7 @@ class QuietForm extends HTMLElement {
   #build(card: HTMLElement, body: HTMLElement, settings: Settings) {
     const t = this.#t;
     let token = settings.token;
+    this.#dress(card, settings);
     const name = (i: { id: string; label?: string }) => i.label ?? t("intent." + i.id);
 
     const option = (cls: string, group: string, value: string, text: string, icon?: string) => {
@@ -167,6 +223,7 @@ class QuietForm extends HTMLElement {
       h("div", { class: "chips" }, option("chip", "role", "", t("roleNone")),
         ...settings.roles.map((r) => option("chip", "role", r, r))));
     roleBox.hidden = settings.roles.length === 0;
+    sectionBox.hidden = true;
 
     const email = h("input", { type: "email", id: "email", name: "email", autocomplete: "email", maxlength: "254" });
     const emailBox = h("div", { class: "block", id: "email-box", hidden: "" },
@@ -212,7 +269,10 @@ class QuietForm extends HTMLElement {
       const p = payload();
       const chosen = settings.intents.find((i) => i.id === p.intent);
       card.classList.toggle("open", Boolean(chosen));
-      if (chosen) question.textContent = t(icons[chosen.id] && !chosen.label ? "ask." + chosen.id : "ask.other");
+      if (chosen) {
+        this.#picked = chosen.id;
+        question.textContent = chosen.question || t(icons[chosen.id] && !chosen.label ? "ask." + chosen.id : "ask.other");
+      }
       const left = settings.maxMessage - length(p.message);
       count.hidden = left > settings.maxMessage / 10;
       count.textContent = t("remaining").replace("{n}", String(left));
@@ -221,7 +281,8 @@ class QuietForm extends HTMLElement {
       rows.forEach((dd, i) => (dd.textContent = values[i] || t("empty")));
     };
 
-    tiles.onchange = () => { readSections(); update(); };
+    // A preview must not read the headings of the page around it.
+    tiles.onchange = () => { if (!this.#preview) readSections(); update(); };
     form.oninput = update;
     section.onchange = update;
     preview.ontoggle = update;
@@ -236,27 +297,24 @@ class QuietForm extends HTMLElement {
       if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) form.requestSubmit();
     };
 
-    const post = () => fetch(this.#endpoint("/submissions"), {
-      method: "POST",
-      credentials: "omit",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload()),
-    });
+    const post = () => this.#server().submit(payload());
 
     form.onsubmit = async (e) => {
       e.preventDefault();
-      if (send.disabled) return;
+      if (send.disabled || this.#preview) return;
       send.disabled = true;
       send.textContent = t("sending");
       error.hidden = true;
       try {
         let response = await post();
+        if (!response) return;
         let result = ((await response.json()) as { result: string }).result;
         if (result === "token_expired") {
-          token = (await this.#settings()).token;
+          token = (await this.#server().settings()).token;
           // A token younger than 3 seconds would count as spam (ADR 0010).
           await new Promise((resolve) => setTimeout(resolve, 3500));
           response = await post();
+          if (!response) return;
           result = ((await response.json()) as { result: string }).result;
         }
         if (response.status === 201) return this.#done(body, () => this.#show(card, body), card);
@@ -275,6 +333,11 @@ class QuietForm extends HTMLElement {
     };
 
     body.replaceChildren(form);
+    // The chosen tile stays chosen while the dashboard changes the preview.
+    if (this.#preview) {
+      const again = [...form.querySelectorAll<HTMLInputElement>('input[name="intent"]')].find((i) => i.value === this.#picked);
+      if (again) again.checked = true;
+    }
     update();
   }
 
