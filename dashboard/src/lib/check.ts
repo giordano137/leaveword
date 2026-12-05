@@ -41,3 +41,12 @@ export function colours(pixels: ArrayLike<number>, limit = 3): string[] {
     .slice(0, limit)
     .map((c) => `#${hex(c.r, c.n)}${hex(c.g, c.n)}${hex(c.b, c.n)}`);
 }
+
+type Accent = { accent: string; beforeLogo: string };
+
+// The accent after the logo was replaced or removed. A colour that came from
+// the old logo does not outlive it. "found" is the new logo's colour, if any.
+export function accentForLogo(now: Accent, found: string | undefined): Accent {
+  const own = now.beforeLogo || now.accent;
+  return found ? { accent: found, beforeLogo: own } : { accent: own, beforeLogo: "" };
+}
