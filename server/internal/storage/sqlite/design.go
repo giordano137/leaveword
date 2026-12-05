@@ -1,4 +1,4 @@
-package store
+package sqlite
 
 import (
 	"context"
@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/giordano137/quietform/server/internal/design"
+	"github.com/giordano137/quietform/server/internal/storage"
 )
 
 // Publish makes a design what visitors see. It replaces the earlier design and logo.
@@ -27,7 +28,7 @@ func (s *Store) Publish(ctx context.Context, formID string, in design.Input) err
 		return err
 	}
 	if n, err := res.RowsAffected(); err != nil || n == 0 {
-		return errors.Join(ErrNotFound, err)
+		return errors.Join(storage.ErrNotFound, err)
 	}
 	if in.Roles != nil {
 		roles, err := json.Marshal(in.Roles)
@@ -58,7 +59,7 @@ func (s *Store) Logo(ctx context.Context, formID, hash string) (design.Logo, err
 		"SELECT type, data FROM logos WHERE form_id = ? AND state = 'published' AND hash = ?", formID, hash).
 		Scan(&l.Type, &l.Data)
 	if errors.Is(err, sql.ErrNoRows) {
-		return design.Logo{}, ErrNotFound
+		return design.Logo{}, storage.ErrNotFound
 	}
 	return l, err
 }
@@ -71,7 +72,7 @@ func (s *Store) SetRetention(ctx context.Context, formID string, months int) err
 		return err
 	}
 	if n, err := res.RowsAffected(); err != nil || n == 0 {
-		return errors.Join(ErrNotFound, err)
+		return errors.Join(storage.ErrNotFound, err)
 	}
 	return nil
 }

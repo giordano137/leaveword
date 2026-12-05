@@ -1,5 +1,5 @@
-// Package store is the only place that talks to the database.
-package store
+// Package sqlite keeps the data of quietform in one SQLite file.
+package sqlite
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 
 	sqlite3 "github.com/mattn/go-sqlite3" // also registers the "sqlite3" driver
 
-	"github.com/giordano137/quietform/server/internal/design"
+	"github.com/giordano137/quietform/server/internal/storage"
 	"github.com/giordano137/quietform/server/internal/submission"
 )
 
@@ -30,34 +30,10 @@ var migrations = []string{schema, dashboard}
 
 var schemaVersion = len(migrations)
 
-// MaxSuspects bounds the suspected spam kept per form.
-const MaxSuspects = 500
-
-// ErrNotFound is returned when a form does not exist.
-var ErrNotFound = errors.New("not found")
-
 // Store gives access to one database file.
 type Store struct{ db *sql.DB }
 
-// Form is what a website embeds.
-type Form struct {
-	ID      string
-	Name    string
-	Origins []string
-	Options submission.Options
-	// What was published. Set by Form, ignored by CreateForm.
-	Design   design.Design
-	LogoHash string // empty without a logo
-}
-
-// Stored is a submission as it was saved.
-type Stored struct {
-	submission.Submission
-	ID        int64
-	FormID    string
-	CreatedAt time.Time
-	Suspect   bool
-}
+var _ storage.Store = (*Store)(nil)
 
 // Open opens or creates the database. A new file is readable by its owner only.
 func Open(ctx context.Context, path string) (*Store, error) {
@@ -139,7 +115,7 @@ func (s *Store) migrate(ctx context.Context) error {
 }
 
 // CreateForm saves a new form.
-func (s *Store) CreateForm(ctx context.Context, f Form) error {
+func (s *Store) CreateForm(ctx context.Context, f storage.Form) error {
 	var cols [3]string
 	for i, list := range [][]string{f.Origins, f.Options.Intents, f.Options.Roles} {
 		b, err := json.Marshal(list)
@@ -155,8 +131,8 @@ func (s *Store) CreateForm(ctx context.Context, f Form) error {
 }
 
 // Form loads one form by its public ID.
-func (s *Store) Form(ctx context.Context, id string) (Form, error) {
-	f := Form{ID: id}
+func (s *Store) Form(ctx context.Context, id string) (storage.Form, error) {
+	f := storage.Form{ID: id}
 	var origins, intents, roles, published []byte
 	err := s.db.QueryRowContext(ctx,
 		`SELECT name, origins, intents, roles, max_message, design_published,
@@ -164,10 +140,10 @@ func (s *Store) Form(ctx context.Context, id string) (Form, error) {
 		 FROM forms WHERE id = ?`, id).
 		Scan(&f.Name, &origins, &intents, &roles, &f.Options.MaxMessage, &published, &f.LogoHash)
 	if errors.Is(err, sql.ErrNoRows) {
-		return Form{}, ErrNotFound
+		return storage.Form{}, storage.ErrNotFound
 	}
 	if err != nil {
-		return Form{}, err
+		return storage.Form{}, err
 	}
 	err = errors.Join(
 		json.Unmarshal(origins, &f.Origins),
@@ -180,13 +156,13 @@ func (s *Store) Form(ctx context.Context, id string) (Form, error) {
 }
 
 // Add saves a submission that has already been validated. Suspected spam is
-// dropped once a form holds MaxSuspects of it.
+// dropped once a form holds storage.MaxSuspects of it.
 func (s *Store) Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO submissions (form_id, intent, message, role, email, page, created_at, suspect)
 		 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
 		 WHERE NOT ?8 OR (SELECT COUNT(*) FROM submissions WHERE form_id = ?1 AND suspect) < ?9`,
-		formID, in.Intent, in.Message, in.Role, in.Email, in.Page, now.Unix(), suspect, MaxSuspects)
+		formID, in.Intent, in.Message, in.Role, in.Email, in.Page, now.Unix(), suspect, storage.MaxSuspects)
 	return err
 }
 
@@ -211,7 +187,7 @@ func (s *Store) erase(ctx context.Context) error {
 }
 
 // List returns the submissions of one form, newest first.
-func (s *Store) List(ctx context.Context, formID string) ([]Stored, error) {
+func (s *Store) List(ctx context.Context, formID string) ([]storage.Stored, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, intent, message, role, email, page, created_at, suspect
 		 FROM submissions WHERE form_id = ? ORDER BY id DESC`, formID)
@@ -220,9 +196,9 @@ func (s *Store) List(ctx context.Context, formID string) ([]Stored, error) {
 	}
 	defer rows.Close()
 
-	var out []Stored
+	var out []storage.Stored
 	for rows.Next() {
-		st := Stored{FormID: formID}
+		st := storage.Stored{FormID: formID}
 		var created int64
 		if err := rows.Scan(&st.ID, &st.Intent, &st.Message, &st.Role, &st.Email, &st.Page, &created, &st.Suspect); err != nil {
 			return nil, err

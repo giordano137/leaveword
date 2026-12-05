@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/giordano137/quietform/server/internal/store"
+	"github.com/giordano137/quietform/server/internal/storage/sqlite"
 )
 
 func TestFormAddWithRoles(t *testing.T) {
@@ -25,7 +25,7 @@ func TestFormAddWithRoles(t *testing.T) {
 	if err := run(ctx, args, env, out); err != nil {
 		t.Fatal(err)
 	}
-	s, err := store.Open(ctx, path)
+	s, err := sqlite.Open(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
