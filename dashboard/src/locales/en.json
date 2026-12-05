@@ -87,5 +87,6 @@
   "cancel": "Cancel",
   "empty": "Nothing here right now.",
   "more": "Show older",
-  "loading": "Loading"
+  "loading": "Loading",
+  "collapse": "Show less"
 }

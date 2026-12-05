@@ -24,13 +24,20 @@ const messages = [
   "The example does not match the heading above it.",
 ];
 
+const essay = [
+  "Ich arbeite seit drei Wochen mit der Anleitung und möchte etwas ausführlicher werden.",
+  "Der Einstieg ist gut verständlich. Schwierig wird es ab dem dritten Schritt: Dort werden Begriffe benutzt, die erst im Glossar erklärt sind, ohne dass darauf verwiesen wird.",
+  "Mein Vorschlag:\n- Begriffe beim ersten Auftreten verlinken\n- ein durchgehendes Beispiel für einen Betrieb mit zehn Leuten\n- am Ende jedes Abschnitts sagen, was man jetzt in der Hand haben sollte",
+  "Davon abgesehen: danke für die Arbeit. Ohne die Seite wäre ich nicht so weit gekommen.",
+].join("\n\n");
+
 export function seed(now: number): Submission[] {
   return forms.flatMap((form, f) =>
     Array.from({ length: f === 0 ? 90 : 14 }, (_, i) => ({
       id: (f + 1) * 1000 - i,
       formId: form.id,
       intent: intents[(i * 7 + f) % intents.length]!,
-      message: messages[(i * 3 + f * 2) % messages.length]!,
+      message: i === 1 ? essay : messages[(i * 3 + f * 2) % messages.length]!,
       role: ["", "Umsetzung", "ISB", ""][i % 4]!,
       email: i % 4 === 1 ? `reader${i}@example.org` : "",
       page: form.pages[(i * 5) % form.pages.length]!,
