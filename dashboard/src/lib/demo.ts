@@ -1,7 +1,9 @@
 // Stands in for the server during development, so that every screen can be
 // looked at without one. Not part of a build.
-import type { Admin, FormInfo } from "./admin.ts";
-import { listForms } from "./api.ts";
+import type { Admin, FormInfo, Item } from "./admin.ts";
+import { deleteSubmission, listForms, listSubmissions, updateSubmission, type Submission } from "./api.ts";
+
+const asItem = (s: Submission): Item => ({ ...s, createdAt: new Date(s.createdAt).toISOString(), noteVersion: 0 });
 
 const codes = () => Array.from({ length: 10 }, (_, i) => `demo-code-${String(i).padStart(4, "0")}-xxxx`);
 const now = new Date().toISOString();
@@ -11,7 +13,7 @@ let made: FormInfo[] | undefined;
 async function sampleForms() {
   made ??= (await listForms()).map((f) => ({
     id: f.id, name: f.name, origins: [f.origin], retentionMonths: 0, version: 0,
-    open: f.open, latest: f.latest?.message, latestAt: f.latest ? new Date(f.latest.createdAt).toISOString() : undefined,
+    open: f.open, unread: f.unread, latest: f.latest?.message, latestAt: f.latest ? new Date(f.latest.createdAt).toISOString() : undefined,
   }));
   return made;
 }
@@ -19,7 +21,7 @@ async function sampleForms() {
 export const demo: Admin = {
   forms: async () => structuredClone(await sampleForms()),
   createForm: async (name, origins) => {
-    const form = { id: "new" + Date.now(), name, origins, retentionMonths: 0, version: 0, open: 0 };
+    const form = { id: "new" + Date.now(), name, origins, retentionMonths: 0, version: 0, open: 0, unread: 0 };
     (await sampleForms()).push(form);
     return { ...form };
   },
@@ -30,6 +32,18 @@ export const demo: Admin = {
   },
   deleteForm: async (id) => { made = (await sampleForms()).filter((f) => f.id !== id); },
   expiring: async () => 37,
+  inbox: async (formId, filter, after) => {
+    const found = await listSubmissions(formId, filter as never, after || null);
+    return { items: found.items.map(asItem), more: found.more };
+  },
+  pages: async (formId) => (await listForms()).find((f) => f.id === formId)?.pages ?? [],
+  markRead: async (_, id) => { await updateSubmission(id, { unread: false }); },
+  change: async (formId, id, change) => {
+    await updateSubmission(id, change);
+    const all = await listSubmissions(formId, { box: change.spam ? "spam" : change.done ? "done" : "open", intent: "", page: "", search: "" });
+    return { ...asItem(all.items.find((s) => s.id === id) ?? all.items[0]!), ...change, noteVersion: (change.noteVersion ?? 0) + (change.note === undefined ? 0 : 1) };
+  },
+  deleteItem: async (_, id) => { await deleteSubmission(id); },
   state: async () => ({ account: { name: "Demo Person", email: "demo@example.org", role: "admin" }, minPassword: 12 }),
   setup: async () => ({}),
   signIn: async () => ({}),

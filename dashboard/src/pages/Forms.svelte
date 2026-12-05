@@ -61,7 +61,7 @@
       <span class="main">
         <strong>{form.name}</strong>
         <span class="dim">{form.origins.join(", ")}</span>
-        <span>{form.open} {t("openCount")}</span>
+        <span>{form.open} {t("openCount")} {#if form.unread}<span class="badge">{form.unread} {t("newCount")}</span>{/if}</span>
       </span>
       {#if form.latest && form.latestAt}
         <span class="latest">

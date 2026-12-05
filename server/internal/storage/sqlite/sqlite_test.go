@@ -57,7 +57,7 @@ func TestSubmissionColumns(t *testing.T) {
 		}
 		got = append(got, name)
 	}
-	want := []string{"id", "form_id", "intent", "message", "role", "email", "page", "created_at", "suspect", "done_at", "starred", "note"}
+	want := []string{"id", "form_id", "intent", "message", "role", "email", "page", "created_at", "suspect", "done_at", "starred", "note", "search", "spam_at", "note_version"}
 	if !slices.Equal(got, want) {
 		t.Errorf("columns = %v, want %v", got, want)
 	}
@@ -101,6 +101,10 @@ func TestSchema1KeepsItsData(t *testing.T) {
 		t.Fatalf("items = %v, err = %v", items, err)
 	}
 	var version, open_, starred int
+	var search string
+	if err := s.db.QueryRow("SELECT search FROM submissions").Scan(&search); err != nil || search != "kept\n" {
+		t.Errorf("search = %q, %v", search, err)
+	}
 	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion {
 		t.Fatalf("version = %d, err = %v", version, err)
 	}

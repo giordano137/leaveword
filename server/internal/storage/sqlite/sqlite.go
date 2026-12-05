@@ -34,8 +34,11 @@ var keys string
 //go:embed 005_forms.sql
 var access string
 
+//go:embed 006_inbox.sql
+var inbox string
+
 // migrations[n] leads from schema n to n+1. A released step is never changed.
-var migrations = []string{schema, dashboard, accounts, keys, access}
+var migrations = []string{schema, dashboard, accounts, keys, access, inbox}
 
 var schemaVersion = len(migrations)
 
@@ -65,7 +68,11 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		return nil, err
 	}
 	s := &Store{db: db}
-	if err := retryBusy(ctx, s.migrate); err != nil {
+	err = retryBusy(ctx, s.migrate)
+	if err == nil {
+		err = retryBusy(ctx, s.fillSearch)
+	}
+	if err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -168,16 +175,16 @@ func (s *Store) Form(ctx context.Context, id string) (storage.Form, error) {
 // dropped once a form holds storage.MaxSuspects of it.
 func (s *Store) Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool) error {
 	_, err := s.db.ExecContext(ctx,
-		`INSERT INTO submissions (form_id, intent, message, role, email, page, created_at, suspect)
-		 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+		`INSERT INTO submissions (form_id, intent, message, role, email, page, created_at, suspect, search)
+		 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10
 		 WHERE NOT ?8 OR (SELECT COUNT(*) FROM submissions WHERE form_id = ?1 AND suspect) < ?9`,
-		formID, in.Intent, in.Message, in.Role, in.Email, in.Page, now.Unix(), suspect, storage.MaxSuspects)
+		formID, in.Intent, in.Message, in.Role, in.Email, in.Page, now.Unix(), suspect, storage.MaxSuspects, searchText(in.Message, in.Email))
 	return err
 }
 
 // PurgeSuspects deletes suspected spam received before the given time.
 func (s *Store) PurgeSuspects(ctx context.Context, before time.Time) error {
-	if _, err := s.db.ExecContext(ctx, "DELETE FROM submissions WHERE suspect AND created_at < ?", before.Unix()); err != nil {
+	if _, err := s.db.ExecContext(ctx, "DELETE FROM submissions WHERE suspect AND COALESCE(spam_at, created_at) < ?", before.Unix()); err != nil {
 		return err
 	}
 	return s.erase(ctx)

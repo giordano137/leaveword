@@ -9,6 +9,7 @@ import (
 	"github.com/giordano137/quietform/server/internal/auth"
 	"github.com/giordano137/quietform/server/internal/ratelimit"
 	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/quietform/server/internal/submission"
 )
 
 const newForm = `{"name":" Docs ","origins":["https://Docs.example.org/"]}`
@@ -88,6 +89,12 @@ func TestWhoMayCallWhat(t *testing.T) {
 		"PUT forms/{id}":          {401, 403, 403, 403, 404, 415},
 		"DELETE forms/{id}":       {401, 403, 403, 403, 404, 204},
 		"GET forms/{id}/expiring": {401, 403, 403, 403, 404, 422},
+
+		"GET forms/{id}/submissions":             {401, 403, 200, 200, 404, 200},
+		"GET forms/{id}/pages":                   {401, 403, 200, 200, 404, 200},
+		"POST forms/{id}/submissions/{sid}/read": {401, 403, 404, 404, 404, 404},
+		"PATCH forms/{id}/submissions/{sid}":     {401, 403, 403, 415, 404, 415},
+		"DELETE forms/{id}/submissions/{sid}":    {401, 403, 403, 403, 404, 404},
 	}
 	api, c, _ := setup(t, false)
 	api.Limiter = ratelimit.New(1000, time.Hour)
@@ -134,6 +141,7 @@ func TestWhoMayCallWhat(t *testing.T) {
 			path = strings.Replace(path, "{id}", formID, 1)
 		}
 		path = strings.Replace(path, "{id}", "abcd", 1)
+		path = strings.Replace(path, "{sid}", "999999", 1)
 		// Anew each time: an admin signing out elsewhere would end it.
 		api.RequireSecondFactor = true
 		clients[1].do("POST", "session", login) // an admin after the password alone
@@ -148,5 +156,53 @@ func TestWhoMayCallWhat(t *testing.T) {
 				t.Errorf("%s, caller %d: %d %v, want %d", pattern, i, code, out, want[i])
 			}
 		}
+	}
+}
+
+func TestInbox(t *testing.T) {
+	api, c, _ := setup(t, false)
+	c.do("POST", "setup", admin)
+	_, made := c.do("POST", "forms", newForm)
+	id := made["id"].(string)
+	err := api.Store.(interface {
+		Add(context.Context, string, submission.Submission, time.Time, bool) error
+	}).Add(context.Background(), id, submission.Submission{Intent: "idea", Message: "<b>hi</b>", Page: "https://docs.example.org/a"}, time.Now(), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := "forms/" + id + "/submissions"
+	code, out := c.do("GET", base+"?box=open", "")
+	items := out["items"].([]any)
+	if code != 200 || len(items) != 1 || out["more"] != false {
+		t.Fatalf("inbox: %d %v", code, out)
+	}
+	item := items[0].(map[string]any)
+	if item["message"] != "<b>hi</b>" || item["unread"] != true || item["done"] != false {
+		t.Errorf("item = %v", item)
+	}
+	one := base + "/1"
+	if code, _ := c.do("POST", one+"/read", ""); code != 204 {
+		t.Errorf("read: %d", code)
+	}
+	code, out = c.do("PATCH", one, `{"done":true,"note":"ok","noteVersion":0}`)
+	if code != 200 || out["done"] != true || out["unread"] != false || out["noteVersion"] != 1.0 {
+		t.Errorf("change: %d %v", code, out)
+	}
+	for body, want := range map[string]string{`{"note":"again","noteVersion":0}`: "changed_meanwhile",
+		`{"note":"a\u0000b","noteVersion":1}`: "invalid_note", `{"message":"forged"}`: "invalid_json"} {
+		if _, out := c.do("PATCH", one, body); out["result"] != want {
+			t.Errorf("%s: %v", body, out)
+		}
+	}
+	for _, query := range []string{"?box=nonsense", "?after=x", "?search=" + strings.Repeat("a", 201)} {
+		if _, out := c.do("GET", base+query, ""); out["result"] != "invalid_filter" {
+			t.Errorf("%s: %v", query, out)
+		}
+	}
+	if code, _ := c.do("DELETE", one, ""); code != 204 {
+		t.Errorf("delete: %d", code)
+	}
+	if _, out := c.do("GET", base+"?box=done", ""); len(out["items"].([]any)) != 0 {
+		t.Errorf("after deleting: %v", out)
 	}
 }

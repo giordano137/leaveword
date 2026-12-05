@@ -191,5 +191,9 @@
   "retentionOn": "Submissions are deleted {n} months after they arrive.",
   "monthsShort": "{n} months",
   "unsaved": "Changes not saved",
-  "deleteHint": "Removes the form and all its submissions."
+  "deleteHint": "Removes the form and all its submissions.",
+  "spamHint": "Spam is deleted after 30 days.",
+  "err_unknown_submission": "This submission does not exist any more.",
+  "err_invalid_filter": "This search is not possible.",
+  "err_invalid_note": "The note cannot be saved like this."
 }

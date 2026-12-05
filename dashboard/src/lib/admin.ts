@@ -13,9 +13,17 @@ export type State = {
 export type KeyInfo = { id: string; name: string; created: string; used?: string };
 export type FormInfo = {
   id: string; name: string; origins: string[]; retentionMonths: number; version: number;
-  open: number; latest?: string; latestAt?: string;
+  open: number; unread: number; latest?: string; latestAt?: string;
 };
 export type FormChange = Pick<FormInfo, "name" | "origins" | "retentionMonths" | "version">;
+export type Box = "open" | "done" | "starred" | "spam";
+export type Filter = { box: Box; intent: string; page: string; search: string };
+/** Everything a sender wrote is text from a stranger: show it as text only. */
+export type Item = {
+  id: number; intent: string; message: string; role: string; email: string; page: string; createdAt: string;
+  unread: boolean; done: boolean; spam: boolean; starred: boolean; note: string; noteVersion: number;
+};
+export type ItemChange = { done?: boolean; starred?: boolean; spam?: boolean; note?: string; noteVersion?: number };
 export type SessionInfo = { id: string; device: string; created: string; lastSeen: string; current?: boolean };
 
 /** code is what the server answered, or "offline", "key_cancelled". */
@@ -81,6 +89,14 @@ export const admin = {
   createForm: (name: string, origins: string[]) => call<FormInfo>("POST", "forms", { name, origins }),
   updateForm: (id: string, change: FormChange) => call<FormInfo>("PUT", "forms/" + encodeURIComponent(id), change),
   deleteForm: (id: string) => call("DELETE", "forms/" + encodeURIComponent(id)),
+  inbox(formId: string, filter: Filter, after: number) {
+    const query = new URLSearchParams({ ...filter, after: String(after) });
+    return call<{ items: Item[]; more: boolean }>("GET", `forms/${encodeURIComponent(formId)}/submissions?${query}`);
+  },
+  pages: async (formId: string) => (await call<{ pages: string[] }>("GET", `forms/${encodeURIComponent(formId)}/pages`)).pages,
+  markRead: (formId: string, id: number) => call("POST", `forms/${encodeURIComponent(formId)}/submissions/${id}/read`),
+  change: (formId: string, id: number, change: ItemChange) => call<Item>("PATCH", `forms/${encodeURIComponent(formId)}/submissions/${id}`, change),
+  deleteItem: (formId: string, id: number) => call("DELETE", `forms/${encodeURIComponent(formId)}/submissions/${id}`),
   expiring: async (id: string, months: number) => (await call<{ count: number }>("GET", `forms/${encodeURIComponent(id)}/expiring?months=${months}`)).count,
 };
 

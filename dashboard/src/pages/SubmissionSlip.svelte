@@ -1,42 +1,70 @@
 <script lang="ts">
-  import { deleteSubmission, updateSubmission, type Intent, type Submission } from "../lib/api.ts";
-  import { settings, t } from "../lib/settings.svelte.ts";
   import LightText from "../components/LightText.svelte";
+  import type { Admin, Item, ItemChange, Role } from "../lib/admin.ts";
+  import { codeOf, errorText } from "../lib/errors.ts";
+  import { pageName } from "../lib/pageName.ts";
+  import { settings, t } from "../lib/settings.svelte.ts";
   import type { Key } from "../lib/text.ts";
 
-  let { item, origin, open, toggle, unstarred, gone, say }: {
-    item: Submission; origin: string; open: boolean;
-    toggle: () => void; unstarred: () => void; gone: (message: string) => void; say: (message: string) => void;
+  let { item, formId, api, role, open, toggle, changed, gone, say, fail }: {
+    item: Item; formId: string; api: Admin; role: Role; open: boolean;
+    toggle: () => void; changed: (next: Item) => void; gone: (message: string) => void;
+    say: (message: string) => void; fail: (error: unknown) => void;
   } = $props();
 
-  const names: Record<Intent, Key> = { feedback: "intentFeedback", idea: "intentIdea", wish: "intentWish", question: "intentQuestion" };
+  const names: Record<string, Key> = { feedback: "intentFeedback", idea: "intentIdea", wish: "intentWish", question: "intentQuestion" };
+  const kind = $derived(names[item.intent] ? t(names[item.intent]!) : item.intent);
   const day = $derived(new Intl.DateTimeFormat(settings.language, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }));
   const long = $derived(item.message.length > 280);
+  // Buttons that change something are a courtesy: the server decides.
+  const handles = $derived(role !== "viewer");
   let confirmBox: HTMLDialogElement | undefined = $state();
+  let noteError = $state("");
 
   function press() {
     toggle();
     if (item.unread) {
-      item.unread = false;
-      updateSubmission(item.id, { unread: false });
+      changed({ ...item, unread: false });
+      api.markRead(formId, item.id).catch(fail);
     }
   }
 
-  async function star() {
-    item.starred = !item.starred;
-    await updateSubmission(item.id, { starred: item.starred });
-    if (!item.starred) unstarred();
+  async function apply(change: ItemChange): Promise<boolean> {
+    try {
+      const next = await api.change(formId, item.id, change);
+      // Opening may just have marked it read.
+      changed({ ...next, unread: item.unread });
+      return true;
+    } catch (e) {
+      fail(e);
+      return false;
+    }
   }
 
-  async function change(values: { done?: boolean; spam?: boolean }, message: string) {
-    await updateSubmission(item.id, values);
-    gone(message);
+  async function move(change: ItemChange, message: string) {
+    try {
+      await api.change(formId, item.id, change);
+      gone(message);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function saveNote(field: HTMLTextAreaElement) {
+    noteError = "";
+    try {
+      changed(await api.change(formId, item.id, { note: field.value, noteVersion: item.noteVersion }));
+      say(t("saved"));
+    } catch (e) {
+      // The typed text stays in the field.
+      noteError = errorText(codeOf(e));
+    }
   }
 
   // Without the email address, so it does not wander into other tools by accident.
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`${t(names[item.intent])}: ${origin}${item.page}\n\n${item.message}`);
+      await navigator.clipboard.writeText(`${kind}: ${item.page}\n\n${item.message}`);
       say(t("copied"));
     } catch {
       say(t("copyFailed"));
@@ -45,14 +73,18 @@
 
   async function erase() {
     confirmBox?.close();
-    await deleteSubmission(item.id);
-    gone("");
+    try {
+      await api.deleteItem(formId, item.id);
+      gone("");
+    } catch (e) {
+      fail(e);
+    }
   }
 </script>
 
 <article class="slip" class:unread={item.unread} class:starred={item.starred} class:open>
   <!-- A button of its own beside the head: buttons must not be nested. -->
-  <button class="star" aria-pressed={item.starred} aria-label={t("highlight")} title={t("highlight")} onclick={star}>
+  <button class="star" disabled={!handles} aria-pressed={item.starred} aria-label={t("highlight")} title={t("highlight")} onclick={() => apply({ starred: !item.starred })}>
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.2 1 6L12 17l-5.35 2.8 1-6L3.3 9.6l6-.9z" /></svg>
   </button>
   <button class="head" aria-expanded={open} onclick={press}>
@@ -60,9 +92,9 @@
     {#if !open}<span class="message">{item.message}</span>{/if}
     <span class="meta dim">
       {#if item.unread}<span class="badge">{t("unread")}</span>{/if}
-      <span>{t(names[item.intent])}</span>
-      <span>{item.page}</span>
-      <span>{day.format(item.createdAt)}</span>
+      <span>{kind}</span>
+      <span>{pageName(item.page)}</span>
+      <span>{day.format(new Date(item.createdAt))}</span>
       {#if item.email}<span>{t("canReply")}</span>{/if}
     </span>
   </button>
@@ -74,19 +106,25 @@
         <dt>{t("role")}</dt><dd>{item.role || t("noRole")}</dd>
         <dt>{t("email")}</dt>
         <dd>{#if item.email}<a href={`mailto:${encodeURIComponent(item.email).replace("%40", "@")}`}>{item.email}</a>{:else}<span class="dim">{t("noEmail")}</span>{/if}</dd>
-        <dt>{t("page")}</dt><dd>{origin}{item.page}</dd>
+        <dt>{t("page")}</dt><dd>{item.page}</dd>
       </dl>
-      <textarea placeholder={t("note")} aria-label={t("note")} value={item.note}
-        onchange={(e) => { item.note = e.currentTarget.value; updateSubmission(item.id, { note: item.note }); }}></textarea>
+      {#if handles}
+        <textarea placeholder={t("note")} aria-label={t("note")} value={item.note} maxlength="5000" onchange={(e) => saveNote(e.currentTarget)}></textarea>
+        {#if noteError}<p role="alert">{noteError}</p>{/if}
+      {:else if item.note}
+        <p class="dim">{t("note")}: {item.note}</p>
+      {/if}
       <div class="actions">
-        {#if !item.spam}
-          <button class="primary" onclick={() => change({ done: !item.done }, t(item.done ? "reopen" : "markDone"))}>{t(item.done ? "reopen" : "markDone")}</button>
+        {#if handles && !item.spam}
+          <button class="primary" onclick={() => move({ done: !item.done }, t(item.done ? "reopen" : "markDone"))}>{t(item.done ? "reopen" : "markDone")}</button>
         {/if}
         <button onclick={copy}>{t("copy")}</button>
         {#if long}<button class="quiet" onclick={toggle}>{t("collapse")}</button>{/if}
         <span class="space"></span>
-        <button class="quiet" onclick={() => change({ spam: !item.spam }, t(item.spam ? "notSpam" : "isSpam"))}>{t(item.spam ? "notSpam" : "isSpam")}</button>
-        <button class="quiet" onclick={() => confirmBox?.showModal()}>{t("delete")}</button>
+        {#if handles}
+          <button class="quiet" onclick={() => move({ spam: !item.spam }, t(item.spam ? "notSpam" : "isSpam"))}>{t(item.spam ? "notSpam" : "isSpam")}</button>
+        {/if}
+        {#if role === "admin"}<button class="quiet" onclick={() => confirmBox?.showModal()}>{t("delete")}</button>{/if}
       </div>
     </div>
 
