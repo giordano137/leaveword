@@ -67,7 +67,7 @@ func (s *Store) Logo(ctx context.Context, formID, hash string) (design.Logo, err
 // SetRetention sets after how many months submissions of a form are deleted.
 // Zero keeps them.
 func (s *Store) SetRetention(ctx context.Context, formID string, months int) error {
-	res, err := s.db.ExecContext(ctx, "UPDATE forms SET retention_months = ? WHERE id = ?", months, formID)
+	res, err := s.db.ExecContext(ctx, "UPDATE forms SET retention_months = ?, version = version + 1 WHERE id = ?", months, formID)
 	if err != nil {
 		return err
 	}

@@ -15,6 +15,38 @@ import (
 // MaxSuspects bounds the suspected spam kept per form.
 const MaxSuspects = 500
 
+// ErrChanged is returned when someone else changed it first.
+var ErrChanged = errors.New("changed in the meantime")
+
+// ErrNotErased says that something was deleted but its text is still in a log
+// of the database. A later purge removes it.
+var ErrNotErased = errors.New("deleted data is still in the log, the database is busy")
+
+// Overview is a form with what the list of forms shows.
+type Overview struct {
+	Form
+	Open     int       // neither done nor suspected spam
+	Latest   string    // the newest open message
+	LatestAt time.Time // zero without one
+}
+
+// Forms is the part of Store about managing forms.
+type Forms interface {
+	// Overview lists all forms by name, or those given to an account.
+	Overview(ctx context.Context, accountID string) ([]Overview, error)
+	// UpdateForm changes name, websites and retention if the version still
+	// matches, else ErrChanged.
+	UpdateForm(ctx context.Context, id, name string, origins []string, retentionMonths, version int) error
+	// DeleteForm removes a form with its submissions and logo.
+	DeleteForm(ctx context.Context, id string) error
+	// Expiring counts the submissions a retention would delete now.
+	Expiring(ctx context.Context, id string, months int, now time.Time) (int, error)
+
+	// GrantForm gives an account access to a form.
+	GrantForm(ctx context.Context, accountID, formID string) error
+	HasForm(ctx context.Context, accountID, formID string) (bool, error)
+}
+
 // ErrNotFound is returned when a form or logo does not exist.
 var ErrNotFound = errors.New("not found")
 
@@ -24,6 +56,9 @@ type Form struct {
 	Name    string
 	Origins []string
 	Options submission.Options
+	// Set by Form, ignored by CreateForm.
+	RetentionMonths int // 0 keeps
+	Version         int // raised by every change of the settings
 	// What was published. Set by Form, ignored by CreateForm.
 	Design   design.Design
 	LogoHash string // empty without a logo
@@ -42,6 +77,7 @@ type Stored struct {
 type Store interface {
 	Accounts
 	Keys
+	Forms
 
 	CreateForm(ctx context.Context, f Form) error
 	// Form returns ErrNotFound for an unknown ID.

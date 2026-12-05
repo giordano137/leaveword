@@ -11,7 +11,6 @@ import (
 	"log"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"os"
 	"os/signal"
 	"slices"
@@ -25,6 +24,7 @@ import (
 	"github.com/giordano137/quietform/server/internal/clientip"
 	"github.com/giordano137/quietform/server/internal/dashboardui"
 	"github.com/giordano137/quietform/server/internal/design"
+	"github.com/giordano137/quietform/server/internal/forms"
 	"github.com/giordano137/quietform/server/internal/httpapi"
 	"github.com/giordano137/quietform/server/internal/ratelimit"
 	"github.com/giordano137/quietform/server/internal/storage"
@@ -230,20 +230,12 @@ type origins []string
 
 func (o *origins) String() string { return strings.Join(*o, " ") }
 
-// Set accepts what a browser sends as Origin: scheme and host, nothing else.
 func (o *origins) Set(v string) error {
-	u, err := url.Parse(strings.TrimSuffix(v, "/"))
-	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" ||
-		u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
-		return errors.New("expected something like https://example.org")
+	clean, err := forms.Origin(v)
+	if err != nil {
+		return err
 	}
-	host := strings.ToLower(u.Host)
-	if u.Scheme == "https" {
-		host = strings.TrimSuffix(host, ":443")
-	} else {
-		host = strings.TrimSuffix(host, ":80")
-	}
-	*o = append(*o, u.Scheme+"://"+host)
+	*o = append(*o, clean)
 	return nil
 }
 
@@ -288,7 +280,7 @@ func publishDesign(ctx context.Context, s storage.Store, formID string, in io.Re
 
 func setRetention(ctx context.Context, s storage.Store, formID, value string) error {
 	months, err := strconv.Atoi(value)
-	if err != nil || months < 0 || months > 1200 {
+	if err != nil || months < 0 || months > forms.MaxRetention {
 		return errors.New("MONTHS must be 0 or a number of months")
 	}
 	if err := s.SetRetention(ctx, formID, months); err != nil {
