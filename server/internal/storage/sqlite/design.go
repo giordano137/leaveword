@@ -13,6 +13,44 @@ import (
 
 // Publish makes a design what visitors see. It replaces the earlier design and logo.
 func (s *Store) Publish(ctx context.Context, formID string, in design.Input) error {
+	return s.publish(ctx, formID, in, -1)
+}
+
+// PublishVersion publishes only if nobody changed the design since.
+func (s *Store) PublishVersion(ctx context.Context, formID string, in design.Input, version int) error {
+	return s.publish(ctx, formID, in, version)
+}
+
+// Draft reads the unpublished design.
+func (s *Store) Draft(ctx context.Context, formID string) ([]byte, int, error) {
+	var doc []byte
+	var version int
+	err := s.db.QueryRowContext(ctx, "SELECT design_draft, design_version FROM forms WHERE id = ?", formID).Scan(&doc, &version)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, 0, storage.ErrNotFound
+	}
+	return doc, version, err
+}
+
+// SaveDraft stores or discards the draft.
+func (s *Store) SaveDraft(ctx context.Context, formID string, doc []byte, version int) (int, error) {
+	res, err := s.db.ExecContext(ctx,
+		"UPDATE forms SET design_draft = ?, design_version = design_version + 1 WHERE id = ? AND design_version = ?",
+		string(doc), formID, version)
+	if err != nil {
+		return 0, err
+	}
+	if err := changed(res, storage.ErrChanged); err != nil {
+		if _, _, missing := s.Draft(ctx, formID); missing != nil {
+			return 0, missing
+		}
+		return 0, err
+	}
+	return version + 1, nil
+}
+
+// publish with a version below zero replaces whatever is there.
+func (s *Store) publish(ctx context.Context, formID string, in design.Input, version int) error {
 	doc, err := json.Marshal(in.Design)
 	if err != nil {
 		return err
@@ -23,12 +61,20 @@ func (s *Store) Publish(ctx context.Context, formID string, in design.Input) err
 	}
 	defer tx.Rollback()
 
-	res, err := tx.ExecContext(ctx, "UPDATE forms SET design_published = ?, design_draft = '' WHERE id = ?", string(doc), formID)
+	res, err := tx.ExecContext(ctx, `UPDATE forms SET design_published = ?1, design_draft = '', design_version = design_version + 1
+		 WHERE id = ?2 AND (?3 < 0 OR design_version = ?3)`, string(doc), formID, version)
 	if err != nil {
 		return err
 	}
 	if n, err := res.RowsAffected(); err != nil || n == 0 {
-		return errors.Join(storage.ErrNotFound, err)
+		if err != nil {
+			return err
+		}
+		tx.Rollback()
+		if _, _, missing := s.Draft(ctx, formID); missing != nil {
+			return missing
+		}
+		return storage.ErrChanged
 	}
 	if in.Roles != nil {
 		roles, err := json.Marshal(in.Roles)

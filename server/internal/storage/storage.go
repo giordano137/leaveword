@@ -95,6 +95,14 @@ type Store interface {
 	// and logo, and the roles unless they are nil. It returns ErrNotFound for
 	// an unknown form.
 	Publish(ctx context.Context, formID string, in design.Input) error
+	// Draft returns the unpublished design as it was saved, empty without one,
+	// and the version of the design.
+	Draft(ctx context.Context, formID string) (doc []byte, version int, err error)
+	// SaveDraft replaces the draft, an empty one discards it. It returns the new
+	// version, or ErrChanged if the version given is not the current one.
+	SaveDraft(ctx context.Context, formID string, doc []byte, version int) (int, error)
+	// PublishVersion is Publish, refused with ErrChanged if the design changed.
+	PublishVersion(ctx context.Context, formID string, in design.Input, version int) error
 	// Logo returns the published logo, or ErrNotFound if the hash does not match.
 	Logo(ctx context.Context, formID, hash string) (design.Logo, error)
 	// SetRetention sets after how many months submissions are deleted. Zero

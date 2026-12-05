@@ -13,7 +13,6 @@
   // In development there is no server: every screen is drawn from the address,
   // with made-up data. A build drops both imports.
   const preview = import.meta.env.DEV;
-  const parts = import.meta.env.DEV ? import("./lib/sample.ts") : null;
   const stand = import.meta.env.DEV ? import("./lib/demo.ts") : null;
 
   apply();
@@ -22,7 +21,6 @@
   let session = $state.raw<State | null>(null);
   let codes = $state.raw<string[]>([]);
   let unreachable = $state(false);
-  let samples = $state.raw<typeof import("./lib/sample.ts") | null>(null);
 
   const screen = $derived<Screen>(codes.length ? "codes" : preview || !session ? wanted : screenFor(session, wanted));
 
@@ -36,7 +34,6 @@
   }
 
   async function start() {
-    if (parts) samples = await parts;
     if (stand) api = (await stand).demo;
     await refresh();
     if (preview) codes = wanted === "codes" ? ((await api.addKey("")) ?? []) : [];
@@ -93,7 +90,7 @@
       <p class="dim">{t("comingSoon")}</p>
     {:else if screen.startsWith("form/")}
       {#key screen}
-        <FormPage id={screen.slice(5)} {api} {samples} role={session.account?.role ?? "viewer"} back={() => go("forms")} {signOut} />
+        <FormPage id={screen.slice(5)} {api} role={session.account?.role ?? "viewer"} back={() => go("forms")} {signOut} />
       {/key}
     {:else}
       <Forms {api} admin={session.account?.role === "admin"} open={(id) => go(`form/${id}`)} />

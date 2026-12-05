@@ -90,6 +90,11 @@ func TestWhoMayCallWhat(t *testing.T) {
 		"DELETE forms/{id}":       {401, 403, 403, 403, 404, 204},
 		"GET forms/{id}/expiring": {401, 403, 403, 403, 404, 422},
 
+		"GET forms/{id}/design":          {401, 403, 403, 403, 404, 200},
+		"PUT forms/{id}/design/draft":    {401, 403, 403, 403, 404, 415},
+		"DELETE forms/{id}/design/draft": {401, 403, 403, 403, 404, 204},
+		"POST forms/{id}/design/publish": {401, 403, 403, 403, 404, 415},
+
 		"GET forms/{id}/submissions":             {401, 403, 200, 200, 404, 200},
 		"GET forms/{id}/pages":                   {401, 403, 200, 200, 404, 200},
 		"POST forms/{id}/submissions/{sid}/read": {401, 403, 404, 404, 404, 404},
@@ -204,5 +209,44 @@ func TestInbox(t *testing.T) {
 	}
 	if _, out := c.do("GET", base+"?box=done", ""); len(out["items"].([]any)) != 0 {
 		t.Errorf("after deleting: %v", out)
+	}
+}
+
+func TestDesignDraftAndPublish(t *testing.T) {
+	_, c, _ := setup(t, false)
+	c.do("POST", "setup", admin)
+	_, made := c.do("POST", "forms", newForm)
+	base := "forms/" + made["id"].(string) + "/design"
+
+	_, out := c.do("GET", base, "")
+	if out["draft"] != nil || out["version"] != 0.0 {
+		t.Fatalf("new form: %v", out)
+	}
+	if _, out := c.do("POST", base+"/publish", `{"version":0}`); out["result"] != "no_draft" {
+		t.Errorf("nothing to publish: %v", out)
+	}
+	logo := "data:image/png;base64,iVBORw0KGgo="
+	doc := `{"title":"Hi","logoPosition":"side","roles":["Ops"],"logo":"` + logo + `"}`
+	if _, out := c.do("PUT", base+"/draft", `{"version":0,"design":{"accent":"red"}}`); out["result"] != "invalid_design" {
+		t.Errorf("bad colour: %v", out)
+	}
+	if code, out := c.do("PUT", base+"/draft", `{"version":0,"design":`+doc+`}`); code != 200 || out["version"] != 1.0 {
+		t.Fatalf("save: %d %v", code, out)
+	}
+	if _, out := c.do("PUT", base+"/draft", `{"version":0,"design":`+doc+`}`); out["result"] != "changed_meanwhile" {
+		t.Errorf("stale: %v", out)
+	}
+	_, out = c.do("GET", base, "")
+	if out["published"].(map[string]any)["title"] != nil || out["draft"].(map[string]any)["title"] != "Hi" {
+		t.Errorf("a draft is not published: %v", out)
+	}
+	if code, out := c.do("POST", base+"/publish", `{"version":1}`); code != 204 {
+		t.Fatalf("publish: %d %v", code, out)
+	}
+	_, out = c.do("GET", base, "")
+	published := out["published"].(map[string]any)
+	if out["draft"] != nil || published["title"] != "Hi" || published["logoPosition"] != "side" || published["logo"] != logo ||
+		published["roles"].([]any)[0] != "Ops" {
+		t.Errorf("after publishing: %v", out)
 	}
 }

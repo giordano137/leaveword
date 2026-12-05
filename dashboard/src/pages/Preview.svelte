@@ -1,27 +1,22 @@
 <script lang="ts">
   import "../../../widget/src/element.ts";
   import type { Preview } from "../../../widget/src/settings.ts";
-  import type { Design } from "../lib/api.ts";
+  import { intentIds, toDoc, type Fields } from "../lib/design.ts";
   import { t } from "../lib/settings.svelte.ts";
 
-  let { design }: { design: Design } = $props();
+  let { design }: { design: Fields } = $props();
   let phone = $state(false);
   let dark = $state(false);
   let widget = $state<(HTMLElement & { preview?: Preview }) | undefined>();
 
-  const intents = ["feedback", "idea", "wish", "question"];
-
   // The same settings the server will send once the design is published.
   $effect(() => {
     if (!widget) return;
+    const doc = toDoc(design);
     widget.preview = {
-      title: design.greeting,
-      lead: design.subline,
-      accent: design.accent,
-      logo: design.logo,
-      beam: design.beam,
-      roles: design.roles.split("\n").map((r) => r.trim()).filter(Boolean),
-      intents: design.tiles.map((tile, i) => ({ id: intents[i]!, label: tile.label || undefined, question: tile.question || undefined })),
+      title: doc.title, lead: doc.lead, accent: doc.accent, logo: doc.logo, logoPosition: doc.logoPosition,
+      beam: doc.beam, roles: doc.roles,
+      intents: intentIds.map((id) => ({ id, label: doc.intents?.[id]?.label, question: doc.intents?.[id]?.question })),
     };
   });
 </script>

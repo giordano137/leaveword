@@ -9,6 +9,8 @@ export type Settings = {
   lead?: string;
   accent?: string;
   logo?: string;
+  /** Missing: the widget decides by the room it has and the shape of the logo. */
+  logoPosition?: "top" | "side";
   beam?: boolean;
 };
 

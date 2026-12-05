@@ -70,6 +70,20 @@ it arrived or was marked.
 
 Errors: `unknown_submission` (404), `invalid_filter`, `invalid_note` (422).
 
+### Design
+
+Below `forms/{id}/design`, admins only.
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET` | | `{"published": design, "draft": design, "version": n}`, `draft` only if there is one |
+| `PUT draft` | `version`, `design` | `{"version": n}` |
+| `DELETE draft` | | 204 |
+| `POST publish` | `version` | 204, the saved draft becomes what visitors see |
+
+A design has the fields of the design file (`docs/self-hosting.md`). A stale `version` gets
+`changed_meanwhile` (409). Other errors: `invalid_design` (422), `no_draft` (409).
+
 State, with only what applies:
 
 | Field | Meaning |

@@ -24,6 +24,7 @@ import (
 
 	"github.com/giordano137/quietform/server/internal/auth"
 	"github.com/giordano137/quietform/server/internal/clientip"
+	"github.com/giordano137/quietform/server/internal/design"
 	"github.com/giordano137/quietform/server/internal/forms"
 	"github.com/giordano137/quietform/server/internal/ratelimit"
 	"github.com/giordano137/quietform/server/internal/storage"
@@ -51,6 +52,10 @@ type Store interface {
 	storage.Keys
 	storage.Forms
 	storage.Inbox
+	Draft(ctx context.Context, formID string) ([]byte, int, error)
+	SaveDraft(ctx context.Context, formID string, doc []byte, version int) (int, error)
+	PublishVersion(ctx context.Context, formID string, in design.Input, version int) error
+	Logo(ctx context.Context, formID, hash string) (design.Logo, error)
 	CreateForm(ctx context.Context, f storage.Form) error
 	Form(ctx context.Context, id string) (storage.Form, error)
 }
@@ -85,6 +90,10 @@ func (a *API) routes() []route {
 		{"PUT forms/{id}", a.full(a.form(forms.Manage, a.updateForm))},
 		{"DELETE forms/{id}", a.full(a.form(forms.Manage, a.deleteForm))},
 		{"GET forms/{id}/expiring", a.full(a.form(forms.Manage, a.expiring))},
+		{"GET forms/{id}/design", a.full(a.form(forms.Manage, a.design))},
+		{"PUT forms/{id}/design/draft", a.full(a.form(forms.Manage, a.saveDraft))},
+		{"DELETE forms/{id}/design/draft", a.full(a.form(forms.Manage, a.discardDraft))},
+		{"POST forms/{id}/design/publish", a.full(a.form(forms.Manage, a.publish))},
 		{"GET forms/{id}/submissions", a.full(a.form(forms.Read, a.inbox))},
 		{"GET forms/{id}/pages", a.full(a.form(forms.Read, a.pages))},
 		{"POST forms/{id}/submissions/{sid}/read", a.full(a.form(forms.Read, a.markRead))},

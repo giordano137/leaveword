@@ -178,6 +178,24 @@ func publish(t *testing.T, s storage.Store) {
 	if _, err := s.Logo(ctx, "f", "aa"); !errors.Is(err, storage.ErrNotFound) {
 		t.Errorf("removed logo: %v", err)
 	}
+	_, version, err := s.Draft(ctx, "f")
+	must(t, err)
+	next, err := s.SaveDraft(ctx, "f", []byte(`{"title":"draft"}`), version)
+	if err != nil || next != version+1 {
+		t.Fatalf("save draft: %d, %v", next, err)
+	}
+	_, err = s.SaveDraft(ctx, "f", nil, version)
+	want(t, "stale draft", err, storage.ErrChanged)
+	want(t, "stale publish", s.PublishVersion(ctx, "f", design.Input{Design: design.Design{Title: "old"}}, version), storage.ErrChanged)
+	if doc, _, err := s.Draft(ctx, "f"); err != nil || string(doc) != `{"title":"draft"}` {
+		t.Errorf("draft = %s, %v", doc, err)
+	}
+	must(t, s.PublishVersion(ctx, "f", design.Input{}, next))
+	if doc, _, err := s.Draft(ctx, "f"); err != nil || len(doc) != 0 {
+		t.Errorf("draft after publishing = %s, %v", doc, err)
+	}
+	_, err = s.SaveDraft(ctx, "none", nil, 0)
+	want(t, "draft of nothing", err, storage.ErrNotFound)
 	if f, err = s.Form(ctx, "f"); err != nil || f.Design.Title != "" || len(f.Options.Roles) != 0 || f.LogoHash != "" {
 		t.Errorf("form = %+v, %v", f, err)
 	}

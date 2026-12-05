@@ -158,7 +158,17 @@ class QuietForm extends HTMLElement {
 
     header.querySelector(".logo")?.remove();
     const source = logo(settings.logo, base);
-    if (source) header.prepend(h("img", { class: "logo", src: source, alt: "" }));
+    const position = settings.logoPosition;
+    header.className = source ? (position === "top" || position === "side" ? position : "auto") : "";
+    if (source) {
+      const image = h("img", { class: "logo", src: source, alt: "" }) as HTMLImageElement;
+      // A wide wordmark beside the text would squeeze it. Decided once it is loaded.
+      image.onload = () => {
+        const ratio = (image.naturalWidth || image.offsetWidth) / (image.naturalHeight || image.offsetHeight || 1);
+        header.classList.toggle("compact", ratio <= 1.6);
+      };
+      header.prepend(image);
+    }
 
     // Set as its own pair, so that --qf-accent of the website still wins.
     const colour = accent(settings.accent);

@@ -35,11 +35,13 @@ type Intent struct {
 
 // Design is what a form shows. Empty fields mean the texts and colour of the widget.
 type Design struct {
-	Title   string            `json:"title,omitempty"`
-	Lead    string            `json:"lead,omitempty"`
-	Accent  string            `json:"accent,omitempty"`
-	Beam    bool              `json:"beam,omitempty"`
-	Intents map[string]Intent `json:"intents,omitempty"`
+	Title  string `json:"title,omitempty"`
+	Lead   string `json:"lead,omitempty"`
+	Accent string `json:"accent,omitempty"`
+	// "top", "side", or empty: the widget decides by room and shape.
+	LogoPosition string            `json:"logoPosition,omitempty"`
+	Beam         bool              `json:"beam,omitempty"`
+	Intents      map[string]Intent `json:"intents,omitempty"`
 }
 
 // Logo is an image. Hash is part of its address, so a new logo gets a new one.
@@ -76,6 +78,9 @@ func Parse(r io.Reader) (Input, error) {
 	d := raw.Design
 	if !text(d.Title, 120) || !text(d.Lead, 300) {
 		return Input{}, errors.New("title or lead is too long or holds control characters")
+	}
+	if d.LogoPosition != "" && d.LogoPosition != "top" && d.LogoPosition != "side" {
+		return Input{}, errors.New("logoPosition must be top or side")
 	}
 	if d.Accent != "" && !hexColour.MatchString(d.Accent) {
 		return Input{}, errors.New("accent must look like #0b6e75")
@@ -152,4 +157,20 @@ func isSVG(data []byte) bool {
 			return start.Name.Local == "svg"
 		}
 	}
+}
+
+// Document is the JSON Parse reads.
+type Document struct {
+	Design
+	Roles []string `json:"roles"`
+	Logo  string   `json:"logo,omitempty"` // a data URL
+}
+
+// Encode writes an input as a document.
+func Encode(in Input) Document {
+	doc := Document{Design: in.Design, Roles: in.Roles}
+	if in.Logo != nil {
+		doc.Logo = "data:" + in.Logo.Type + ";base64," + base64.StdEncoding.EncodeToString(in.Logo.Data)
+	}
+	return doc
 }
