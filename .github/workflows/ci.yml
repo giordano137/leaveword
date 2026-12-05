@@ -92,6 +92,7 @@ jobs:
           docker run --detach --name quietform --publish 127.0.0.1:8080:8080 quietform:ci
           curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 \
             --output /dev/null http://127.0.0.1:8080/v1/widget.js || { docker logs quietform; exit 1; }
+          curl --fail --silent --show-error http://127.0.0.1:8080/ | grep -q 'assets/' || { docker logs quietform; exit 1; }
 
   commits:
     if: github.event_name == 'pull_request'

@@ -32,7 +32,8 @@
 
   <div class="group">
     <button class="item" onclick={() => go("account")}>{t("myAccount")}</button>
-    {#if account.role === "admin"}
+    <!-- Managing accounts is not built yet. -->
+    {#if account.role === "admin" && import.meta.env.DEV}
       <button class="item" onclick={() => go("accounts")}>
         {t("accounts")}
         {#if waiting}<span class="count">{waiting}<span class="sr"> {t("waiting")}</span></span>{/if}
