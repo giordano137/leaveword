@@ -3,15 +3,17 @@
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
 
-.card { --accent:var(--qf-accent,#0b6e75); --on-accent:var(--qf-on-accent,#fff);
+.card { --accent:var(--qf-accent,var(--qf-form-accent,#0b6e75)); --on-accent:var(--qf-on-accent,var(--qf-form-on-accent,#fff));
   --bg:var(--qf-bg,var(--host-bg,#fff)); --text:var(--qf-text,var(--host-text,#17202a));
   --soft:color-mix(in oklab,var(--accent) 7%,var(--bg)); --edge:color-mix(in oklab,var(--text) 13%,var(--bg)); --dim:color-mix(in oklab,var(--text) 68%,var(--bg));
   position:relative; isolation:isolate; overflow:hidden; border-radius:20px; background:var(--bg); color:var(--text); line-height:1.5;
   box-shadow:0 0 0 1px var(--edge),0 2px 4px color-mix(in oklab,var(--text) 5%,transparent),0 30px 60px -30px color-mix(in oklab,var(--accent) 45%,transparent); }
 /* A darker page needs a lighter default accent to stay readable. */
-:host([data-dark]) .card { --accent:var(--qf-accent,#6ccbd3); --on-accent:var(--qf-on-accent,#06201f); }
+:host([data-dark]) .card { --accent:var(--qf-accent,var(--qf-form-accent,#6ccbd3)); --on-accent:var(--qf-on-accent,var(--qf-form-on-accent,#06201f)); }
 header { position:relative; isolation:isolate; padding:clamp(16px,4cqi,22px); background:radial-gradient(120% 160% at 100% 0,color-mix(in oklab,var(--accent) 24%,var(--bg)),var(--soft) 65%); }
 header::before { content:""; position:absolute; inset:0; z-index:-1; background:radial-gradient(color-mix(in oklab,var(--text) 22%,transparent) 1px,transparent 1.5px) 0 0/18px 18px; mask-image:radial-gradient(90% 100% at 85% 0,#000,transparent 75%); }
+/* 64 px high with rounded corners (ADR 0004). */
+.logo { display:block; height:64px; width:auto; max-width:min(260px,100%); object-fit:contain; object-position:left; border-radius:14px; margin-block-end:14px; }
 h2 { margin:0; font-size:clamp(1.2rem,4.5cqi,1.4rem); line-height:1.2; letter-spacing:-.025em; text-wrap:balance; color:inherit; }
 header p { margin:4px 0 0; color:var(--dim); max-width:48ch; font-size:.92em; }
 .body { padding:clamp(12px,3cqi,18px); }
@@ -82,15 +84,17 @@ dd { margin:0; color:var(--text); overflow-wrap:anywhere; white-space:pre-wrap; 
 .done > svg path { animation-delay:.45s; }
 @keyframes draw { to { stroke-dashoffset:0; } }
 
-/* Optional light running around the border: <quiet-form beam> */
+/* Optional light running around the border: <quiet-form beam> or set on the form. */
 @property --angle { syntax:"<angle>"; initial-value:0deg; inherits:false; }
-:host([beam]) .card::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1.5px; pointer-events:none;
+:host([beam]) .card::after,.card.beam::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1.5px; pointer-events:none;
   background:conic-gradient(from var(--angle),transparent 0 78%,var(--accent) 92%,transparent 100%);
   mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); mask-composite:exclude; animation:beam 7s linear infinite; }
 @keyframes beam { to { --angle:360deg; } }
 
+.instant * { transition:none !important; }
+
 @container (max-width:520px) { .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (prefers-reduced-motion:reduce) {
   * { transition:none !important; animation-duration:1ms !important; animation-delay:0s !important; }
-  :host([beam]) .card::after,.send::after { display:none; }
+  :host([beam]) .card::after,.card.beam::after,.send::after { display:none; }
 }

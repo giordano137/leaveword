@@ -1,0 +1,69 @@
+// What the server says about a form. Everything marked optional falls back to
+// the built-in texts and colours (ADR 0008: only additions).
+export type Settings = {
+  intents: { id: string; label?: string; question?: string }[];
+  roles: string[];
+  maxMessage: number;
+  token: string;
+  title?: string;
+  lead?: string;
+  accent?: string;
+  logo?: string;
+  beam?: boolean;
+};
+
+/** Settings handed in by the dashboard to look at a form that is not saved. */
+export type Preview = Omit<Settings, "token" | "maxMessage">;
+
+type Fetch = (url: URL, init: RequestInit) => Promise<Response>;
+
+/** The only place that talks to the server. A preview never does. */
+export function transport(base: URL, form: string, preview: () => Preview | undefined, send: Fetch) {
+  const endpoint = (path: string) => new URL(`api/v1/forms/${encodeURIComponent(form)}${path}`, base);
+  return {
+    async settings(): Promise<Settings> {
+      const shown = preview();
+      if (shown) return { ...shown, maxMessage: 10000, token: "" };
+      const response = await send(endpoint(""), { credentials: "omit" });
+      if (!response.ok) throw new Error(`settings: ${response.status}`);
+      return (await response.json()) as Settings;
+    },
+    /** null in a preview: nothing was sent. */
+    async submit(payload: unknown): Promise<Response | null> {
+      if (preview()) return null;
+      return send(endpoint("/submissions"), {
+        method: "POST",
+        credentials: "omit",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    },
+  };
+}
+
+/** A six-digit hex colour, or nothing. */
+export function accent(value: string | undefined): string | undefined {
+  return value && /^#[0-9a-f]{6}$/i.test(value) ? value : undefined;
+}
+
+/** White or black, whichever reads better on the colour. */
+export function textOn(hex: string): "#fff" | "#000" {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const light = 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  return 1.05 / (light + 0.05) >= (light + 0.05) / 0.05 ? "#fff" : "#000";
+}
+
+/** A logo comes from the quietform server itself, or as image data in a preview. */
+export function logo(value: string | undefined, base: URL): string | undefined {
+  if (!value) return undefined;
+  if (/^data:image\/(png|webp|svg\+xml)[;,]/.test(value)) return value;
+  try {
+    const url = new URL(value, base);
+    return url.origin === base.origin && /^https?:$/.test(url.protocol) ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
