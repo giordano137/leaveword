@@ -17,6 +17,8 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
+/* Boxes and radios in the colour of the dashboard, not of the system. */
+:root { accent-color: var(--petrol); }
 [hidden] { display: none !important; }
 body {
   margin: 0;
