@@ -1,0 +1,205 @@
+<script lang="ts">
+  import Logo from "../components/Logo.svelte";
+  import { newRecoveryCodes } from "../lib/api.ts";
+  import type { AuthScreen, Screen } from "../lib/screens.ts";
+  import { t } from "../lib/settings.svelte.ts";
+
+  let { screen, go }: { screen: AuthScreen; go: (next: Screen) => void } = $props();
+  const codes = newRecoveryCodes();
+
+  // Mock: nothing is checked or kept. Fields are emptied with the screen.
+  function to(next: Screen) {
+    return (event: SubmitEvent) => {
+      event.preventDefault();
+      go(next);
+    };
+  }
+
+  function glow(event: PointerEvent) {
+    const area = event.currentTarget as HTMLElement;
+    const box = area.getBoundingClientRect();
+    area.style.setProperty("--x", `${event.clientX - box.left}px`);
+    area.style.setProperty("--y", `${event.clientY - box.top}px`);
+  }
+</script>
+
+{#snippet newPassword()}
+  <label>{t("newPassword")}<input type="password" required minlength="12" autocomplete="new-password" /></label>
+{/snippet}
+
+<!-- The pointer glow is decoration only. -->
+<main class="auth" onpointermove={glow}>
+  <div class="brand"><Logo light />quietform</div>
+
+  <section class="stage" aria-hidden="true">
+    <p class="headline">{t("headline")}</p>
+    <div class="slips">
+      <div>{t("slip1")}</div>
+      <div>{t("slip2")}</div>
+      <div>{t("slip3")}</div>
+    </div>
+  </section>
+
+  {#key screen}
+    <div class="card">
+      {#if screen === "login"}
+        <h1>{t("signIn")}</h1>
+        <form onsubmit={to("key")}>
+          <label>{t("email")}<input type="email" required autocomplete="username" /></label>
+          <label>{t("password")}<input type="password" required autocomplete="current-password" /></label>
+          <button class="primary">{t("continue")}</button>
+        </form>
+        <div class="or">{t("or")}</div>
+        <button class="second" onclick={() => go("pending")}>{t("sso")}</button>
+      {:else if screen === "setup"}
+        <h1>{t("setupTitle")}</h1>
+        <p>{t("setupText")}</p>
+        <form onsubmit={to("addkey")}>
+          <label>{t("token")}<input type="password" required autocomplete="off" /></label>
+          <label>{t("email")}<input type="email" required autocomplete="username" /></label>
+          {@render newPassword()}
+          <button class="primary">{t("createAdmin")}</button>
+        </form>
+      {:else if screen === "invite"}
+        <h1>{t("inviteTitle")}</h1>
+        <p>{t("inviteText")}</p>
+        <form onsubmit={to("addkey")}>
+          {@render newPassword()}
+          <button class="primary">{t("continue")}</button>
+        </form>
+      {:else if screen === "key"}
+        <h1>{t("keyTitle")}</h1>
+        <p>{t("keyText")}</p>
+        <button class="primary" onclick={() => go("forms")}>{t("useKey")}</button>
+        <button class="link" onclick={() => go("recover")}>{t("noKey")}</button>
+      {:else if screen === "recover"}
+        <h1>{t("recoverTitle")}</h1>
+        <p>{t("recoverText")}</p>
+        <!-- To the account page on purpose: there the lost key can be removed. -->
+        <form onsubmit={to("account")}>
+          <label>{t("recoveryCode")}<input required autocomplete="off" spellcheck="false" /></label>
+          <button class="primary">{t("signIn")}</button>
+        </form>
+        <button class="link" onclick={() => go("key")}>{t("back")}</button>
+      {:else if screen === "addkey"}
+        <h1>{t("addKeyTitle")}</h1>
+        <p>{t("addKeyText")}</p>
+        <form onsubmit={to("codes")}>
+          <label>{t("keyName")}<input required maxlength="60" /></label>
+          <button class="primary">{t("registerKey")}</button>
+        </form>
+      {:else if screen === "codes"}
+        <h1>{t("codesTitle")}</h1>
+        <p>{t("codesText")}</p>
+        {#await codes then list}
+          <ul class="codes">
+            {#each list as code (code)}<li>{code}</li>{/each}
+          </ul>
+        {/await}
+        <form onsubmit={to("forms")}>
+          <label class="check"><input type="checkbox" required />{t("codesSaved")}</label>
+          <button class="primary">{t("done")}</button>
+        </form>
+      {:else}
+        <h1>{t("pendingTitle")}</h1>
+        <p role="status">{t("pendingText")}</p>
+        <button class="second" onclick={() => go("login")}>{t("signOut")}</button>
+      {/if}
+    </div>
+  {/key}
+</main>
+
+<style>
+  /* Always dark: light-dark() follows the color-scheme of the element. */
+  .auth {
+    color-scheme: dark;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 48px;
+    align-content: center;
+    align-items: center;
+    min-height: 100dvh;
+    padding: 96px max(32px, 50% - 560px);
+    color: var(--ink);
+    background:
+      radial-gradient(75% 90% at 12% -5%, oklch(0.52 0.105 192 / 0.75), transparent 70%),
+      radial-gradient(55% 65% at 0% 105%, oklch(0.6 0.11 85 / 0.28), transparent 70%),
+      radial-gradient(60% 80% at 100% 60%, oklch(0.45 0.085 235 / 0.35), transparent 70%),
+      linear-gradient(105deg, oklch(0.3 0.06 212), oklch(0.22 0.035 225) 55%, oklch(0.18 0.025 235));
+  }
+  .auth::before, .auth::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .auth::before {
+    background: radial-gradient(oklch(1 0 0 / 0.11) 1px, transparent 1.5px) 0 0 / 22px 22px;
+    mask-image: radial-gradient(90% 100% at 20% 10%, black, transparent 80%);
+  }
+  .auth::after { background: radial-gradient(340px at var(--x, 65%) var(--y, 25%), oklch(0.85 0.1 195 / 0.13), transparent 70%); }
+
+  .brand { position: absolute; top: 32px; left: 36px; display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; }
+  .headline { max-width: 15ch; margin: 0 0 40px; font-size: clamp(28px, 3.4vw, 46px); font-weight: 700; line-height: 1.12; letter-spacing: -0.035em; }
+  .slips { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+  .slips div {
+    width: min(330px, 100%);
+    padding: 16px 20px;
+    rotate: -3deg;
+    background: oklch(0.86 0.028 90);
+    color: oklch(0.27 0.04 230);
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+    animation: settle 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both, float 7s ease-in-out 1s infinite;
+  }
+  .slips div:nth-child(2) { margin-left: 44px; rotate: 2deg; animation-delay: 0.12s, 2.2s; }
+  .slips div:nth-child(3) { margin-left: 16px; rotate: -1deg; box-shadow: inset 5px 0 var(--new); animation-delay: 0.24s, 3.6s; }
+
+  .card {
+    justify-self: end;
+    width: min(440px, 100%);
+    padding: 36px 36px 32px;
+    background: oklch(1 0 0 / 0.045);
+    border: 1px solid oklch(1 0 0 / 0.1);
+    border-radius: 22px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 30px 70px -30px oklch(0 0 0 / 0.65);
+    animation: rise 0.4s ease both;
+  }
+  h1 { margin: 0 0 18px; font-size: 34px; line-height: 1.15; letter-spacing: -0.03em; }
+  p { color: var(--dim); }
+  .card p { margin: -6px 0 20px; }
+  label { display: block; margin-bottom: 14px; font-size: 15px; font-weight: 600; }
+  input:not([type="checkbox"]) {
+    display: block; width: 100%; min-height: 46px; margin-top: 5px; padding: 10px 12px;
+    font: inherit; font-weight: 400; color: var(--ink);
+    background: oklch(0 0 0 / 0.22); border: 1px solid oklch(1 0 0 / 0.16); border-radius: 10px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus { outline: 0; border-color: var(--petrol); box-shadow: 0 0 0 4px color-mix(in oklab, var(--petrol) 25%, transparent); }
+  .check { display: flex; gap: 10px; align-items: center; font-weight: 400; }
+
+  .primary, .second { width: 100%; min-height: 46px; border-radius: 10px; }
+  .primary {
+    position: relative; overflow: hidden; border: 0; font-weight: 700; color: var(--on-petrol);
+    background: linear-gradient(135deg, var(--petrol), color-mix(in oklch, var(--petrol), oklch(0.75 0.12 160) 45%));
+  }
+  .primary::after {
+    content: ""; position: absolute; inset: 0; translate: -110% 0; transition: translate 0.6s;
+    background: linear-gradient(105deg, transparent 35%, oklch(1 0 0 / 0.35) 50%, transparent 65%);
+  }
+  .primary:hover::after { translate: 110% 0; }
+  .second { background: oklch(1 0 0 / 0.04); border: 1px solid oklch(1 0 0 / 0.32); }
+  .second:hover { background: oklch(1 0 0 / 0.12); }
+  .link { display: block; margin: 14px auto 0; padding: 6px 10px; border: 0; background: none; color: var(--dim); text-decoration: underline; }
+  .or { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--dim); font-size: 14px; }
+  .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid oklch(1 0 0 / 0.22); }
+  .codes { columns: 2; margin: 0 0 18px; padding: 12px 18px; list-style: none; font: 600 17px/2 ui-monospace, monospace; background: oklch(0 0 0 / 0.25); border-radius: 10px; }
+
+  @keyframes settle { from { translate: 0 -28px; opacity: 0; } }
+  @keyframes float { 50% { transform: translateY(-6px); } }
+  @keyframes rise { from { opacity: 0; translate: 0 10px; } }
+
+  @media (max-width: 780px) {
+    .auth { display: block; padding: 88px 16px 32px; }
+    .brand { left: 24px; top: 26px; }
+    .stage { display: none; }
+    .card { margin: 0 auto; padding: 26px 20px; }
+  }
+</style>
