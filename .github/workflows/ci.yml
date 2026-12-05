@@ -3,8 +3,9 @@ name: CI
 on:
   schedule:
     - cron: "17 5 * * 1" # Mondays, to learn about new vulnerabilities in quiet weeks
-  push:
-    branches: [main]
+  # Not on push to main: changes arrive by rebasing a checked pull request, so
+  # the same tree would be checked twice. Start it by hand if in doubt.
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, edited]
 
