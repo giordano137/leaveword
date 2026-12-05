@@ -33,7 +33,8 @@ webhooks can be added. Nothing else is built for this now.
 
 ### Technology and design
 
-Svelte with Vite, without SvelteKit. Colours are defined in OKLCH.
+Svelte with Vite, without SvelteKit. Colours are defined in OKLCH. The dashboard has a light and a dark
+appearance. It follows the system and can be chosen per account.
 
 ### First account and further accounts
 
