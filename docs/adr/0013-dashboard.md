@@ -83,6 +83,8 @@ appearance. It follows the system and can be chosen per account.
 
 ## Open
 
+- May unknown people ask for access through OIDC and wait as pending until an admin approves them?
+  ADR 0003 requires an existing account. If adopted, it is off by default.
 - Is there an archive besides **done**? ADR 0003 and 0004 name archiving. They stay as they are
   until this is decided.
 - Password hashing, WebAuthn library and session storage.
