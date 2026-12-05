@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/giordano137/quietform/server/internal/clientip"
+	"github.com/giordano137/quietform/server/internal/design"
 	"github.com/giordano137/quietform/server/internal/httpapi"
 	"github.com/giordano137/quietform/server/internal/ratelimit"
 	"github.com/giordano137/quietform/server/internal/store"
@@ -31,6 +32,8 @@ import (
 const usage = `usage:
   quietform serve
   quietform form add -name NAME -origin https://example.org [-origin ...] [-role ROLE ...]
+  quietform form design FORM_ID < design.json
+  quietform form retention FORM_ID MONTHS    0 keeps submissions
   quietform list FORM_ID
 
 environment:
@@ -64,6 +67,10 @@ func run(ctx context.Context, args []string, env func(string) string, out io.Wri
 		command = func(s *store.Store) error { return serve(ctx, s, get) }
 	case len(args) >= 2 && args[0] == "form" && args[1] == "add":
 		command = func(s *store.Store) error { return addForm(ctx, s, args[2:], out) }
+	case len(args) == 3 && args[0] == "form" && args[1] == "design":
+		command = func(s *store.Store) error { return publishDesign(ctx, s, args[2], os.Stdin) }
+	case len(args) == 4 && args[0] == "form" && args[1] == "retention":
+		command = func(s *store.Store) error { return setRetention(ctx, s, args[2], args[3]) }
 	case len(args) == 2 && args[0] == "list":
 		command = func(s *store.Store) error { return list(ctx, s, args[1], out) }
 	default:
@@ -117,6 +124,9 @@ func serve(ctx context.Context, s *store.Store, get func(string, string) string)
 		for {
 			if err := s.PurgeSuspects(ctx, time.Now().Add(-suspectRetention)); err != nil && ctx.Err() == nil {
 				logger.Error("purge suspects", "error", err)
+			}
+			if err := s.PurgeExpired(ctx, time.Now()); err != nil && ctx.Err() == nil {
+				logger.Error("purge expired", "error", err)
 			}
 			select {
 			case <-ctx.Done():
@@ -198,6 +208,30 @@ func addForm(ctx context.Context, s *store.Store, args []string, out io.Writer) 
 	}
 	_, err := fmt.Fprintln(out, form.ID)
 	return err
+}
+
+// publishDesign reads from standard input, so that it also works with
+// "docker compose exec -T".
+func publishDesign(ctx context.Context, s *store.Store, formID string, in io.Reader) error {
+	parsed, err := design.Parse(in)
+	if err != nil {
+		return err
+	}
+	if err := s.Publish(ctx, formID, parsed); err != nil {
+		return fmt.Errorf("form %q: %w", formID, err)
+	}
+	return nil
+}
+
+func setRetention(ctx context.Context, s *store.Store, formID, value string) error {
+	months, err := strconv.Atoi(value)
+	if err != nil || months < 0 || months > 1200 {
+		return errors.New("MONTHS must be 0 or a number of months")
+	}
+	if err := s.SetRetention(ctx, formID, months); err != nil {
+		return fmt.Errorf("form %q: %w", formID, err)
+	}
+	return nil
 }
 
 func list(ctx context.Context, s *store.Store, formID string, out io.Writer) error {
