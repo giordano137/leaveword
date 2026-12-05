@@ -1,0 +1,19 @@
+{
+  "languageName": "English",
+  "accountMenu": "Account menu",
+  "myAccount": "My account",
+  "accounts": "Accounts",
+  "waiting": "waiting for approval",
+  "appearance": "Appearance",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "language": "Language",
+  "signOut": "Sign out",
+  "roleAdmin": "Admin",
+  "roleEditor": "Editor",
+  "roleViewer": "Viewer",
+  "forms": "Your forms",
+  "comingSoon": "This part is not built yet.",
+  "mockData": "Made-up data. Nothing is saved on a server."
+}

@@ -1,0 +1,2 @@
+# Install scripts of dependencies are not run.
+allowBuilds: {}

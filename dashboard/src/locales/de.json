@@ -1,0 +1,19 @@
+{
+  "languageName": "Deutsch",
+  "accountMenu": "Kontomenü",
+  "myAccount": "Mein Konto",
+  "accounts": "Konten",
+  "waiting": "warten auf Freigabe",
+  "appearance": "Darstellung",
+  "themeSystem": "System",
+  "themeLight": "Hell",
+  "themeDark": "Dunkel",
+  "language": "Sprache",
+  "signOut": "Abmelden",
+  "roleAdmin": "Admin",
+  "roleEditor": "Bearbeiter",
+  "roleViewer": "Leser",
+  "forms": "Deine Formulare",
+  "comingSoon": "Dieser Teil ist noch nicht gebaut.",
+  "mockData": "Erfundene Daten. Nichts wird auf einem Server gespeichert."
+}
