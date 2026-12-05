@@ -31,7 +31,8 @@ Optional fields, from the published design. Without them the widget uses its own
 | `logo` | `v1/logos/{form}/{hash}`, relative to the server. A new logo has a new address |
 | `beam` | `true` for the running light |
 
-`logoPosition` is `top` or `side`; without it the widget decides.
+`logo` is only sent if the form shows its logo when embedded. `logoPosition` is `top` or `side`;
+without it the widget decides.
 
 `token` is a signed time stamp for this form. It is sent back with the submission and is valid for
 7 days.

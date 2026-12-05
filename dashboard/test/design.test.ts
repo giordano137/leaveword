@@ -7,7 +7,7 @@ test("an untouched design stays empty", () => {
 });
 
 test("what was set survives the round trip", () => {
-  const doc = { title: "Hi", accent: "#b97600", beam: true, logoPosition: "side" as const, intents: { idea: { question: "Which?" } }, roles: ["Ops", "ISB"], logo: "data:image/png;base64,AA==" };
+  const doc = { title: "Hi", accent: "#b97600", beam: true, logoPosition: "side" as const, widgetLogo: true, intents: { idea: { question: "Which?" } }, roles: ["Ops", "ISB"], logo: "data:image/png;base64,AA==" };
   assert.deepEqual(toDoc(toFields(doc)), doc);
 });
 

@@ -5,7 +5,7 @@ export const intentIds = ["feedback", "idea", "wish", "question"] as const;
 export const standardAccent = "#0b6e75";
 
 export type Fields = {
-  title: string; lead: string; accent: string; beam: boolean; logoPosition: "" | "top" | "side";
+  title: string; lead: string; accent: string; beam: boolean; logoPosition: "" | "top" | "side"; widgetLogo: boolean;
   tiles: { label: string; question: string }[];
   roles: string; logo: string;
   // The accent that applied before one was taken from a logo, "" if none was.
@@ -15,7 +15,7 @@ export type Fields = {
 export function toFields(doc: DesignDoc): Fields {
   return {
     title: doc.title ?? "", lead: doc.lead ?? "", accent: doc.accent ?? standardAccent, beam: doc.beam ?? false,
-    logoPosition: doc.logoPosition ?? "", logo: doc.logo ?? "", beforeLogo: "", roles: doc.roles.join("\n"),
+    logoPosition: doc.logoPosition ?? "", widgetLogo: doc.widgetLogo ?? false, logo: doc.logo ?? "", beforeLogo: "", roles: doc.roles.join("\n"),
     tiles: intentIds.map((id) => ({ label: doc.intents?.[id]?.label ?? "", question: doc.intents?.[id]?.question ?? "" })),
   };
 }
@@ -36,6 +36,7 @@ export function toDoc(f: Fields): DesignDoc {
     ...(f.logoPosition && { logoPosition: f.logoPosition }),
     ...(Object.keys(intents).length && { intents }),
     ...(f.logo && { logo: f.logo }),
+    ...(f.widgetLogo && { widgetLogo: true }),
     roles: [...new Set(f.roles.split("\n").map((r) => r.trim()).filter(Boolean))],
   };
 }

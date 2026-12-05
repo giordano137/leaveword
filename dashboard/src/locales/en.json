@@ -207,5 +207,7 @@
   "logoAutoHelp": "Beside the text where there is room and the logo is compact, otherwise above.",
   "emptyMeansStandard": "Empty fields use the built-in texts, in the language of the visitor.",
   "err_invalid_design": "This design cannot be saved. Check the lengths of texts and roles.",
-  "err_no_draft": "There is nothing to publish."
+  "err_no_draft": "There is nothing to publish.",
+  "widgetLogo": "Show the logo in the embedded form",
+  "widgetLogoHelp": "Off by default: your website usually shows already whose it is."
 }

@@ -53,6 +53,7 @@ docker compose exec -T quietform quietform form design FORM_ID < design.json
   "lead": "No account needed.",
   "accent": "#243b30",
   "beam": false,
+  "widgetLogo": true,
   "logoPosition": "side",
   "intents": { "idea": { "label": "Share an idea", "question": "Which idea?" } },
   "roles": ["Operations", "Management"],

@@ -207,5 +207,7 @@
   "logoAutoHelp": "Neben dem Text, wenn Platz ist und das Logo kompakt ist, sonst oben.",
   "emptyMeansStandard": "Leere Felder nutzen die eingebauten Texte, in der Sprache der Besucher.",
   "err_invalid_design": "So lässt sich die Gestaltung nicht speichern. Prüfe die Länge von Texten und Rollen.",
-  "err_no_draft": "Es gibt nichts zu veröffentlichen."
+  "err_no_draft": "Es gibt nichts zu veröffentlichen.",
+  "widgetLogo": "Logo im eingebetteten Formular zeigen",
+  "widgetLogoHelp": "Standardmäßig aus: Deine Website zeigt meist schon, wem sie gehört."
 }

@@ -14,7 +14,7 @@
     if (!widget) return;
     const doc = toDoc(design);
     widget.preview = {
-      title: doc.title, lead: doc.lead, accent: doc.accent, logo: doc.logo, logoPosition: doc.logoPosition,
+      title: doc.title, lead: doc.lead, accent: doc.accent, logo: doc.widgetLogo ? doc.logo : undefined, logoPosition: doc.logoPosition,
       beam: doc.beam, roles: doc.roles,
       intents: intentIds.map((id) => ({ id, label: doc.intents?.[id]?.label, question: doc.intents?.[id]?.question })),
     };

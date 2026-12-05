@@ -135,6 +135,10 @@
         </div>
         {#if logoMessage}<p class="dim" role="status">{t(logoMessage)}</p>{/if}
         {#if draft.logo}
+          <label class="check show"><input type="checkbox" bind:checked={draft.widgetLogo} />{t("widgetLogo")}</label>
+          <p class="dim">{t("widgetLogoHelp")}</p>
+        {/if}
+        {#if draft.logo && draft.widgetLogo}
           <h3 id="position">{t("logoPosition")}</h3>
           <div class="segments" role="radiogroup" aria-labelledby="position">
             {#each positions as [value, label] (value)}
@@ -195,6 +199,7 @@
   .column { display: grid; gap: 16px; }
   section { padding: 20px 22px; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; }
   h2 { margin: 0 0 4px; font-size: 18px; }
+  .show { margin: 14px 0 0; }
   h3 { margin: 16px 0 8px; font-size: 14px; }
   p.dim { margin: 4px 0 10px; font-size: 14px; }
   label { font-size: 14px; }
