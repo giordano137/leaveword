@@ -40,8 +40,11 @@ var inbox string
 //go:embed 007_design.sql
 var drafts string
 
+//go:embed 008_links.sql
+var links string
+
 // migrations[n] leads from schema n to n+1. A released step is never changed.
-var migrations = []string{schema, dashboard, accounts, keys, access, inbox, drafts}
+var migrations = []string{schema, dashboard, accounts, keys, access, inbox, drafts, links}
 
 var schemaVersion = len(migrations)
 

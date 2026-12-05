@@ -3,11 +3,12 @@
   import AccountMenu from "./components/AccountMenu.svelte";
   import Logo from "./components/Logo.svelte";
   import Account from "./pages/Account.svelte";
+  import Accounts from "./pages/Accounts.svelte";
   import FormPage from "./pages/FormPage.svelte";
   import Forms from "./pages/Forms.svelte";
   import { admin, type Admin, type State } from "./lib/admin.ts";
   import { errorText } from "./lib/errors.ts";
-  import { isAuth, screenFor, screenFromHash, type Screen } from "./lib/screens.ts";
+  import { isAuth, linkToken, screenFor, screenFromHash, type Screen } from "./lib/screens.ts";
   import { apply, t } from "./lib/settings.svelte.ts";
 
   // In development there is no server: every screen is drawn from the address,
@@ -51,6 +52,12 @@
     // The file with the codes names the account.
     if (codes.length) session = await api.state().catch(() => session);
     if (!codes.length) {
+      // The used token leaves the address, before the screen is chosen anew.
+      if (linkToken(wanted)) {
+        wanted = "forms";
+        history.replaceState(null, "", "#forms");
+        next = "forms";
+      }
       await refresh();
       go(next);
     }
@@ -85,9 +92,8 @@
     {#if session.secondFactorOff && !preview}<p class="warning">{t("secondFactorOff")}</p>{/if}
     {#if screen === "account"}
       <Account {api} {signOut} email={session.account?.email ?? ""} />
-    {:else if screen === "accounts"}
-      <h1>{t("accounts")}</h1>
-      <p class="dim">{t("comingSoon")}</p>
+    {:else if screen === "accounts" && session.account?.role === "admin"}
+      <Accounts {api} {signOut} />
     {:else if screen.startsWith("form/")}
       {#key screen}
         <FormPage id={screen.slice(5)} {api} role={session.account?.role ?? "viewer"} back={() => go("forms")} {signOut} />

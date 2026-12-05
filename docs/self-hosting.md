@@ -106,7 +106,9 @@ own proxies, because the server believes what they say about the client.
 
 The dashboard is at the address of the server. It covers setup, sign-in, your keys and devices,
 forms (create, embed code, websites, retention, delete), the inbox (filter, search, done, spam,
-highlight, note, delete) and the design (logo, colour, texts, roles, with a preview). `DASHBOARD=off`
+highlight, note, delete), the design (logo, colour, texts, roles, with a preview) and accounts
+(invitations, roles, forms, disable, password reset, delete). quietform sends no email: you pass the
+invitation links on yourself. `DASHBOARD=off`
 leaves it out, a path serves that directory instead. Whatever is there has to be trusted like the
 server itself.
 

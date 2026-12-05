@@ -85,6 +85,18 @@ func TestWhoMayCallWhat(t *testing.T) {
 		"DELETE keys/{id}":     {401, 403, 404, 404, 404, 404},
 		"POST recovery-codes":  {401, 403, 409, 409, 409, 409},
 
+		"POST link": {}, "POST link/accept": {},
+		"POST password":                  {401, 403, 415, 415, 415, 415},
+		"GET accounts":                   {401, 403, 403, 403, 403, 200},
+		"POST invitations":               {401, 403, 403, 403, 403, 415},
+		"DELETE invitations/{lid}":       {401, 403, 403, 403, 403, 404},
+		"PUT accounts/{aid}":             {401, 403, 403, 403, 403, 415},
+		"DELETE accounts/{aid}":          {401, 403, 403, 403, 403, 404},
+		"POST accounts/{aid}/disable":    {401, 403, 403, 403, 403, 404},
+		"POST accounts/{aid}/enable":     {401, 403, 403, 403, 403, 404},
+		"DELETE accounts/{aid}/sessions": {401, 403, 403, 403, 403, 404},
+		"POST accounts/{aid}/reset":      {401, 403, 403, 403, 403, 404},
+
 		"POST forms":              {401, 403, 403, 403, 403, 415},
 		"PUT forms/{id}":          {401, 403, 403, 403, 404, 415},
 		"DELETE forms/{id}":       {401, 403, 403, 403, 404, 204},
@@ -146,6 +158,7 @@ func TestWhoMayCallWhat(t *testing.T) {
 			path = strings.Replace(path, "{id}", formID, 1)
 		}
 		path = strings.Replace(path, "{id}", "abcd", 1)
+		path = strings.Replace(strings.Replace(path, "{aid}", "nobody", 1), "{lid}", "abcd", 1)
 		path = strings.Replace(path, "{sid}", "999999", 1)
 		// Anew each time: an admin signing out elsewhere would end it.
 		api.RequireSecondFactor = true

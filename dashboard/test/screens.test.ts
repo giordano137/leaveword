@@ -7,6 +7,10 @@ test("only known screens are drawn", () => {
   assert.equal(screenFromHash(""), "forms");
   assert.equal(screenFromHash("#<img>"), "forms");
   assert.equal(screenFromHash("#form/doku"), "form/doku");
+  assert.equal(screenFromHash("#invite/AB12cd"), "invite/AB12cd");
+  assert.equal(screenFromHash("#invite/../x"), "forms");
+  assert.equal(isAuth("invite/abc"), true);
+  assert.equal(screenFor({ account: {} }, "invite/abc"), "invite/abc");
   assert.equal(screenFromHash("#form/../x"), "forms");
   assert.equal(isAuth("login"), true);
   assert.equal(isAuth("accounts"), false);
