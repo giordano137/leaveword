@@ -46,7 +46,7 @@
   "keyName": "Name, for example “MacBook”",
   "registerKey": "Register key",
   "codesTitle": "Save your codes",
-  "codesText": "They are shown only now.",
+  "codesText": "They are shown only now. Save them in your password manager or somewhere safe.",
   "codesSaved": "I have saved the codes",
   "done": "Done",
   "pendingTitle": "Waiting for approval",
@@ -168,5 +168,9 @@
   "err_no_webauthn": "This browser cannot use passkeys or security keys.",
   "err_public_url_missing": "The server has no PUBLIC_URL, so keys cannot be used. The operator has to set it.",
   "err_offline": "The server cannot be reached.",
-  "err_internal": "Something went wrong. Try again."
+  "err_internal": "Something went wrong. Try again.",
+  "repeatPassword": "Repeat password",
+  "passwordsDiffer": "The two passwords differ.",
+  "download": "Download",
+  "codesCopied": "Codes copied"
 }

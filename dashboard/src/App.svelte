@@ -47,6 +47,8 @@
     // The codes stay in memory until the person confirms having them.
     codes = made ?? [];
     if (preview) return go(next);
+    // The file with the codes names the account.
+    if (codes.length) session = await api.state().catch(() => session);
     if (!codes.length) {
       await refresh();
       go(next);
@@ -69,7 +71,7 @@
 {:else if !session}
   <main class="message"><p role="status">{t("loading")}</p></main>
 {:else if isAuth(screen)}
-  <Auth {screen} {go} {api} {codes} {done} minPassword={session.minPassword ?? 12} />
+  <Auth {screen} {go} {api} {codes} {done} email={session.account?.email ?? ""} minPassword={session.minPassword ?? 12} />
 {:else}
   <header>
     <button class="brand" onclick={() => go("forms")}><Logo />quietform</button>
@@ -81,7 +83,7 @@
   <main>
     {#if session.secondFactorOff && !preview}<p class="warning">{t("secondFactorOff")}</p>{/if}
     {#if screen === "account"}
-      <Account {api} {signOut} />
+      <Account {api} {signOut} email={session.account?.email ?? ""} />
     {:else if samples}
       {#await samples then pages}<pages.default {screen} {go} />{/await}
     {:else}

@@ -46,7 +46,7 @@
   "keyName": "Name, zum Beispiel „MacBook“",
   "registerKey": "Schlüssel registrieren",
   "codesTitle": "Codes sichern",
-  "codesText": "Sie werden nur jetzt angezeigt.",
+  "codesText": "Sie werden nur jetzt angezeigt. Speichere sie in deinem Passwortmanager oder an einem sicheren Ort.",
   "codesSaved": "Ich habe die Codes gespeichert",
   "done": "Fertig",
   "pendingTitle": "Warte auf Freigabe",
@@ -168,5 +168,9 @@
   "err_no_webauthn": "Dieser Browser kann keine Passkeys oder Sicherheitsschlüssel nutzen.",
   "err_public_url_missing": "Dem Server fehlt PUBLIC_URL, Schlüssel gehen deshalb nicht. Der Betreiber muss sie setzen.",
   "err_offline": "Der Server ist nicht erreichbar.",
-  "err_internal": "Etwas ist schiefgelaufen. Versuch es noch einmal."
+  "err_internal": "Etwas ist schiefgelaufen. Versuch es noch einmal.",
+  "repeatPassword": "Passwort wiederholen",
+  "passwordsDiffer": "Die beiden Passwörter sind verschieden.",
+  "download": "Herunterladen",
+  "codesCopied": "Codes kopiert"
 }
