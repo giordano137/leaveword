@@ -27,4 +27,8 @@ makes the form taller. A form reached through a link has no such surroundings.
 ## Consequences
 
 - The intermediate step needs no upload and no image handling.
-- The form page needs its own rules for the allowed origin and the page address. Not decided yet.
+- Decided on 2026-12-06: while the page is on, the server itself (`PUBLIC_URL`) may use the form
+  without being listed as a website, and only it gets the page texts and, unasked, the logo. The page
+  address of a submission is the address of the page. Without `PUBLIC_URL` there is no page.
+- The page is the widget in a page mode, in two columns or centred, with an optional introduction of
+  its own and three assurances. Its title is the greeting, search engines are asked not to list it.

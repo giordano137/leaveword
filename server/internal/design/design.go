@@ -38,6 +38,11 @@ type Design struct {
 	Title  string `json:"title,omitempty"`
 	Lead   string `json:"lead,omitempty"`
 	Accent string `json:"accent,omitempty"`
+	// The form page (ADR 0012): "centered" or empty for two columns, a longer
+	// introduction, and whether the three assurances are left out.
+	PageLayout string `json:"pageLayout,omitempty"`
+	PageLead   string `json:"pageLead,omitempty"`
+	HideTrust  bool   `json:"hideTrust,omitempty"`
 	// Whether the embedded form shows the logo (ADR 0012).
 	WidgetLogo bool `json:"widgetLogo,omitempty"`
 	// "top", "side", or empty: the widget decides by room and shape.
@@ -80,6 +85,13 @@ func Parse(r io.Reader) (Input, error) {
 	d := raw.Design
 	if !text(d.Title, 120) || !text(d.Lead, 300) {
 		return Input{}, errors.New("title or lead is too long or holds control characters")
+	}
+	if d.PageLayout != "" && d.PageLayout != "centered" {
+		return Input{}, errors.New("pageLayout must be centered")
+	}
+	// The only text that may have paragraphs.
+	if !text(strings.NewReplacer("\r", "", "\n", " ").Replace(d.PageLead), 1000) {
+		return Input{}, errors.New("pageLead is too long or holds control characters")
 	}
 	if d.LogoPosition != "" && d.LogoPosition != "top" && d.LogoPosition != "side" {
 		return Input{}, errors.New("logoPosition must be top or side")

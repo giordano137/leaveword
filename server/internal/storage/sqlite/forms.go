@@ -13,7 +13,7 @@ import (
 func (s *Store) Overview(ctx context.Context, accountID string) ([]storage.Overview, error) {
 	const open = "FROM submissions s WHERE s.form_id = f.id AND s.done_at IS NULL AND NOT s.suspect"
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT f.id, f.name, f.origins, f.retention_months, f.version,
+		`SELECT f.id, f.name, f.origins, f.retention_months, f.version, f.page_enabled,
 		   (SELECT COUNT(*) `+open+`),
 		   (SELECT s.message `+open+` ORDER BY s.id DESC LIMIT 1),
 		   (SELECT s.created_at `+open+` ORDER BY s.id DESC LIMIT 1)
@@ -30,7 +30,7 @@ func (s *Store) Overview(ctx context.Context, accountID string) ([]storage.Overv
 		var origins []byte
 		var latest sql.NullString
 		var at sql.NullInt64
-		if err := rows.Scan(&o.ID, &o.Name, &origins, &o.RetentionMonths, &o.Version, &o.Open, &latest, &at); err != nil {
+		if err := rows.Scan(&o.ID, &o.Name, &origins, &o.RetentionMonths, &o.Version, &o.PageEnabled, &o.Open, &latest, &at); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal(origins, &o.Origins); err != nil {
@@ -45,14 +45,14 @@ func (s *Store) Overview(ctx context.Context, accountID string) ([]storage.Overv
 }
 
 // UpdateForm changes the settings of a form.
-func (s *Store) UpdateForm(ctx context.Context, id, name string, origins []string, retentionMonths, version int) error {
+func (s *Store) UpdateForm(ctx context.Context, id, name string, origins []string, page bool, retentionMonths, version int) error {
 	list, err := json.Marshal(origins)
 	if err != nil {
 		return err
 	}
 	res, err := s.db.ExecContext(ctx,
-		"UPDATE forms SET name = ?, origins = ?, retention_months = ?, version = version + 1 WHERE id = ? AND version = ?",
-		name, string(list), retentionMonths, id, version)
+		"UPDATE forms SET name = ?, origins = ?, page_enabled = ?, retention_months = ?, version = version + 1 WHERE id = ? AND version = ?",
+		name, string(list), page, retentionMonths, id, version)
 	if err != nil {
 		return err
 	}

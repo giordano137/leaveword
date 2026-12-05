@@ -43,8 +43,11 @@ var drafts string
 //go:embed 008_links.sql
 var links string
 
+//go:embed 009_page.sql
+var page string
+
 // migrations[n] leads from schema n to n+1. A released step is never changed.
-var migrations = []string{schema, dashboard, accounts, keys, access, inbox, drafts, links}
+var migrations = []string{schema, dashboard, accounts, keys, access, inbox, drafts, links, page}
 
 var schemaVersion = len(migrations)
 
@@ -157,10 +160,10 @@ func (s *Store) Form(ctx context.Context, id string) (storage.Form, error) {
 	f := storage.Form{ID: id}
 	var origins, intents, roles, published []byte
 	err := s.db.QueryRowContext(ctx,
-		`SELECT name, origins, intents, roles, max_message, retention_months, version, design_published,
+		`SELECT name, origins, intents, roles, max_message, retention_months, version, page_enabled, design_published,
 		   COALESCE((SELECT hash FROM logos WHERE form_id = forms.id AND state = 'published'), '')
 		 FROM forms WHERE id = ?`, id).
-		Scan(&f.Name, &origins, &intents, &roles, &f.Options.MaxMessage, &f.RetentionMonths, &f.Version, &published, &f.LogoHash)
+		Scan(&f.Name, &origins, &intents, &roles, &f.Options.MaxMessage, &f.RetentionMonths, &f.Version, &f.PageEnabled, &published, &f.LogoHash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storage.Form{}, storage.ErrNotFound
 	}

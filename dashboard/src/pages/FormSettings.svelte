@@ -18,6 +18,8 @@
   let name = $state(form.name);
   // svelte-ignore state_referenced_locally
   let origins = $state.raw(form.origins);
+  // svelte-ignore state_referenced_locally
+  let page = $state(form.page);
   let adding = $state("");
   // svelte-ignore state_referenced_locally
   let retention = $state(form.retentionMonths);
@@ -35,7 +37,7 @@
   const code = $derived(embedCode(location.href, form.id));
   const months = $derived([...new Set([0, 6, 12, form.retentionMonths])].sort((a, b) => a - b));
   const removed = $derived(form.origins.filter((o) => !origins.includes(o)));
-  const changed = $derived(name !== form.name || retention !== form.retentionMonths || adding.trim() !== "" || origins.join() !== form.origins.join());
+  const changed = $derived(name !== form.name || page !== form.page || retention !== form.retentionMonths || adding.trim() !== "" || origins.join() !== form.origins.join());
 
   /** Takes over what is typed in the line for a new website. */
   function add(): boolean {
@@ -66,6 +68,17 @@
     }
     clearTimeout(forget);
     forget = setTimeout(() => (copied = ""), 4000);
+  }
+
+  let linked = $state(false);
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(form.pageUrl!);
+      linked = true;
+      setTimeout(() => (linked = false), 4000);
+    } catch {
+      error = t("copyFailed");
+    }
   }
 
   function fail(e: unknown) {
@@ -99,9 +112,10 @@
     }
     busy = true;
     try {
-      const next = await api.updateForm(form.id, { name, origins, retentionMonths: retention, version: form.version });
+      const next = await api.updateForm(form.id, { name, origins, page, retentionMonths: retention, version: form.version });
       origins = next.origins;
       name = next.name;
+      page = next.page;
       affected = 0;
       saved({ ...form, ...next, open: form.open });
       status = t("saved");
@@ -161,6 +175,21 @@
         </div>
         {#if removed.length}<p class="warning">{t("originRemoved")} {removed.join(", ")}</p>{/if}
       </fieldset>
+    </section>
+
+    <section aria-labelledby="page-title">
+      <header>
+        <h2 id="page-title">{t("formPage")}</h2>
+        <p>{t("formPageHelp")}</p>
+      </header>
+      <label class="check"><input type="checkbox" bind:checked={page} />{t("formPageOn")}</label>
+      {#if form.page && form.pageUrl && page}
+        <div class="code">
+          <pre>{form.pageUrl}</pre>
+          <button type="button" onclick={copyLink}>{linked ? "✓ " + t("linkCopied") : t("copy")}</button>
+        </div>
+        <p><a href={form.pageUrl} target="_blank" rel="noopener">{t("openPage")}</a></p>
+      {/if}
     </section>
 
     <section aria-labelledby="retention-title">
@@ -234,6 +263,7 @@
   .add input { flex: 1; min-width: 0; }
   .add button { padding: 4px 16px; background: none; border: 1px solid var(--line); border-radius: 10px; }
 
+  a { color: var(--petrol); }
   .segments { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
   .segments label { position: relative; margin: 0; font-weight: 400; }
   .segments input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }

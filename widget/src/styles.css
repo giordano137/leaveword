@@ -106,3 +106,41 @@ dd { margin:0; color:var(--text); overflow-wrap:anywhere; white-space:pre-wrap; 
   * { transition:none !important; animation-duration:1ms !important; animation-delay:0s !important; }
   :host([beam]) .card::after,.card.beam::after,.send::after { display:none; }
 }
+
+/* The form page of the server (ADR 0012). */
+:host([data-page]) { max-width:none; min-height:100vh; min-height:100dvh; font-size:1rem; }
+:host([data-page]) .card { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); min-height:100vh; min-height:100dvh; border-radius:0; box-shadow:none; }
+:host([data-page]) header { display:flex; flex-direction:column; justify-content:center; gap:20px; padding:clamp(24px,5cqi,72px); }
+:host([data-page]) header::before { color:currentColor; }
+:host([data-page]) .logo { height:112px; max-width:100%; align-self:flex-start; margin:0; border-radius:24px; box-shadow:0 0 0 1px color-mix(in oklab,currentColor 22%,transparent),0 18px 40px -18px #0009; }
+:host([data-page]) h2 { font-size:clamp(2rem,4.6cqi,3.6rem); line-height:1.05; letter-spacing:-.035em; }
+:host([data-page]) header p { margin:0; max-width:46ch; font-size:1.1rem; color:inherit; opacity:.85; white-space:pre-line; }
+:host([data-page]) .body { align-self:center; justify-self:center; width:100%; max-width:720px; padding:clamp(18px,4cqi,56px); }
+:host([data-page]) .tile { align-items:flex-start; text-align:start; gap:8px; padding:20px; border-radius:18px; font-size:1rem; }
+:host([data-page]) .tile small { font-weight:400; font-size:.86rem; opacity:.75; }
+:host([data-page]) .tile svg { width:28px; height:28px; }
+:host([data-page]) .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+:host([data-page]) .open .tiles { grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+:host([data-page]) .open .tile { align-items:center; text-align:center; padding:12px 8px; font-size:.88rem; }
+:host([data-page]) .open .tile small,:host([data-page]) .open .tile svg { display:none; }
+:host([data-page]) textarea { min-height:160px; }
+.trust { display:grid; gap:10px; margin:0; padding:0; list-style:none; }
+.trust li { display:flex; align-items:center; gap:12px; }
+.trust svg { flex:none; width:26px; height:26px; padding:5px; border-radius:50%; background:color-mix(in oklab,currentColor 14%,transparent); fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+
+/* Two columns: the colour of the form carries the left one, also when dark. */
+:host([data-page=split]) header { color:var(--qf-on-accent,var(--qf-form-on-accent,#fff)); background:radial-gradient(120% 90% at 0 0,color-mix(in oklab,var(--qf-accent,var(--qf-form-accent,#0b6e75)),#fff 14%),transparent 60%),radial-gradient(90% 70% at 100% 100%,color-mix(in oklab,var(--qf-accent,var(--qf-form-accent,#0b6e75)),#000 42%),transparent 70%),var(--qf-accent,var(--qf-form-accent,#0b6e75)); }
+
+:host([data-page=centered]) .card { grid-template-columns:minmax(0,1fr); align-content:start; background:radial-gradient(70% 520px at 50% 0,color-mix(in oklab,var(--accent) 20%,transparent),transparent),var(--bg); }
+:host([data-page=centered]) header { align-items:center; text-align:center; background:none; padding-block-end:8px; }
+:host([data-page=centered]) .logo { align-self:center; }
+:host([data-page=centered]) .trust { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 22px; font-size:.9rem; }
+
+@container (max-width:900px) {
+  :host([data-page]) .card { grid-template-columns:minmax(0,1fr); align-content:start; }
+  :host([data-page]) header { padding:30px 22px; gap:14px; }
+  :host([data-page]) .logo { height:80px; }
+  :host([data-page]) .trust { display:grid; justify-content:start; text-align:start; font-size:.9rem; }
+  :host([data-page]) .tile { padding:14px 12px; }
+  :host([data-page]) .open .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

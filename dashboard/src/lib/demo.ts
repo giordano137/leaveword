@@ -12,7 +12,7 @@ const now = new Date().toISOString();
 let made: FormInfo[] | undefined;
 async function sampleForms() {
   made ??= (await listForms()).map((f) => ({
-    id: f.id, name: f.name, origins: [f.origin], retentionMonths: 0, version: 0,
+    id: f.id, name: f.name, origins: [f.origin], retentionMonths: 0, version: 0, page: false,
     open: f.open, unread: f.unread, latest: f.latest?.message, latestAt: f.latest ? new Date(f.latest.createdAt).toISOString() : undefined,
   }));
   return made;
@@ -48,7 +48,7 @@ export const demo: Admin = {
   publishDesign: async () => { designState = { published: designState.draft ?? designState.published, version: designState.version + 1 }; },
   forms: async () => structuredClone(await sampleForms()),
   createForm: async (name, origins) => {
-    const form = { id: "new" + Date.now(), name, origins, retentionMonths: 0, version: 0, open: 0, unread: 0 };
+    const form = { id: "new" + Date.now(), name, origins, retentionMonths: 0, version: 0, page: false, open: 0, unread: 0 };
     (await sampleForms()).push(form);
     return { ...form };
   },

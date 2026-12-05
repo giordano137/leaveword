@@ -13,9 +13,10 @@ export type State = {
 export type KeyInfo = { id: string; name: string; created: string; used?: string };
 export type FormInfo = {
   id: string; name: string; origins: string[]; retentionMonths: number; version: number;
+  page: boolean; pageUrl?: string;
   open: number; unread: number; latest?: string; latestAt?: string;
 };
-export type FormChange = Pick<FormInfo, "name" | "origins" | "retentionMonths" | "version">;
+export type FormChange = Pick<FormInfo, "name" | "origins" | "page" | "retentionMonths" | "version">;
 export type Box = "open" | "done" | "starred" | "spam";
 export type Filter = { box: Box; intent: string; page: string; search: string };
 /** Everything a sender wrote is text from a stranger: show it as text only. */
@@ -27,6 +28,7 @@ export type ItemChange = { done?: boolean; starred?: boolean; spam?: boolean; no
 /** The design as the server stores it. Empty means what the widget does by itself. */
 export type DesignDoc = {
   title?: string; lead?: string; accent?: string; beam?: boolean; logoPosition?: "top" | "side"; widgetLogo?: boolean;
+  pageLayout?: "centered"; pageLead?: string; hideTrust?: boolean;
   intents?: Record<string, { label?: string; question?: string }>;
   roles: string[]; logo?: string;
 };

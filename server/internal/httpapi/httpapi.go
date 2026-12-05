@@ -50,6 +50,9 @@ type API struct {
 	Log     *slog.Logger
 	Key     []byte // signs form tokens
 	Widget  []byte // the built widget script, may be empty
+	// Own is the origin of this server, such as https://feedback.example.org.
+	// Without it there is no form page.
+	Own string
 
 	warnProxy sync.Once
 }
@@ -79,6 +82,8 @@ type settings struct {
 	Logo       string   `json:"logo,omitempty"` // relative to the root of the server
 	// "top" or "side", empty lets the widget decide.
 	LogoPosition string `json:"logoPosition,omitempty"`
+	// Only for the form page of this server.
+	Page *pageSettings `json:"page,omitempty"`
 }
 
 // intent has no label if it is built in, the widget translates it then.
@@ -93,6 +98,8 @@ func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/forms/{id}", a.settings)
 	mux.HandleFunc("GET /v1/logos/{id}/{hash}", a.logo)
+	mux.HandleFunc("GET /f/{id}", a.page)
+	mux.HandleFunc("GET /v1/page.css", a.pageStyle)
 	mux.HandleFunc("POST /api/v1/forms/{id}/submissions", a.submit)
 	mux.HandleFunc("OPTIONS /api/v1/forms/{id}/submissions", a.preflight)
 	if len(a.Widget) > 0 {
@@ -169,7 +176,10 @@ func (a *API) allowedForm(w http.ResponseWriter, r *http.Request) (storage.Form,
 		return storage.Form{}, "", false
 	}
 	origin := r.Header.Get("Origin")
-	if !slices.Contains(form.Origins, origin) {
+	if a.fromPage(r, form) {
+		// A same-origin GET carries no Origin.
+		origin = a.Own
+	} else if !slices.Contains(form.Origins, origin) {
 		reply(w, http.StatusForbidden, "origin_not_allowed")
 		return storage.Form{}, "", false
 	}
@@ -188,16 +198,21 @@ func (a *API) preflight(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) settings(w http.ResponseWriter, r *http.Request) {
-	form, _, ok := a.allowedForm(w, r)
+	form, origin, ok := a.allowedForm(w, r)
 	if !ok {
 		return
 	}
+	onPage := form.PageEnabled && a.Own != "" && origin == a.Own
 	out := settings{Intents: []intent{}, Roles: append([]string{}, form.Options.Roles...),
 		MaxMessage: form.Options.MessageLimit(), Token: formtoken.Sign(a.Key, form.ID, time.Now()),
 		Title: form.Design.Title, Lead: form.Design.Lead, Accent: form.Design.Accent, Beam: form.Design.Beam,
 		LogoPosition: form.Design.LogoPosition}
 	// The website usually shows already who it belongs to (ADR 0012).
-	if form.LogoHash != "" && form.Design.WidgetLogo {
+	if onPage {
+		out.Page = &pageSettings{Layout: form.Design.PageLayout, Lead: form.Design.PageLead, Trust: !form.Design.HideTrust}
+	}
+	// The form page always shows the logo, a website only if asked for.
+	if form.LogoHash != "" && (form.Design.WidgetLogo || onPage) {
 		out.Logo = "v1/logos/" + url.PathEscape(form.ID) + "/" + form.LogoHash
 	}
 	for _, id := range form.Options.Intents {

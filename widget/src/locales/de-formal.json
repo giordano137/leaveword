@@ -38,5 +38,12 @@
   "errorSend": "Das hat nicht geklappt. Ihr Text ist noch da, bitte versuchen Sie es noch einmal.",
   "errorLimit": "Von Ihrem Anschluss kamen zu viele Nachrichten. Bitte versuchen Sie es später.",
   "errorEmail": "Bitte prüfen Sie die E-Mail-Adresse.",
-  "errorMessage": "Bitte prüfen Sie Ihre Nachricht. Sie ist leer oder zu lang."
+  "errorMessage": "Bitte prüfen Sie Ihre Nachricht. Sie ist leer oder zu lang.",
+  "trust.account": "Ohne Konto und Anmeldung",
+  "trust.email": "E-Mail nur, wenn Sie eine Antwort möchten",
+  "trust.ip": "quietform speichert Ihre IP-Adresse nicht",
+  "about.feedback": "Was Ihnen aufgefallen ist",
+  "about.idea": "Was man neu machen könnte",
+  "about.wish": "Was Ihnen noch fehlt",
+  "about.question": "Was Ihnen unklar ist"
 }

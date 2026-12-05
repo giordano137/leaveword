@@ -12,6 +12,8 @@ export type Settings = {
   /** Missing: the widget decides by the room it has and the shape of the logo. */
   logoPosition?: "top" | "side";
   beam?: boolean;
+  /** Sent only to the form page of the server. */
+  page?: { layout?: "centered"; lead?: string; trust: boolean };
 };
 
 /** Settings handed in by the dashboard to look at a form that is not saved. */

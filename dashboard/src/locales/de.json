@@ -246,5 +246,15 @@
   "err_account_disabled": "Das Konto ist gesperrt. Gib es zuerst frei.",
   "err_wrong_password": "Das aktuelle Passwort stimmt nicht.",
   "broken": "Diese Seite konnte nicht aufgebaut werden. Ein Fokus- oder Lesemodus, eine Erweiterung oder ein Inhaltsblocker deines Browsers kann die Ursache sein.",
-  "reload": "Neu laden"
+  "reload": "Neu laden",
+  "formPage": "Formularseite",
+  "formPageHelp": "Eine Seite dieses Servers mit nur dem Formular, für einen Link in E-Mail oder README.",
+  "formPageOn": "Formularseite anbieten",
+  "openPage": "Seite öffnen",
+  "pageDesignHelp": "Eingeschaltet wird sie unter Einstellungen. Änderungen erscheinen dort nach dem Veröffentlichen.",
+  "layout": "Anordnung",
+  "layoutSplit": "Zweigeteilt",
+  "layoutCentered": "Zentriert",
+  "pageLead": "Einleitung auf der Seite",
+  "showTrust": "Die drei Zusagen zeigen (kein Konto, E-Mail freiwillig, keine IP-Adresse)"
 }

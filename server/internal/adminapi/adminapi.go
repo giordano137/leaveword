@@ -43,6 +43,7 @@ type API struct {
 	Log     *slog.Logger
 
 	SetupToken          string // only used while there is no admin
+	Own                 string // origin of the server, empty without PUBLIC_URL
 	RequireSecondFactor bool   // for admins
 }
 
