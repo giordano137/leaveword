@@ -21,7 +21,13 @@ import (
 //go:embed schema.sql
 var schema string
 
-const schemaVersion = 1
+//go:embed 002_dashboard.sql
+var dashboard string
+
+// migrations[n] leads from schema n to n+1. A released step is never changed.
+var migrations = []string{schema, dashboard}
+
+var schemaVersion = len(migrations)
 
 // MaxSuspects bounds the suspected spam kept per form.
 const MaxSuspects = 500
@@ -116,8 +122,11 @@ func (s *Store) migrate(ctx context.Context) error {
 	case version > schemaVersion:
 		return fmt.Errorf("database has schema %d, this version knows %d", version, schemaVersion)
 	}
-	if _, err := tx.ExecContext(ctx, schema); err != nil {
-		return err
+	// All steps in one transaction: the file is never left half way.
+	for _, step := range migrations[version:] {
+		if _, err := tx.ExecContext(ctx, step); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", schemaVersion)); err != nil {
 		return err

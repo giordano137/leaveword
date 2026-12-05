@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
@@ -130,7 +131,7 @@ func TestSubmissionColumns(t *testing.T) {
 		}
 		got = append(got, name)
 	}
-	want := []string{"id", "form_id", "intent", "message", "role", "email", "page", "created_at", "suspect"}
+	want := []string{"id", "form_id", "intent", "message", "role", "email", "page", "created_at", "suspect", "done_at", "starred", "note"}
 	if !slices.Equal(got, want) {
 		t.Errorf("columns = %v, want %v", got, want)
 	}
@@ -144,5 +145,40 @@ func TestNewerSchemaIsRefused(t *testing.T) {
 	}
 	if _, err := Open(context.Background(), path); err == nil {
 		t.Error("opened a database from a newer version")
+	}
+}
+
+func TestSchema1KeepsItsData(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "q.db")
+	old, err := sql.Open("sqlite3", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		schema,
+		"PRAGMA user_version = 1",
+		`INSERT INTO forms VALUES ('f', 'Docs', '["https://a.example"]', '["idea"]', '[]', 0)`,
+		`INSERT INTO submissions (form_id, intent, message, role, email, page, created_at, suspect)
+		 VALUES ('f', 'idea', 'kept', '', '', 'https://a.example/', 1, 0)`,
+	} {
+		if _, err := old.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := old.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	s := open(t, path)
+	items, err := s.List(context.Background(), "f")
+	if err != nil || len(items) != 1 || items[0].Message != "kept" {
+		t.Fatalf("items = %v, err = %v", items, err)
+	}
+	var version, open_, starred int
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 2 {
+		t.Fatalf("version = %d, err = %v", version, err)
+	}
+	if err := s.db.QueryRow("SELECT COUNT(*), SUM(starred) FROM submissions WHERE done_at IS NULL").Scan(&open_, &starred); err != nil || open_ != 1 || starred != 0 {
+		t.Fatalf("open = %d, starred = %d, err = %v", open_, starred, err)
 	}
 }
