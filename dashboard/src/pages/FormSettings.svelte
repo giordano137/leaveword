@@ -21,6 +21,9 @@
   // svelte-ignore state_referenced_locally
   let retention = $state(form.retentionMonths);
   let status = $state("");
+  // Said at the button it belongs to, not at the end of the page.
+  let copied = $state("");
+  let forget: ReturnType<typeof setTimeout>;
   let error = $state("");
   let again = $state(false);
   let affected = $state(0);
@@ -35,10 +38,12 @@
   async function copyCode() {
     try {
       await navigator.clipboard.writeText(code);
-      status = t("codeCopied");
+      copied = t("codeCopied");
     } catch {
-      status = t("copyFailed");
+      copied = t("copyFailed");
     }
+    clearTimeout(forget);
+    forget = setTimeout(() => (copied = ""), 4000);
   }
 
   function fail(e: unknown) {
@@ -102,7 +107,10 @@
   <h2>{t("embed")}</h2>
   <p class="dim">{t("embedHelp")}</p>
   <pre>{code}</pre>
-  <button class="plain" onclick={copyCode}>{t("copyCode")}</button>
+  <div class="copy">
+    <button class="plain" onclick={copyCode}>{t("copyCode")}</button>
+    <span role="status">{#if copied}✓ {copied}{/if}</span>
+  </div>
 
   <form onsubmit={save} novalidate>
     <label>{t("formName")}<input bind:value={name} maxlength="80" required /></label>
@@ -145,6 +153,8 @@
   h2:first-child { margin-top: 0; }
   pre { margin: 0 0 10px; padding: 14px; overflow-x: auto; font-size: 13px; background: var(--wash); border-radius: 10px; }
   form { margin-top: 28px; }
+  .copy { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .copy span { font-size: 15px; font-weight: 700; color: var(--petrol); }
   .warning { padding: 10px 12px; border: 1px solid var(--new); border-radius: 10px; font-size: 15px; }
   .error { color: light-dark(oklch(0.5 0.18 28), oklch(0.78 0.13 28)); }
   dialog { width: min(440px, calc(100vw - 32px)); padding: 22px; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 18px; }
