@@ -1,0 +1,71 @@
+# ADR 0013: A replaceable dashboard
+
+Status: proposed, 2026-12-05
+
+## Context
+
+The dashboard manages what was sent through forms. It is not a project management tool, but it
+should be easy to connect one later. The demands on design and security are high.
+
+## Decision
+
+### Scope
+
+- Start with the forms. Each form has an inbox, an overview and settings.
+- A submission is **open** or **done**. Suspected spam is kept apart. Read and unread are kept per account. It can carry
+  a note, be copied (without the email address) and be deleted.
+- Not part of it: boards, assignees, priorities, due dates, roadmaps, voting.
+
+### Separation
+
+- The dashboard lives in `dashboard/` and consists of static files.
+- It reaches data only through a documented API under `/api/admin/v1/`, separate from the API of the
+  widget. It has no private way to the data.
+- Permissions and rules are enforced in the server, in a core that does not depend on HTTP.
+- The server embeds the dashboard. A setting can serve another directory instead or turn it off.
+  A replacement is served from the same origin.
+- From the first release the compatibility rules of ADR 0008 apply to this API too.
+
+### Prepared for connections
+
+Submissions have a lasting ID and a link. Changes happen in one place in the core, where events for
+webhooks can be added. Nothing else is built for this now.
+
+### Technology and design
+
+Svelte with Vite, without SvelteKit. Colours are defined in OKLCH.
+
+### Security requirements
+
+- Sign-in exists before any endpoint returns submissions.
+- Session in a cookie with `HttpOnly`, `Secure` and `SameSite`. No token readable by scripts.
+- Protection against cross-site request forgery for every change.
+- A strict Content Security Policy: own origin only, no inline script, no `eval`, no framing.
+- Everything a sender wrote is shown as text. `{@html}` is not used.
+- No requests to third parties: no CDN, external fonts or analytics.
+- Every endpoint has tests for who may not use it.
+- Dependencies are few, pinned and checked for licence and known vulnerabilities.
+
+## Alternatives
+
+| Alternative | Why not |
+|---|---|
+| Fumadocs | Made for documentation sites. |
+| Vue | Equally suitable. Svelte was preferred for little code and a small output. |
+| React | More than this scope needs. |
+| No framework | Sign-in, lists and settings become hard to keep clear. |
+| Server-rendered pages | Would not give a replaceable dashboard on a public contract. |
+| A plugin interface | The API is enough. |
+
+## Consequences
+
+- A second API to document and test.
+- Whoever replaces the dashboard has to trust it like the server itself.
+- The build needs Node for the dashboard as it does for the widget.
+
+## Open
+
+- Is there an archive besides **done**? ADR 0003 and 0004 name archiving. They stay as they are
+  until this is decided.
+- Password hashing, WebAuthn library and session storage.
+- Whether the Content Security Policy works with Svelte transitions has not been checked.
