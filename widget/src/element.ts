@@ -57,14 +57,14 @@ function backgroundOf(el: Element): string {
   return "";
 }
 
-/** Works for any CSS color syntax, because the canvas does the parsing. */
-function isDark(color: string): boolean {
+/** From 0 (black) to 255. Works for any CSS color syntax, because the canvas does the parsing. */
+function luminance(color: string): number | undefined {
   const ctx = document.createElement("canvas").getContext("2d");
-  if (!ctx || !color) return false;
+  if (!ctx || !color) return;
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, 1, 1);
   const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 110;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 class QuietForm extends HTMLElement {
@@ -138,12 +138,14 @@ class QuietForm extends HTMLElement {
   }
 
   #matchHost() {
-    const bg = backgroundOf(this);
-    if (bg) this.style.setProperty("--host-bg", bg);
-    else this.style.removeProperty("--host-bg");
-    this.style.setProperty("--host-text", getComputedStyle(this).color);
+    const text = getComputedStyle(this).color;
+    // A page may set no background at all and let the browser draw a dark one
+    // (color-scheme). Light text then needs a dark card.
+    const bg = backgroundOf(this) || ((luminance(text) ?? 0) > 160 ? "#1c1c1e" : "#fff");
+    this.style.setProperty("--host-bg", bg);
+    this.style.setProperty("--host-text", text);
     // Only set when it changes, the observer below must not see its own work.
-    const dark = isDark(bg);
+    const dark = (luminance(bg) ?? 255) < 110;
     if (dark !== this.hasAttribute("data-dark")) this.toggleAttribute("data-dark", dark);
   }
 
