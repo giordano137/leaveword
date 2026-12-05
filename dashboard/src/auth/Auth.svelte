@@ -163,8 +163,7 @@
     animation: rise 0.4s ease both;
   }
   h1 { margin: 0 0 18px; font-size: 34px; line-height: 1.15; letter-spacing: -0.03em; }
-  p { color: var(--dim); }
-  .card p { margin: -6px 0 20px; }
+  .card p { margin: -6px 0 20px; color: var(--dim); }
   label { display: block; margin-bottom: 14px; font-size: 15px; font-weight: 600; }
   input:not([type="checkbox"]) {
     display: block; width: 100%; min-height: 46px; margin-top: 5px; padding: 10px 12px;
