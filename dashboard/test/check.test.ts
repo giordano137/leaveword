@@ -32,3 +32,8 @@ test("a logo colour leaves with its logo", () => {
   // Chosen by hand afterwards: beforeLogo is cleared and the colour stays.
   assert.equal(accentForLogo({ accent: "#123456", beforeLogo: "" }, undefined).accent, "#123456");
 });
+
+test("a muted dark brand colour counts, cream on it does not", () => {
+  const px = (n: number, ...rgba: number[]) => Array.from({ length: n }, () => rgba).flat();
+  assert.deepEqual(colours([...px(80, 36, 59, 48, 255), ...px(20, 232, 228, 206, 255)]), ["#243b30"]);
+});
