@@ -1,13 +1,13 @@
 <script lang="ts">
   import Codes from "../components/Codes.svelte";
   import Logo from "../components/Logo.svelte";
-  import { Failed, type Admin } from "../lib/admin.ts";
+  import { Failed, type Admin, type LinkInfo } from "../lib/admin.ts";
   import { errorText } from "../lib/errors.ts";
-  import type { AuthScreen, Screen } from "../lib/screens.ts";
+  import { linkToken, type AuthScreen, type Screen } from "../lib/screens.ts";
   import { t } from "../lib/settings.svelte.ts";
 
   let { screen, go, api, minPassword, codes, email, done }: {
-    screen: AuthScreen;
+    screen: AuthScreen | `invite/${string}`;
     go: (next: Screen) => void;
     api: Admin;
     minPassword: number;
@@ -50,6 +50,16 @@
     };
   }
 
+  const token = $derived(linkToken(screen));
+  let link = $state.raw<LinkInfo | null>(null);
+  const length = $derived(link?.minPassword ?? minPassword);
+  $effect(() => {
+    link = null;
+    if (token) {
+      api.link(token).then((l) => (link = l), (e) => (error = errorText(e instanceof Failed ? e.code : "internal")));
+    }
+  });
+
   // A typing mistake in a new password would only show at the next sign-in.
   function same(event: Event) {
     const form = (event.currentTarget as HTMLInputElement).form!;
@@ -67,8 +77,8 @@
 </script>
 
 {#snippet newPassword()}
-  <label>{t("newPasswordMin").replace("{n}", String(minPassword))}
-    <input name="password" type="password" required minlength={minPassword} maxlength="256" autocomplete="new-password" oninput={same} />
+  <label>{t("newPasswordMin").replace("{n}", String(length))}
+    <input name="password" type="password" required minlength={length} maxlength="256" autocomplete="new-password" oninput={same} />
   </label>
   <label>{t("repeatPassword")}
     <input name="repeat" type="password" required autocomplete="new-password" oninput={same} />
@@ -113,13 +123,20 @@
           {@render newPassword()}
           <button class="primary" disabled={busy}>{t("createAdmin")}</button>
         </form>
-      {:else if screen === "invite"}
-        <h1>{t("inviteTitle")}</h1>
-        <p>{t("inviteText")}</p>
-        <form onsubmit={submit("addkey", async () => {})}>
-          {@render newPassword()}
-          <button class="primary">{t("continue")}</button>
-        </form>
+      {:else if token || screen === "invite"}
+        <h1>{t(link?.purpose === "reset" ? "resetTitle" : "inviteTitle")}</h1>
+        {@render problem()}
+        {#if link}
+          <p>{t(link.purpose === "reset" ? "resetText" : "inviteText")}</p>
+          <form onsubmit={submit("addkey", (f) => api.acceptLink(token, f("password")))}>
+            <!-- So that password managers know which account this is. -->
+            <label>{t("email")}<input name="email" type="email" value={link.email} readonly autocomplete="username" /></label>
+            {@render newPassword()}
+            <button class="primary" disabled={busy}>{t("continue")}</button>
+          </form>
+        {:else if error}
+          <button class="link" onclick={() => go("login")}>{t("signIn")}</button>
+        {/if}
       {:else if screen === "key"}
         <h1>{t("keyTitle")}</h1>
         <p>{t("keyText")}</p>

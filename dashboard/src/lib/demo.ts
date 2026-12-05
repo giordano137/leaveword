@@ -21,6 +21,24 @@ async function sampleForms() {
 let designState: DesignState = { published: { roles: ["Umsetzung", "ISB"] }, version: 0 };
 
 export const demo: Admin = {
+  accounts: async () => ({
+    accounts: [
+      { id: "1", email: "demo@example.org", name: "Demo Person", role: "admin", formIds: [], keys: 1, self: true },
+      { id: "2", email: "mara@example.org", name: "Mara", role: "editor", formIds: ["doku"], keys: 0, lastSeen: now },
+    ],
+    invitations: [{ id: "ab", email: "jo@example.org", name: "Jo", role: "viewer", expires: now }],
+  }),
+  invite: async () => ({ token: "demotoken", expires: now }),
+  withdraw: async () => {},
+  setAccess: async () => {},
+  deleteAccount: async () => {},
+  disableAccount: async () => {},
+  enableAccount: async () => {},
+  signOutAccount: async () => {},
+  resetLink: async () => ({ token: "demotoken", expires: now }),
+  changePassword: async () => {},
+  link: async () => ({ purpose: "invite", email: "jo@example.org", name: "Jo", minPassword: 15 }),
+  acceptLink: async () => ({}),
   design: async () => structuredClone(designState),
   saveDraft: async (_, version, design) => {
     designState = { ...designState, draft: structuredClone(design), version: version + 1 };

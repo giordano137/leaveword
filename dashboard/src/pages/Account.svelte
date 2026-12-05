@@ -39,6 +39,23 @@
   }
   void run(async () => {});
 
+  let note = $state("");
+  function changePassword(event: SubmitEvent) {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const data = new FormData(form);
+    note = "";
+    if (data.get("password") !== data.get("repeat")) {
+      error = t("passwordsDiffer");
+      return;
+    }
+    void run(async () => {
+      await api.changePassword(String(data.get("current")), String(data.get("password")));
+      form.reset();
+      note = t("passwordChanged");
+    });
+  }
+
   function add(event: SubmitEvent) {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
@@ -82,6 +99,17 @@
     <p class="dim">{codesLeft} {t("codesLeft")}</p>
     <button disabled={busy} onclick={() => run(api.newCodes)}>{t("newCodes")}</button>
   {/if}
+</section>
+
+<section>
+  <h2>{t("password")}</h2>
+  <form onsubmit={changePassword}>
+    <label>{t("currentPassword")}<input name="current" type="password" required autocomplete="current-password" /></label>
+    <label>{t("newPasswordLabel")}<input name="password" type="password" required maxlength="256" autocomplete="new-password" /></label>
+    <label>{t("repeatPassword")}<input name="repeat" type="password" required autocomplete="new-password" /></label>
+    <button disabled={busy}>{t("changePassword")}</button>
+  </form>
+  {#if note}<p class="dim" role="status">{note}</p>{/if}
 </section>
 
 <section>

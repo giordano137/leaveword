@@ -52,6 +52,7 @@ type Store interface {
 	storage.Keys
 	storage.Forms
 	storage.Inbox
+	storage.People
 	Draft(ctx context.Context, formID string) ([]byte, int, error)
 	SaveDraft(ctx context.Context, formID string, doc []byte, version int) (int, error)
 	PublishVersion(ctx context.Context, formID string, in design.Input, version int) error
@@ -85,6 +86,18 @@ func (a *API) routes() []route {
 		{"POST second/begin", a.partly(a.beginUse)},
 		{"POST second", a.partly(a.finishUse)},
 		{"POST second/recovery", a.partly(a.recover)},
+		{"POST password", a.full(a.changePassword)},
+		{"POST link", a.showLink},
+		{"POST link/accept", a.acceptLink},
+		{"GET accounts", a.full(a.admin(a.accounts))},
+		{"POST invitations", a.full(a.admin(a.invite))},
+		{"DELETE invitations/{lid}", a.full(a.admin(a.withdraw))},
+		{"PUT accounts/{aid}", a.full(a.admin(a.setAccess))},
+		{"DELETE accounts/{aid}", a.full(a.admin(a.deleteAccount))},
+		{"POST accounts/{aid}/disable", a.full(a.admin(a.disable))},
+		{"POST accounts/{aid}/enable", a.full(a.admin(a.enable))},
+		{"DELETE accounts/{aid}/sessions", a.full(a.admin(a.signOutAccount))},
+		{"POST accounts/{aid}/reset", a.full(a.admin(a.reset))},
 		{"GET forms", a.full(a.listForms)},
 		{"POST forms", a.full(a.createForm)},
 		{"PUT forms/{id}", a.full(a.form(forms.Manage, a.updateForm))},

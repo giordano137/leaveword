@@ -31,6 +31,13 @@ export type DesignDoc = {
   roles: string[]; logo?: string;
 };
 export type DesignState = { published: DesignDoc; draft?: DesignDoc; version: number };
+export type Person = {
+  id: string; email: string; name: string; role: Role; formIds: string[]; keys: number;
+  lastSeen?: string; disabled?: boolean; self?: boolean;
+};
+export type Invitation = { id: string; email: string; name: string; role: Role; expires: string };
+export type LinkInfo = { purpose: "invite" | "reset"; email: string; name: string; minPassword: number };
+export type MadeLink = { token: string; expires: string };
 export type SessionInfo = { id: string; device: string; created: string; lastSeen: string; current?: boolean };
 
 /** code is what the server answered, or "offline", "key_cancelled". */
@@ -109,6 +116,18 @@ export const admin = {
     (await call<{ version: number }>("PUT", `forms/${encodeURIComponent(formId)}/design/draft`, { version, design })).version,
   discardDraft: (formId: string) => call("DELETE", `forms/${encodeURIComponent(formId)}/design/draft`),
   publishDesign: (formId: string, version: number) => call("POST", `forms/${encodeURIComponent(formId)}/design/publish`, { version }),
+  accounts: () => call<{ accounts: Person[]; invitations: Invitation[] }>("GET", "accounts"),
+  invite: (who: { email: string; name: string; role: Role; formIds: string[] }) => call<MadeLink>("POST", "invitations", who),
+  withdraw: (id: string) => call("DELETE", "invitations/" + encodeURIComponent(id)),
+  setAccess: (id: string, role: Role, formIds: string[]) => call("PUT", "accounts/" + encodeURIComponent(id), { role, formIds }),
+  deleteAccount: (id: string) => call("DELETE", "accounts/" + encodeURIComponent(id)),
+  disableAccount: (id: string) => call("POST", `accounts/${encodeURIComponent(id)}/disable`),
+  enableAccount: (id: string) => call("POST", `accounts/${encodeURIComponent(id)}/enable`),
+  signOutAccount: (id: string) => call("DELETE", `accounts/${encodeURIComponent(id)}/sessions`),
+  resetLink: (id: string) => call<MadeLink>("POST", `accounts/${encodeURIComponent(id)}/reset`),
+  changePassword: (current: string, password: string) => call("POST", "password", { current, password }),
+  link: (token: string) => call<LinkInfo>("POST", "link", { token }),
+  acceptLink: (token: string, password: string) => call<State>("POST", "link/accept", { token, password }),
   expiring: async (id: string, months: number) => (await call<{ count: number }>("GET", `forms/${encodeURIComponent(id)}/expiring?months=${months}`)).count,
 };
 

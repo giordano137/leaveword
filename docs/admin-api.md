@@ -84,6 +84,29 @@ Below `forms/{id}/design`, admins only.
 A design has the fields of the design file (`docs/self-hosting.md`). A stale `version` gets
 `changed_meanwhile` (409). Other errors: `invalid_design` (422), `no_draft` (409).
 
+### Accounts
+
+| Request | Who | Body | Answer |
+|---|---|---|---|
+| `GET accounts` | admin | | `{"accounts": [...], "invitations": [...]}` |
+| `POST invitations` | admin, fresh | `email`, `name`, `role`, `formIds` | 201, `token` and `expires` |
+| `DELETE invitations/{id}` | admin | | 204 |
+| `PUT accounts/{id}` | admin, fresh | `role`, `formIds` | 204 |
+| `POST accounts/{id}/disable` | admin | | 204 |
+| `POST accounts/{id}/enable` | admin, fresh | | 204 |
+| `DELETE accounts/{id}/sessions` | admin | | 204 |
+| `POST accounts/{id}/reset` | admin, fresh | | 201, `token` and `expires` |
+| `DELETE accounts/{id}` | admin, fresh | | 204 |
+| `POST password` | everyone | `current`, `password` | 204, ends the other sessions |
+| `POST link` | whoever has one | `token` | `purpose`, `email`, `name`, `minPassword` |
+| `POST link/accept` | whoever has one | `token`, `password` | state; a reset does not sign in |
+
+"fresh" needs a sign-in from the last 10 minutes. The dashboard puts a token into the address as
+`#invite/{token}`.
+
+Errors: `unknown_account`, `unknown_link` (404), `email_taken`, `last_admin`, `own_account`,
+`account_disabled` (409), `invalid_role` (422), `wrong_password` (403).
+
 State, with only what applies:
 
 | Field | Meaning |
