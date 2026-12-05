@@ -75,7 +75,7 @@
   {#if pages.length > 1}
     <select aria-label={t("allPages")} bind:value={filter.page}>
       <option value="">{t("allPages")}</option>
-      {#each pages as page (page)}<option value={page}>{pageName(page)}</option>{/each}
+      {#each pages as page (page)}<option value={page}>{pageName(page, t("homePage"))}</option>{/each}
     </select>
   {/if}
 </div>

@@ -195,5 +195,6 @@
   "spamHint": "Spam wird nach 30 Tagen gelöscht.",
   "err_unknown_submission": "Diese Meldung gibt es nicht mehr.",
   "err_invalid_filter": "Diese Suche ist nicht möglich.",
-  "err_invalid_note": "So lässt sich die Notiz nicht speichern."
+  "err_invalid_note": "So lässt sich die Notiz nicht speichern.",
+  "homePage": "Startseite"
 }
