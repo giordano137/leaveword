@@ -42,6 +42,13 @@ func (s *Store) CreateFirstAdmin(ctx context.Context, a storage.Account) error {
 	return changed(res, storage.ErrExists)
 }
 
+// HasAdmin reports whether an admin exists.
+func (s *Store) HasAdmin(ctx context.Context) (bool, error) {
+	var found bool
+	err := s.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM accounts WHERE role = 'admin')").Scan(&found)
+	return found, err
+}
+
 // CreateAccount saves a new account.
 func (s *Store) CreateAccount(ctx context.Context, a storage.Account) error {
 	_, err := s.db.ExecContext(ctx, insertAccount, accountValues(a)...)

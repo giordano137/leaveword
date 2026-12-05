@@ -1,0 +1,417 @@
+// Package adminapi is the API of the dashboard: setup, sign-in and sessions so
+// far. Everything here is for the same origin only, there is no CORS. Like the
+// public API it never logs client addresses or input.
+package adminapi
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"mime"
+	"net/http"
+	"net/mail"
+	"runtime/debug"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/giordano137/quietform/server/internal/auth"
+	"github.com/giordano137/quietform/server/internal/clientip"
+	"github.com/giordano137/quietform/server/internal/ratelimit"
+	"github.com/giordano137/quietform/server/internal/storage"
+)
+
+// "__Host-" makes the browser insist on HTTPS, this host only and the whole path.
+const cookieName = "__Host-quietform"
+
+// API holds the dependencies of the handlers.
+type API struct {
+	Store   storage.Accounts
+	Auth    *auth.Service
+	Limiter *ratelimit.Limiter // attempts to set up or sign in
+	Clients clientip.Resolver
+	Log     *slog.Logger
+
+	SetupToken          string // only used while there is no admin
+	RequireSecondFactor bool   // for admins
+}
+
+type signedIn func(w http.ResponseWriter, r *http.Request, s storage.Session, a storage.Account)
+
+// Handler returns the routes, all below /api/admin/v1/.
+func (a *API) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/admin/v1/state", a.state)
+	mux.HandleFunc("POST /api/admin/v1/setup", a.setup)
+	mux.HandleFunc("POST /api/admin/v1/session", a.signIn)
+	mux.HandleFunc("DELETE /api/admin/v1/session", a.signOut)
+	mux.HandleFunc("GET /api/admin/v1/sessions", a.full(a.sessions))
+	mux.HandleFunc("DELETE /api/admin/v1/sessions", a.full(a.endOthers))
+	mux.HandleFunc("DELETE /api/admin/v1/sessions/{id}", a.full(a.endOne))
+	// Refuses changing requests that a browser marks as coming from elsewhere.
+	return a.guard(http.NewCrossOriginProtection().Handler(mux))
+}
+
+func (a *API) guard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if v := recover(); v != nil {
+				a.Log.Error("panic in handler", "stack", string(debug.Stack()))
+				reply(w, http.StatusInternalServerError, "internal")
+			}
+		}()
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// full lets only a completed sign-in through. Every route that shows or changes
+// data has to be wrapped in it.
+func (a *API) full(next signedIn) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		s, account, err := a.current(r)
+		switch {
+		case errors.Is(err, auth.ErrSignIn):
+			reply(w, http.StatusUnauthorized, "sign_in_required")
+		case err != nil:
+			a.fail(w, "resume session", err)
+		case s.Stage != storage.StageFull:
+			reply(w, http.StatusForbidden, "second_step_required")
+		default:
+			next(w, r, s, account)
+		}
+	}
+}
+
+func (a *API) current(r *http.Request) (storage.Session, storage.Account, error) {
+	c, err := r.Cookie(cookieName)
+	if err != nil {
+		return storage.Session{}, storage.Account{}, auth.ErrSignIn
+	}
+	return a.Auth.Resume(r.Context(), c.Value)
+}
+
+type accountInfo struct {
+	Email    string `json:"email"`
+	Name     string `json:"name"`
+	Role     string `json:"role"`
+	Language string `json:"language,omitempty"`
+	Theme    string `json:"theme,omitempty"`
+}
+
+// state tells the dashboard which screen to show.
+type state struct {
+	Setup   bool         `json:"setup,omitempty"`   // there is no admin yet
+	Account *accountInfo `json:"account,omitempty"` // only after a full sign-in
+	Next    string       `json:"next,omitempty"`    // "add_key" while a key is missing
+	// Admins run without a second factor, the dashboard says so.
+	SecondFactorOff bool `json:"secondFactorOff,omitempty"`
+	MinPassword     int  `json:"minPassword,omitempty"` // during setup
+}
+
+func (a *API) signedInState(stage string, account storage.Account) state {
+	if stage != storage.StageFull {
+		// No keys exist yet, so the missing step is always adding one.
+		return state{Next: "add_key"}
+	}
+	return state{
+		Account:         &accountInfo{account.Email, account.Name, account.Role, account.Language, account.Theme},
+		SecondFactorOff: account.Role == storage.RoleAdmin && !a.RequireSecondFactor,
+	}
+}
+
+func (a *API) minPassword() int {
+	if a.RequireSecondFactor {
+		return auth.MinPassword
+	}
+	return auth.MinPasswordAlone
+}
+
+func (a *API) state(w http.ResponseWriter, r *http.Request) {
+	has, err := a.Store.HasAdmin(r.Context())
+	if err != nil {
+		a.fail(w, "look for an admin", err)
+		return
+	}
+	if !has {
+		writeJSON(w, http.StatusOK, state{Setup: true, MinPassword: a.minPassword()})
+		return
+	}
+	s, account, err := a.current(r)
+	switch {
+	case errors.Is(err, auth.ErrSignIn):
+		writeJSON(w, http.StatusOK, state{})
+	case err != nil:
+		a.fail(w, "resume session", err)
+	default:
+		writeJSON(w, http.StatusOK, a.signedInState(s.Stage, account))
+	}
+}
+
+// read accepts one small JSON object of a client within the limit.
+func (a *API) read(w http.ResponseWriter, r *http.Request, into any) bool {
+	if t, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || t != "application/json" {
+		reply(w, http.StatusUnsupportedMediaType, "json_required")
+		return false
+	}
+	if !a.Limiter.Allow(a.Clients.Client(r)) {
+		reply(w, http.StatusTooManyRequests, "too_many_requests")
+		return false
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10))
+	dec.DisallowUnknownFields()
+	if dec.Decode(into) != nil || dec.Decode(&struct{}{}) != io.EOF {
+		reply(w, http.StatusBadRequest, "invalid_json")
+		return false
+	}
+	return true
+}
+
+func (a *API) setup(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Token    string `json:"token"`
+		Email    string `json:"email"`
+		Name     string `json:"name"`
+		Password string `json:"password"`
+	}
+	if !a.read(w, r, &in) {
+		return
+	}
+	has, err := a.Store.HasAdmin(r.Context())
+	if err != nil {
+		a.fail(w, "look for an admin", err)
+		return
+	}
+	if has {
+		reply(w, http.StatusConflict, "setup_closed")
+		return
+	}
+	// Hashes, so that the comparison takes the same time for any length.
+	got, want := sha256.Sum256([]byte(strings.TrimSpace(in.Token))), sha256.Sum256([]byte(a.SetupToken))
+	if a.SetupToken == "" || subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
+		reply(w, http.StatusForbidden, "wrong_token")
+		return
+	}
+	email, name := auth.NormalizeEmail(in.Email), strings.TrimSpace(in.Name)
+	if !validEmail(email) {
+		reply(w, http.StatusUnprocessableEntity, "invalid_email")
+		return
+	}
+	if name == "" || utf8.RuneCountInString(name) > 80 || strings.ContainsFunc(name, unicode.IsControl) {
+		reply(w, http.StatusUnprocessableEntity, "invalid_name")
+		return
+	}
+	if auth.CheckPassword(in.Password, a.RequireSecondFactor) != nil {
+		reply(w, http.StatusUnprocessableEntity, "invalid_password")
+		return
+	}
+	hash, err := auth.HashPassword(r.Context(), in.Password)
+	if err != nil {
+		a.fail(w, "hash password", err)
+		return
+	}
+	account := storage.Account{ID: strings.ToLower(rand.Text()), Email: email, Name: name,
+		PasswordHash: hash, Role: storage.RoleAdmin, CreatedAt: a.Auth.Now()}
+	err = a.Store.CreateFirstAdmin(r.Context(), account)
+	if errors.Is(err, storage.ErrExists) {
+		reply(w, http.StatusConflict, "setup_closed")
+		return
+	}
+	if err != nil {
+		a.fail(w, "create the first admin", err)
+		return
+	}
+	a.Log.Info("the first admin was created, SETUP_TOKEN has no effect any more and can be removed")
+	a.start(w, r, account, http.StatusCreated)
+}
+
+func validEmail(email string) bool {
+	parsed, err := mail.ParseAddress(email)
+	return err == nil && parsed.Address == email && len(email) <= 254
+}
+
+func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if !a.read(w, r, &in) {
+		return
+	}
+	account, err := a.Auth.Authenticate(r.Context(), in.Email, in.Password)
+	if errors.Is(err, auth.ErrSignIn) {
+		reply(w, http.StatusUnauthorized, "wrong_email_or_password")
+		return
+	}
+	if err != nil {
+		a.fail(w, "authenticate", err)
+		return
+	}
+	a.start(w, r, account, http.StatusOK)
+}
+
+// start replaces whatever session the browser had with a new one.
+func (a *API) start(w http.ResponseWriter, r *http.Request, account storage.Account, status int) {
+	stage := storage.StageFull
+	if account.Role == storage.RoleAdmin && a.RequireSecondFactor {
+		stage = storage.StagePassword
+	}
+	if err := a.end(r); err != nil {
+		a.fail(w, "end the earlier session", err)
+		return
+	}
+	token, err := a.Auth.Start(r.Context(), account.ID, stage, device(r.UserAgent()))
+	if err != nil {
+		a.fail(w, "start session", err)
+		return
+	}
+	setCookie(w, token, int(a.Auth.Lifetimes.Max/time.Second))
+	writeJSON(w, status, a.signedInState(stage, account))
+}
+
+func setCookie(w http.ResponseWriter, value string, maxAge int) {
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: value, Path: "/", MaxAge: maxAge,
+		HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+}
+
+// end deletes the session of the request, if it has a good one.
+func (a *API) end(r *http.Request) error {
+	s, account, err := a.current(r)
+	if errors.Is(err, auth.ErrSignIn) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	err = a.Store.DeleteSession(r.Context(), account.ID, s.TokenHash)
+	if errors.Is(err, storage.ErrNotFound) {
+		return nil
+	}
+	return err
+}
+
+func (a *API) signOut(w http.ResponseWriter, r *http.Request) {
+	if err := a.end(r); err != nil {
+		a.fail(w, "sign out", err)
+		return
+	}
+	setCookie(w, "", -1)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type sessionInfo struct {
+	ID       string    `json:"id"`
+	Device   string    `json:"device"`
+	Created  time.Time `json:"created"`
+	LastSeen time.Time `json:"lastSeen"`
+	Current  bool      `json:"current,omitempty"`
+}
+
+func (a *API) sessions(w http.ResponseWriter, r *http.Request, current storage.Session, account storage.Account) {
+	list, err := a.Store.Sessions(r.Context(), account.ID)
+	if err != nil {
+		a.fail(w, "list sessions", err)
+		return
+	}
+	out := []sessionInfo{}
+	for _, s := range list {
+		if s.Stage != storage.StageFull {
+			continue
+		}
+		// The hash names a session. The cookie value cannot be derived from it.
+		out = append(out, sessionInfo{ID: hex.EncodeToString(s.TokenHash), Device: s.Device,
+			Created: s.CreatedAt, LastSeen: s.LastSeenAt, Current: string(s.TokenHash) == string(current.TokenHash)})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"sessions": out})
+}
+
+func (a *API) endOthers(w http.ResponseWriter, r *http.Request, current storage.Session, account storage.Account) {
+	if err := a.Store.DeleteSessions(r.Context(), account.ID, current.TokenHash); err != nil {
+		a.fail(w, "end sessions", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) endOne(w http.ResponseWriter, r *http.Request, _ storage.Session, account storage.Account) {
+	hash, err := hex.DecodeString(r.PathValue("id"))
+	if err == nil && len(hash) > 0 {
+		err = a.Store.DeleteSession(r.Context(), account.ID, hash)
+	} else {
+		err = storage.ErrNotFound
+	}
+	if errors.Is(err, storage.ErrNotFound) {
+		reply(w, http.StatusNotFound, "unknown_session")
+		return
+	}
+	if err != nil {
+		a.fail(w, "end session", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// device keeps only the kind of browser and system, nothing that identifies.
+func device(userAgent string) string {
+	first := func(pairs [][2]string) string {
+		for _, p := range pairs {
+			if strings.Contains(userAgent, p[0]) {
+				return p[1]
+			}
+		}
+		return ""
+	}
+	// The order matters: most browsers also claim to be another one.
+	browser := first([][2]string{{"Edg", "Edge"}, {"OPR/", "Opera"}, {"Firefox", "Firefox"}, {"FxiOS", "Firefox"},
+		{"CriOS", "Chrome"}, {"Chrome", "Chrome"}, {"Safari", "Safari"}})
+	system := first([][2]string{{"iPhone", "iOS"}, {"iPad", "iPadOS"}, {"Android", "Android"}, {"Windows", "Windows"},
+		{"Mac OS X", "macOS"}, {"CrOS", "ChromeOS"}, {"Linux", "Linux"}})
+	return strings.Trim(browser+", "+system, ", ")
+}
+
+// CheckSetup prepares setup at start. Without an admin it returns the token to
+// use: the configured one, or a new one that is written to the log.
+func CheckSetup(ctx context.Context, store storage.Accounts, configured string, log *slog.Logger) (string, error) {
+	if configured != "" && len(configured) < 32 {
+		return "", errors.New("SETUP_TOKEN needs at least 32 characters")
+	}
+	has, err := store.HasAdmin(ctx)
+	switch {
+	case err != nil:
+		return "", err
+	case has:
+		if configured != "" {
+			log.Warn("an admin exists, SETUP_TOKEN has no effect and should be removed: an empty database would accept it again")
+		}
+		return "", nil
+	case configured != "":
+		log.Info("no admin yet, setup asks for SETUP_TOKEN")
+		return configured, nil
+	}
+	token := rand.Text() + rand.Text()
+	log.Info("no admin yet, use this token for setup", "token", token)
+	return token, nil
+}
+
+func (a *API) fail(w http.ResponseWriter, what string, err error) {
+	a.Log.Error(what, "error", err)
+	reply(w, http.StatusInternalServerError, "internal")
+}
+
+func reply(w http.ResponseWriter, status int, result string) {
+	writeJSON(w, status, map[string]string{"result": result})
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(body)
+}

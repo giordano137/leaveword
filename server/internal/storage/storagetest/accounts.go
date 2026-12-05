@@ -64,8 +64,14 @@ func firstAdmin(t *testing.T, s storage.Store) {
 }
 
 func accounts(t *testing.T, s storage.Store) {
+	if has, err := s.HasAdmin(ctx); err != nil || has {
+		t.Fatalf("empty database has an admin: %v, %v", has, err)
+	}
 	a := account("ada", storage.RoleAdmin)
 	must(t, s.CreateFirstAdmin(ctx, a))
+	if has, err := s.HasAdmin(ctx); err != nil || !has {
+		t.Fatalf("no admin after setup: %v, %v", has, err)
+	}
 	if got, err := s.AccountByEmail(ctx, a.Email); err != nil || !reflect.DeepEqual(got, a) {
 		t.Fatalf("account = %+v, %v", got, err)
 	}

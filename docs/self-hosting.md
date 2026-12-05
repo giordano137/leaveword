@@ -86,8 +86,8 @@ The browser requests `widget.js` from your server on every view of a page that i
 | `RATE_LIMIT_MAX` | `20` | submissions per client and window |
 | `RATE_LIMIT_WINDOW` | `1h` | |
 
-The `compose.yaml` in the root passes only `TRUSTED_PROXIES` on; add the others under `environment` to
-change them. `deploy/compose.yaml` passes all three on.
+The `compose.yaml` in the root does not pass the rate limit settings on; add them under `environment`
+to change them. `deploy/compose.yaml` passes them on.
 
 Behind a reverse proxy every request reaches the server from the address of the proxy. Until that
 address is listed in `TRUSTED_PROXIES`, all visitors share one rate limit. A proxy on the Docker
@@ -102,7 +102,12 @@ own proxies, because the server believes what they say about the client.
 
 ## Sign-in and the second factor
 
-**Not built yet.** This describes how it will work (ADR 0015).
+The server has an API for setup and sign-in (`docs/admin-api.md`). **The dashboard is not part of it
+yet**, and neither are passkeys and security keys.
+
+While there is no admin, setup asks for a token: `SETUP_TOKEN` if set (at least 32 characters, for
+example from `openssl rand -hex 32`), otherwise a new one that the server writes to its log. Remove
+`SETUP_TOKEN` after setup.
 
 Admins sign in with a password and a passkey or security key. Without any of these, set
 
@@ -111,9 +116,13 @@ REQUIRE_ADMIN_2FA=false
 ```
 
 in `.env` and restart with `docker compose up -d`. The password then has to be at least 15
-characters long instead of 12, and the dashboard shows a notice. The password is the only protection
-of an admin account in that case, so use a password manager. Editors and viewers may always skip the
-second factor. To require it again, remove the line.
+characters long instead of 12, and the password is the only protection of an admin account, so use a
+password manager. Editors and viewers may always skip the second factor. To require it again, remove
+the line.
+
+`SESSION_IDLE_DAYS` (7) and `SESSION_MAX_DAYS` (30, at most 90) set how long a sign-in lasts.
+
+Sign-in needs HTTPS, the browser does not keep the cookie otherwise.
 
 ## Privacy
 
