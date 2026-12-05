@@ -209,5 +209,6 @@
   "err_invalid_design": "So lässt sich die Gestaltung nicht speichern. Prüfe die Länge von Texten und Rollen.",
   "err_no_draft": "Es gibt nichts zu veröffentlichen.",
   "widgetLogo": "Logo im eingebetteten Formular zeigen",
-  "widgetLogoHelp": "Standardmäßig aus: Deine Website zeigt meist schon, wem sie gehört."
+  "widgetLogoHelp": "Standardmäßig aus: Deine Website zeigt meist schon, wem sie gehört.",
+  "chooseLogoFirst": "Verfügbar, sobald ein Logo gewählt ist."
 }

@@ -209,5 +209,6 @@
   "err_invalid_design": "This design cannot be saved. Check the lengths of texts and roles.",
   "err_no_draft": "There is nothing to publish.",
   "widgetLogo": "Show the logo in the embedded form",
-  "widgetLogoHelp": "Off by default: your website usually shows already whose it is."
+  "widgetLogoHelp": "Off by default: your website usually shows already whose it is.",
+  "chooseLogoFirst": "Available once a logo is chosen."
 }

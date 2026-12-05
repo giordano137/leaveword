@@ -134,19 +134,18 @@
           {#if draft.logo}<button type="button" class="plain" onclick={removeLogo}>{t("removeLogo")}</button>{/if}
         </div>
         {#if logoMessage}<p class="dim" role="status">{t(logoMessage)}</p>{/if}
-        {#if draft.logo}
+        <!-- Always there, so that one knows what a logo brings. -->
+        <fieldset disabled={!draft.logo}>
           <label class="check show"><input type="checkbox" bind:checked={draft.widgetLogo} />{t("widgetLogo")}</label>
-          <p class="dim">{t("widgetLogoHelp")}</p>
-        {/if}
-        {#if draft.logo && draft.widgetLogo}
+          <p class="dim">{t(draft.logo ? "widgetLogoHelp" : "chooseLogoFirst")}</p>
           <h3 id="position">{t("logoPosition")}</h3>
           <div class="segments" role="radiogroup" aria-labelledby="position">
             {#each positions as [value, label] (value)}
-              <label><input type="radio" name="position" {value} bind:group={draft.logoPosition} /><span>{t(label)}</span></label>
+              <label><input type="radio" name="position" {value} bind:group={draft.logoPosition} disabled={!draft.widgetLogo} /><span>{t(label)}</span></label>
             {/each}
           </div>
-          {#if !draft.logoPosition}<p class="dim">{t("logoAutoHelp")}</p>{/if}
-        {/if}
+          {#if draft.logo && draft.widgetLogo && !draft.logoPosition}<p class="dim">{t("logoAutoHelp")}</p>{/if}
+        </fieldset>
       </section>
 
       <section>
@@ -199,6 +198,9 @@
   .column { display: grid; gap: 16px; }
   section { padding: 20px 22px; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; }
   h2 { margin: 0 0 4px; font-size: 18px; }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  fieldset:disabled, .segments:has(input:disabled) { opacity: 0.5; }
+  fieldset:disabled .segments:has(input:disabled) { opacity: 1; }
   .show { margin: 14px 0 0; }
   h3 { margin: 16px 0 8px; font-size: 14px; }
   p.dim { margin: 4px 0 10px; font-size: 14px; }
