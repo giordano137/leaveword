@@ -35,6 +35,16 @@ webhooks can be added. Nothing else is built for this now.
 
 Svelte with Vite, without SvelteKit. Colours are defined in OKLCH.
 
+### First account and further accounts
+
+- While there is no admin, the setup page asks for a token. It is `SETUP_TOKEN` if set (at least 32
+  characters, otherwise the server does not start). Without it the server creates one and writes it to
+  its log. A set token is never written to the log.
+- Once an admin exists, setup is closed and the token has no effect. The log then suggests removing
+  the variable, because an empty database would accept it again. Attempts are limited.
+- Further accounts are invited with a link that the admin passes on. It works once and expires.
+  Sign-in stays password plus passkey or security key (ADR 0003).
+
 ### Security requirements
 
 - Sign-in exists before any endpoint returns submissions.
