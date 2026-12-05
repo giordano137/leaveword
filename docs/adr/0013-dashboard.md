@@ -46,6 +46,17 @@ appearance. It follows the system and can be chosen per account.
 - Further accounts are invited with a link that the admin passes on. It works once and expires.
   Sign-in stays password plus passkey or security key (ADR 0003).
 
+### Access requests through OIDC
+
+OIDC itself still comes after the first version. This extends ADR 0003, which requires an existing
+account: the operator may allow unknown people to ask for access. It is off by default.
+
+- A pending account sees nothing until an admin gives it a role and forms.
+- Accounts are recognised by issuer and subject of the provider, not by email address.
+- Requests expire and their number is limited.
+
+Roles from groups of the provider may follow later. The data model must not prevent it.
+
 ### Languages
 
 - No text is written into components. Each language is one file of keys, as in the widget.
@@ -83,8 +94,6 @@ appearance. It follows the system and can be chosen per account.
 
 ## Open
 
-- May unknown people ask for access through OIDC and wait as pending until an admin approves them?
-  ADR 0003 requires an existing account. If adopted, it is off by default.
 - Is there an archive besides **done**? ADR 0003 and 0004 name archiving. They stay as they are
   until this is decided.
 - Password hashing, WebAuthn library and session storage.
