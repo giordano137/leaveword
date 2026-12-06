@@ -3,14 +3,14 @@ package main
 import (
 	"bytes"
 	"context"
-	"github.com/giordano137/leaveword/server/internal/auth"
-	"github.com/giordano137/leaveword/server/internal/storage"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/giordano137/leaveword/server/internal/auth"
+	"github.com/giordano137/leaveword/server/internal/storage"
 	"github.com/giordano137/leaveword/server/internal/storage/sqlite"
 )
 
