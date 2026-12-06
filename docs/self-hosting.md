@@ -92,8 +92,10 @@ The `compose.yaml` in the root does not pass the rate limit settings on; add the
 to change them. `deploy/compose.yaml` passes them on.
 
 Behind a reverse proxy every request reaches the server from the address of the proxy. Until that
-address is listed in `TRUSTED_PROXIES`, all visitors share one rate limit. A proxy on the Docker
-host appears as the gateway of the Compose network:
+address is listed in `TRUSTED_PROXIES`, all visitors share one rate limit, and a few wrong sign-in
+attempts lock everyone out. The server writes a warning to its log when a request with a forwarding
+header comes from an address that is not listed (no address is logged). A proxy on the Docker host
+appears as the gateway of the Compose network:
 
 ```sh
 docker network inspect leaveword_default -f '{{(index .IPAM.Config 0).Gateway}}'

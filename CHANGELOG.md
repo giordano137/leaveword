@@ -33,7 +33,9 @@ There is nothing to update from yet, but these settings are worth a decision fir
 - **`PUBLIC_URL`:** security keys and passkeys are bound to this address. If it changes, they stop
   working. Admins then sign in with a recovery code, or you remove the second factor with
   `leaveword account reset-2fa`, and they add a new key. Choose your domain first.
-- **`TRUSTED_PROXIES`:** list your reverse proxy, otherwise every reader shares one rate limit.
+- **`TRUSTED_PROXIES`:** list your reverse proxy, otherwise every reader shares one rate limit, and a few
+  wrong sign-in attempts lock everyone out. The server says so in its log when it sees a forwarded request
+  from an address that is not listed.
 - **`SETUP_TOKEN`:** creates the owner, the first account. Without it the server writes one to its log. Remove it
   after setup.
 - **`REQUIRE_ADMIN_2FA`:** owners and admins need a passkey or security key. It is `true` unless you set it to

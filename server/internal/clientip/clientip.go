@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // Resolver trusts forwarded addresses from the configured proxies only.
@@ -75,3 +76,18 @@ func parse(s string) netip.Addr {
 
 // Trusted reports whether the connection comes from a configured proxy.
 func (r Resolver) Trusted(req *http.Request) bool { return r.trusts(parse(req.RemoteAddr)) }
+
+// WarnOnUntrustedForwarding calls warn once, the first time a request carries a forwarding header but comes from an
+// address that is not a trusted proxy. Behind a reverse proxy that means every visitor has the address of the proxy,
+// shares one rate limit, and a few attempts lock everyone out. A direct client can send such a header too, which
+// costs one line in the log. The address itself is not passed on, nothing about a client is logged.
+func (r Resolver) WarnOnUntrustedForwarding(next http.Handler, warn func()) http.Handler {
+	var once sync.Once
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		forwarded := len(req.Header.Values("X-Forwarded-For")) > 0 || len(req.Header.Values("Forwarded")) > 0 || req.Header.Get("X-Real-IP") != ""
+		if forwarded && !r.Trusted(req) {
+			once.Do(warn)
+		}
+		next.ServeHTTP(w, req)
+	})
+}

@@ -207,8 +207,12 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 		routes.Handle("GET /assets/", dashboard)
 	}
 	srv := &http.Server{
-		Addr:              get("LISTEN_ADDR", "127.0.0.1:8080"),
-		Handler:           routes,
+		Addr: get("LISTEN_ADDR", "127.0.0.1:8080"),
+		Handler: clients.WarnOnUntrustedForwarding(routes, func() {
+			logger.Warn("a request with a forwarding header came from an address that TRUSTED_PROXIES does not list. " +
+				"Behind a reverse proxy every visitor then counts as one and shares one rate limit, so a few attempts lock everyone out. " +
+				"Set TRUSTED_PROXIES to the address of your proxy, see docs/self-hosting.md")
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
