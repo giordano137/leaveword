@@ -3,10 +3,13 @@ package main
 import (
 	"bytes"
 	"context"
+	"github.com/giordano137/leaveword/server/internal/auth"
+	"github.com/giordano137/leaveword/server/internal/storage"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/giordano137/leaveword/server/internal/storage/sqlite"
 )
@@ -39,5 +42,39 @@ func TestFormAddWithRoles(t *testing.T) {
 	}
 	if err := run(ctx, append(args, "-role", "ISB"), env, out); err == nil {
 		t.Error("accepted a repeated role")
+	}
+}
+
+func TestResetPasswordPrintsALink(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "q.db")
+	s, err := sqlite.Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if err := s.CreateFirstAdmin(ctx, storage.Account{ID: "ada", Email: "ada@example.org", Name: "Ada", PasswordHash: "old"}); err != nil {
+		t.Fatal(err)
+	}
+	env := func(name string) string {
+		return map[string]string{"DATABASE_PATH": path, "PUBLIC_URL": "https://q.example.org/"}[name]
+	}
+	out := &bytes.Buffer{}
+	if err := run(ctx, []string{"account", "reset-password", "nobody@example.org"}, env, out); err == nil {
+		t.Error("made a link for nobody")
+	}
+	if err := run(ctx, []string{"account", "reset-password", " Ada@Example.org "}, env, out); err != nil {
+		t.Fatal(err)
+	}
+	_, token, found := strings.Cut(strings.TrimSpace(out.String()), "https://q.example.org/#invite/")
+	if !found || len(token) < 32 {
+		t.Fatalf("output = %q", out)
+	}
+	// The link works once and changes the password.
+	if err := s.AcceptReset(ctx, auth.TokenHash(token), "new", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if a, err := s.Account(ctx, "ada"); err != nil || a.PasswordHash != "new" {
+		t.Errorf("account = %+v, %v", a, err)
 	}
 }
