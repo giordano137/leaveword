@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -48,6 +49,63 @@ func TestNewChecksTheSettings(t *testing.T) {
 		if s, err := New(c); err == nil || s != nil {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+func TestNewChecksTheFormat(t *testing.T) {
+	ok := Config{URL: "https://ntfy.example/leaveword", Format: FormatNtfy, Public: "https://feedback.example"}
+	if s, err := New(ok); err != nil || s == nil {
+		t.Fatalf("ntfy without a secret: %v", err)
+	}
+	withToken := ok
+	withToken.Token = "tk_abc"
+	if _, err := New(withToken); err != nil {
+		t.Errorf("ntfy with a token: %v", err)
+	}
+	for name, c := range map[string]Config{
+		"ntfy with a secret":  {URL: ok.URL, Format: FormatNtfy, Public: ok.Public, Secret: secret},
+		"json with a token":   {URL: ok.URL, Public: ok.Public, Secret: secret, Token: "tk_abc"},
+		"unknown format":      {URL: ok.URL, Format: "xml", Public: ok.Public, Secret: secret},
+		"token with a space":  {URL: ok.URL, Format: FormatNtfy, Public: ok.Public, Token: "tk_a b"},
+		"ntfy without public": {URL: ok.URL, Format: FormatNtfy},
+	} {
+		if s, err := New(c); err == nil || s != nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestSendNtfy(t *testing.T) {
+	var got *http.Request
+	var body []byte
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got, body = r, must(io.ReadAll(r.Body))
+	}))
+	defer srv.Close()
+	s := must(New(Config{URL: srv.URL + "/leaveword", Format: FormatNtfy, Token: "tk_secret", Public: "https://feedback.example/"}))
+	// A name may be anything an admin typed: umlauts, and a line break that
+	// must not become a header of its own.
+	b := storage.Batch{FormID: "abc", FormName: "Über uns\r\nX-Evil: 1", Kind: storage.EventSubmissionCreated, Count: 3, LastID: 5}
+	if err := s.Send(context.Background(), b); err != nil {
+		t.Fatal(err)
+	}
+	if got.Method != "POST" || got.URL.Path != "/leaveword" || string(body) != "3 new messages" ||
+		got.Header.Get("Click") != "https://feedback.example/#form/abc" ||
+		got.Header.Get("Authorization") != "Bearer tk_secret" || got.Header.Get("X-Evil") != "" {
+		t.Errorf("request: %s %s %v %q", got.Method, got.URL, got.Header, body)
+	}
+	title, err := new(mime.WordDecoder).DecodeHeader(got.Header.Get("Title"))
+	if err != nil || title != "Über uns X-Evil: 1" {
+		t.Errorf("title %q decodes to %q, %v", got.Header.Get("Title"), title, err)
+	}
+	for h := range got.Header {
+		if strings.HasPrefix(strings.ToLower(h), "webhook-") {
+			t.Errorf("a signature header on a message without signature: %s", h)
+		}
+	}
+	b.Count = 1
+	if err := s.Send(context.Background(), b); err != nil || string(body) != "1 new message" {
+		t.Errorf("one message: %q, %v", body, err)
 	}
 }
 

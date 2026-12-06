@@ -78,8 +78,26 @@ lost.
 Answer with a status 200 to 299. Anything else, and a redirect, counts as a failure. The address is
 never written to the log.
 
-## ntfy and others
+## ntfy
 
-leaveword sends JSON in its own shape, not the formats of other services. Put a small step between: in
-n8n, a Webhook node followed by an HTTP Request node that posts the text to your ntfy topic. Sending
-the format of ntfy directly may come later.
+[ntfy](https://ntfy.sh) shows a notification on your phone or in the browser. It cannot verify a signature
+and expects a plain text message, so leaveword has a second format for it:
+
+```sh
+WEBHOOK_URL=https://ntfy.example.org/leaveword   # the topic
+WEBHOOK_FORMAT=ntfy
+WEBHOOK_TOKEN=tk_...    # only if your ntfy server asks for a login
+```
+
+`WEBHOOK_SECRET` must not be set then, there is nothing to sign. The notification has the name of the
+form as its title, "3 new messages" as its text, and opens the form in the dashboard when you tap it.
+The text is in English. Everything else on this page (batching, tries, answers) applies as well.
+
+Anyone who knows the topic can read what is sent to it and write to it, on a server without access
+control. The notification holds no message text, but it does say that there is news and links to your
+dashboard, which asks for a sign-in. Use a topic that nobody guesses, or protect it with a token.
+
+## Others
+
+Anything that takes JSON can take the first format. For a service with a format of its own, put a small
+step in between, for example a script or a workflow tool such as n8n.

@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"mime"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -40,16 +41,26 @@ const (
 	KeepEvents = 3 * 24 * time.Hour
 )
 
+// Formats of a message.
+const (
+	FormatJSON = "json" // signed JSON, the default
+	FormatNtfy = "ntfy" // plain text for a topic of ntfy, which has no signature
+)
+
 // Config says where messages go. The zero value means off.
 type Config struct {
 	URL    string // https, or http for a receiver in your own network
-	Secret string // "whsec_" and base64 of 24 to 64 random bytes
+	Format string // FormatJSON if empty
+	Secret string // JSON: "whsec_" and base64 of 24 to 64 random bytes
+	Token  string // ntfy: an access token, if the server asks for one
 	Public string // address of the server, for the links
 }
 
 // Sender sends batches.
 type Sender struct {
 	url    string
+	format string
+	token  string
 	key    []byte
 	public string
 	client *http.Client
@@ -72,15 +83,34 @@ func New(c Config) (*Sender, error) {
 		// It would end up in logs and process listings. The signature is the proof.
 		return nil, errors.New("WEBHOOK_URL must not contain a user name or password, receivers check the signature")
 	}
-	key, err := ParseSecret(c.Secret)
-	if err != nil {
-		return nil, err
+	format := c.Format
+	if format == "" {
+		format = FormatJSON
+	}
+	var key []byte
+	switch format {
+	case FormatJSON:
+		if c.Token != "" {
+			return nil, errors.New("WEBHOOK_TOKEN is only used with WEBHOOK_FORMAT=ntfy, a JSON message is signed instead")
+		}
+		if key, err = ParseSecret(c.Secret); err != nil {
+			return nil, err
+		}
+	case FormatNtfy:
+		if c.Secret != "" {
+			return nil, errors.New("WEBHOOK_SECRET is not used with WEBHOOK_FORMAT=ntfy, ntfy has no signature, remove it")
+		}
+		if strings.ContainsAny(c.Token, " \t\r\n") {
+			return nil, errors.New("WEBHOOK_TOKEN must not contain spaces")
+		}
+	default:
+		return nil, errors.New("WEBHOOK_FORMAT must be json or ntfy")
 	}
 	if c.Public == "" {
 		return nil, errors.New("WEBHOOK_URL needs PUBLIC_URL, the messages link to the dashboard")
 	}
 	return &Sender{
-		url: c.URL, key: key, public: strings.TrimSuffix(c.Public, "/"),
+		url: c.URL, format: format, token: c.Token, key: key, public: strings.TrimSuffix(c.Public, "/"),
 		client: &http.Client{
 			Timeout: timeout,
 			// A redirect would send the signed message somewhere else.
@@ -135,25 +165,39 @@ func ID(b storage.Batch) string { return "msg_" + b.FormID + "_" + strconv.Forma
 // Send delivers one batch. Anything but a 2xx answer is an error.
 func (s *Sender) Send(ctx context.Context, b storage.Batch) error {
 	now := s.Now().UTC().Truncate(time.Second)
-	body, err := json.Marshal(message{
-		Type:      b.Kind,
-		Timestamp: now,
-		Data: data{Form: form{ID: b.FormID, Name: b.FormName}, Count: b.Count,
-			Link: s.public + "/#form/" + b.FormID},
-	})
-	if err != nil {
-		return err
+	link := s.public + "/#form/" + b.FormID
+	var body []byte
+	header := http.Header{"User-Agent": {"leaveword"}}
+	switch s.format {
+	case FormatNtfy:
+		body = []byte(plainText(b))
+		header.Set("Content-Type", "text/plain; charset=utf-8")
+		header.Set("Title", headerText(b.FormName))
+		header.Set("Click", link)
+		if s.token != "" {
+			header.Set("Authorization", "Bearer "+s.token)
+		}
+	default:
+		var err error
+		body, err = json.Marshal(message{
+			Type:      b.Kind,
+			Timestamp: now,
+			Data:      data{Form: form{ID: b.FormID, Name: b.FormName}, Count: b.Count, Link: link},
+		})
+		if err != nil {
+			return err
+		}
+		id := ID(b)
+		header.Set("Content-Type", "application/json")
+		header.Set("webhook-id", id)
+		header.Set("webhook-timestamp", strconv.FormatInt(now.Unix(), 10))
+		header.Set("webhook-signature", Sign(s.key, id, now, body))
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.url, bytes.NewReader(body))
 	if err != nil {
 		return errors.New("build request")
 	}
-	id := ID(b)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "leaveword")
-	req.Header.Set("webhook-id", id)
-	req.Header.Set("webhook-timestamp", strconv.FormatInt(now.Unix(), 10))
-	req.Header.Set("webhook-signature", Sign(s.key, id, now, body))
+	req.Header = header
 	resp, err := s.client.Do(req)
 	if err != nil {
 		// The error of net/http names the address. Leave it out of the log.
@@ -245,4 +289,27 @@ func (d *Dispatcher) Run(ctx context.Context) {
 			d.Log.Error("webhook", "error", err)
 		}
 	}
+}
+
+// plainText is the line of a notification: that there is news, not what it is.
+func plainText(b storage.Batch) string {
+	if b.Kind == storage.EventSubmissionCreated {
+		if b.Count == 1 {
+			return "1 new message"
+		}
+		return strconv.Itoa(b.Count) + " new messages"
+	}
+	return "News in the form"
+}
+
+// headerText makes a name safe for a header: no control characters, so that
+// nothing can add a header of its own, and RFC 2047 where it is not plain ASCII.
+func headerText(v string) string {
+	v = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, v)
+	return mime.QEncoding.Encode("UTF-8", strings.Join(strings.Fields(v), " "))
 }

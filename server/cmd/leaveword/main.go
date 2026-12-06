@@ -56,7 +56,9 @@ environment:
   DASHBOARD          "off", or a directory instead of the built-in dashboard
   PUBLIC_URL         address of the server, needed for passkeys and security keys
   WEBHOOK_URL        where to tell that there are new messages (docs/webhooks.md)
-  WEBHOOK_SECRET     signs those messages, "whsec_" and base64 of 24 to 64 bytes
+  WEBHOOK_FORMAT     json (default, signed) or ntfy
+  WEBHOOK_SECRET     json: signs the messages, "whsec_" and base64 of 24 to 64 bytes
+  WEBHOOK_TOKEN      ntfy: access token, if the server asks for one
   SESSION_IDLE_DAYS  default 7
   SESSION_MAX_DAYS   default 30, at most 90`
 
@@ -139,7 +141,8 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 		return fmt.Errorf("load key: %w", err)
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	sender, err := webhook.New(webhook.Config{URL: get("WEBHOOK_URL", ""), Secret: get("WEBHOOK_SECRET", ""), Public: get("PUBLIC_URL", "")})
+	sender, err := webhook.New(webhook.Config{URL: get("WEBHOOK_URL", ""), Format: get("WEBHOOK_FORMAT", ""), Secret: get("WEBHOOK_SECRET", ""),
+		Token: get("WEBHOOK_TOKEN", ""), Public: get("PUBLIC_URL", "")})
 	if err != nil {
 		return err
 	}
