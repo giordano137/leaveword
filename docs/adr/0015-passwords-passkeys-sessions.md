@@ -44,6 +44,19 @@ the WebAuthn library and the session storage open.
   same limit on attempts. This only renews the time of the last sign-in of the session, it does not
   create a session. The server checks the time before it changes anything, so a refused request has
   changed nothing and can be repeated; a test holds that.
+- **A key alone can sign in.** The dashboard offers it below the form, "Sign in with a passkey". The
+  browser lists the passkeys it holds for the site and the person picks one, no email address or
+  password is typed. The answer has to show that the person was there (touch, face or PIN): that is
+  what makes a key alone as much as a password and a key together, so the session is a full one at
+  once. Without that proof the answer is refused, and so is a disabled account, an unknown key, an
+  answer for another site, a ceremony that has expired or was answered, and a counter that went
+  backwards. All of it is the same answer, `key_not_accepted`, so nothing shows which part failed.
+  There is no session yet while the question is open, so it is kept for five minutes under a hash
+  of a random value the browser holds, and removed when answered. Asking for questions is limited
+  per client, answering like attempts at a password. The password stays: for accounts without a
+  passkey, for a security key that cannot hold a key of its own, and for when a key is lost. Keys
+  are created as "discoverable if possible", so whether a given key can sign in alone depends on
+  the key. Not checked: which security keys these are.
 - The role is read from the account on every request, never kept in the session.
 - Accounts can be disabled without deleting them. There is always an active admin.
 - The first admin is created in one atomic step, so two setups cannot both succeed.

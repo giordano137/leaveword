@@ -11,6 +11,8 @@ The session is the cookie `__Host-leaveword` (`HttpOnly`, `Secure`, `SameSite=La
 | `GET state` | | state |
 | `POST setup` | `token`, `email`, `name`, `password` | 201 and state |
 | `POST session` | `email`, `password` | state |
+| `POST session/passkey/begin` | | `{"options": ..., "ceremony": "..."}`, options for `navigator.credentials.get` without a list of keys. 409 `public_url_missing` without `PUBLIC_URL` |
+| `POST session/passkey` | `ceremony`, `credential` | state, a full session. `key_not_accepted` (401) for everything that does not check out |
 | `DELETE session` | | 204 |
 | `GET sessions` | | `{"sessions": [{id, device, created, lastSeen, current}]}` |
 | `DELETE sessions` | | 204, ends all other sessions |
@@ -135,6 +137,7 @@ State, with only what applies:
 | `setup` | there is no owner yet; `minPassword` is the required length |
 | `account` | `email`, `name`, `role`, `language`, `theme`; only after a full sign-in |
 | `next` | after the password: `use_key`, or `add_key` if there is none yet |
+| `passkey` | a key can sign in on its own (the server has `PUBLIC_URL`), for those who are not signed in |
 | `secondFactorOff` | an owner or admin without a key, because the operator does not require one |
 
 Without any of them nobody is signed in.
