@@ -279,5 +279,11 @@
   "err_invalid_access": "Wähle für jedes Formular Bearbeiter oder Leser.",
   "theirName": "Name",
   "newLink": "Neuer Link",
-  "newLinkHint": "Der frühere Link gilt dann nicht mehr."
+  "newLinkHint": "Der frühere Link gilt dann nicht mehr.",
+  "confirmTitle": "Bestätige, dass du es bist",
+  "confirmKeyText": "Dafür brauchst du eine frische Anmeldung. Nimm deinen Passkey, zum Beispiel Touch ID, oder deinen Sicherheitsschlüssel. Was du gerade tust, bleibt, wie es ist.",
+  "confirmPasswordText": "Dafür brauchst du eine frische Anmeldung. Gib dein Passwort ein. Was du gerade tust, bleibt, wie es ist.",
+  "confirmButton": "Bestätigen",
+  "err_key_required": "Dieses Konto bestätigt mit seinem Schlüssel, nicht mit dem Passwort.",
+  "err_no_key": "Dieses Konto hat keinen Schlüssel. Bestätige mit dem Passwort."
 }
