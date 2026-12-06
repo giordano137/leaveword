@@ -1,6 +1,7 @@
 # ADR 0013: A replaceable dashboard
 
-Status: proposed, 2026-12-05
+Status: accepted, 2026-12-05. Accounts and roles follow [ADR 0022](0022-owners-and-form-roles.md), sign-in
+[ADR 0015](0015-passwords-passkeys-sessions.md).
 
 ## Context
 
@@ -44,13 +45,13 @@ appearance. It follows the system and can be chosen per account.
 
 ### First account and further accounts
 
-- While there is no admin, the setup page asks for a token. It is `SETUP_TOKEN` if set (at least 32
+- While there is no owner, the setup page asks for a token. It is `SETUP_TOKEN` if set (at least 32
   characters, otherwise the server does not start). Without it the server creates one and writes it to
   its log. A set token is never written to the log.
-- Once an admin exists, setup is closed and the token has no effect. The log then suggests removing
+- Once the owner exists, setup is closed and the token has no effect. The log then suggests removing
   the variable, because an empty database would accept it again. Attempts are limited.
-- Further accounts are invited with a link that the admin passes on. It works once and expires.
-  Sign-in stays password plus passkey or security key (ADR 0003).
+- Further accounts are invited with a link that the owner or an admin passes on. It works once and
+  expires. Sign-in is a password plus a passkey or security key, or a passkey alone (ADR 0015).
 
 ### Access requests through OIDC
 
@@ -100,10 +101,9 @@ Roles from groups of the provider may follow later. The data model must not prev
 - Whoever replaces the dashboard has to trust it like the server itself.
 - The build needs Node for the dashboard as it does for the widget.
 
-## Open
+## Settled since
 
-- Is there an archive besides **done**? ADR 0003 and 0004 name archiving. They stay as they are
-  until this is decided.
-- Password hashing, WebAuthn library and session storage.
-- Whether the Content Security Policy works with Svelte transitions has not been checked.
-- Showing a chosen logo before it is uploaded needs `img-src data:` or an upload first.
+- There is no archive, open and done are enough ([decision 0016](../decisions/0016-forms-and-inbox.md)).
+- Password hashing, the WebAuthn library and the sessions are in [ADR 0015](0015-passwords-passkeys-sessions.md).
+- The Content Security Policy works with the dashboard as built. A chosen logo is shown before it is
+  uploaded, which is why `img-src` allows `data:`.

@@ -117,6 +117,11 @@ the browser offers the passkeys it holds for the site, and one touch signs in, w
 address or password. It works for a key that can hold its own identity (Touch ID and phone passkeys
 do, some security keys do not); the password stays for the others and for when a key is lost.
 
+Changes that can do harm, such as deleting a form or an account, changing roles, shortening a
+retention or inviting someone, need a sign-in from the **last 10 minutes**. When yours is older, the
+dashboard asks in place: with the key if your account has one, with the password if not. It then goes on
+with what you were doing, and what you had typed is still there. There is nothing to set up.
+
 Passkeys and security keys need `PUBLIC_URL`, the address of the server such as
 `https://feedback.example.org` (`deploy/` sets it from `SERVER_HOST`). Every key is bound to that
 host: after a change of the domain all keys have to be added again.

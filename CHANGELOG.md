@@ -52,6 +52,9 @@ All settings are in [self-hosting](docs/self-hosting.md) and `deploy/.env.exampl
 - An owner (the first account), admins and members. Members get a role on each form, editor or viewer.
   Everyone manages the level below, the owner hands over to an admin, and
   `leaveword account make-owner` names a new owner if that account is lost.
+- Changes that can do harm ask for a sign-in from the last 10 minutes. When it is older, a dialog
+  confirms it in place, with the passkey or the password, and the change goes on, so nothing typed
+  is lost.
 - Retention per form, with automatic deletion.
 - Notification of new messages by webhook, as signed JSON or as plain text for ntfy. It says that
   there is news, never what it is ([webhooks](docs/webhooks.md)).
@@ -61,6 +64,8 @@ All settings are in [self-hosting](docs/self-hosting.md) and `deploy/.env.exampl
 ### Good to know
 
 - A newer database is refused by an older server, and there is no way back: back up before you update.
+- The link of an invitation is shown once. If it was not copied, make a new one in the list of
+  invitations, the earlier link then stops working.
 - Deleted text is removed from the log of the database too. Backups are yours to handle.
 - leaveword stores no IP addresses. Your reverse proxy may.
 - Nobody outside the project has audited the code.
@@ -68,5 +73,7 @@ All settings are in [self-hosting](docs/self-hosting.md) and `deploy/.env.exampl
 ### Not there yet
 
 - Notification by e-mail, sign-in through an OIDC provider, a database other than SQLite.
+- An activity log. You cannot see who deleted a message or changed a role. It comes with a later
+  version, as a log that can be trusted rather than a small one now.
 - Checked by hand on Safari, Orion and two Android phones. Chrome and Firefox on the desktop have not
   been checked.
