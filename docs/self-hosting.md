@@ -159,6 +159,12 @@ short name you choose there. It needs `PUBLIC_URL`. Your own domain is `PUBLIC_U
 Under Settings you can link an imprint and a privacy notice of whoever offers the page. The logo is the
 icon of the browser tab. A preview image in chats appears only for a PNG or WebP logo, not for SVG.
 
+## Notifications
+
+Set `WEBHOOK_URL` and `WEBHOOK_SECRET` in `.env` and leaveword tells that address when there are new
+messages, without their text. How it looks and how to verify it is in [webhooks](webhooks.md). Only
+you can set the address, it is not in the dashboard.
+
 ## Monitoring
 
 `GET /health` answers 200 with `{"result":"ok"}` while the server runs and can read its database,

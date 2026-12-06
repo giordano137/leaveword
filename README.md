@@ -70,6 +70,7 @@ Without Traefik, use the `compose.yaml` in the root and your own reverse proxy, 
 | `dashboard/` | Svelte. Static files that only use the admin API, and can be replaced |
 
 - [Public API](docs/api.md) and [admin API](docs/admin-api.md)
+- [Webhooks](docs/webhooks.md)
 - [Architecture decisions](docs/adr/) and [product decisions](docs/decisions/), with their reasons
 
 ## Not there yet

@@ -13,6 +13,8 @@ services:
       REQUIRE_ADMIN_2FA: ${REQUIRE_ADMIN_2FA:-true}
       SESSION_IDLE_DAYS: ${SESSION_IDLE_DAYS:-7}
       SESSION_MAX_DAYS: ${SESSION_MAX_DAYS:-30}
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
     volumes:
       - data:/data
     read_only: true
