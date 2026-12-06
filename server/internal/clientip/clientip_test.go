@@ -2,6 +2,7 @@ package clientip
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -53,5 +54,46 @@ func TestNoProxyByDefault(t *testing.T) {
 func TestBadConfiguration(t *testing.T) {
 	if _, err := New("10.0.0.0/8, traefik"); err == nil {
 		t.Error("accepted a host name")
+	}
+}
+
+func TestWarnOnUntrustedForwarding(t *testing.T) {
+	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) })
+	request := func(remote string, headers ...string) *http.Request {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.RemoteAddr = remote
+		for i := 0; i+1 < len(headers); i += 2 {
+			r.Header.Add(headers[i], headers[i+1])
+		}
+		return r
+	}
+	for name, c := range map[string]struct {
+		trusted string
+		req     *http.Request
+		warns   int
+	}{
+		"no proxy and no header":     {"", request("192.0.2.10:1000"), 0},
+		"a proxy that is not listed": {"", request("10.0.0.5:1000", "X-Forwarded-For", "203.0.113.7"), 1},
+		"another header of the kind": {"", request("10.0.0.5:1000", "X-Real-IP", "203.0.113.7"), 1},
+		"the listed proxy":           {"10.0.0.0/24", request("10.0.0.5:1000", "X-Forwarded-For", "203.0.113.7"), 0},
+		"another proxy than listed":  {"10.0.0.0/24", request("172.18.0.2:1000", "X-Forwarded-For", "203.0.113.7"), 1},
+	} {
+		r, err := New(c.trusted)
+		if err != nil {
+			t.Fatal(err)
+		}
+		warned := 0
+		h := r.WarnOnUntrustedForwarding(ok, func() { warned++ })
+		// Asked three times, it says it once.
+		for range 3 {
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, c.req)
+			if w.Code != 204 {
+				t.Errorf("%s: the request did not go through: %d", name, w.Code)
+			}
+		}
+		if warned != c.warns {
+			t.Errorf("%s: warned %d times, want %d", name, warned, c.warns)
+		}
 	}
 }

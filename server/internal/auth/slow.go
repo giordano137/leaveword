@@ -26,17 +26,10 @@ type failure struct {
 	last  time.Time
 }
 
-func (f *failures) delay(email string, now time.Time) time.Duration {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	x := f.seen[sha256.Sum256([]byte(email))]
-	if x.count < freeFailures || now.Sub(x.last) >= forgetAfter {
-		return 0
-	}
-	return min(500*time.Millisecond<<min(x.count-freeFailures, 8), maxDelay)
-}
-
-func (f *failures) add(email string, now time.Time) {
+// reserve counts an attempt at the moment it starts and says how long it has to wait for the ones
+// before it. Counting only after the password was checked would let a burst of attempts that start
+// together all see no failure yet. A right password ends the counting with clear.
+func (f *failures) reserve(email string, now time.Time) time.Duration {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.seen == nil {
@@ -51,13 +44,17 @@ func (f *failures) add(email string, now time.Time) {
 			}
 		}
 		if len(f.seen) >= maxTracked {
-			return // the limit per client still applies
+			return 0 // the limit per client still applies
 		}
 	}
 	if now.Sub(x.last) >= forgetAfter {
 		x.count = 0
 	}
 	f.seen[key] = failure{count: x.count + 1, last: now}
+	if x.count < freeFailures {
+		return 0
+	}
+	return min(500*time.Millisecond<<min(x.count-freeFailures, 8), maxDelay)
 }
 
 func (f *failures) clear(email string) {

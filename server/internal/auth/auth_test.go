@@ -5,6 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -163,5 +164,53 @@ func TestSignInAndSessions(t *testing.T) {
 	}
 	if good("") || good("made up") {
 		t.Error("accepted an unknown value")
+	}
+}
+
+// Attempts that start together are counted when they start, not when they have been checked. Else a burst of
+// wrong passwords sees no failure yet, and none of them waits.
+func TestSlowingCountsAttemptsThatAreStillRunning(t *testing.T) {
+	store, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "q.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	hash, _ := HashPassword(ctx, password)
+	if err := store.CreateFirstOwner(ctx, storage.Account{ID: "ada", Email: "ada@example.org", PasswordHash: hash}); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	a := &Service{Store: store, Lifetimes: Lifetimes{Idle: time.Hour, Max: time.Hour}, Now: func() time.Time { return now }}
+	var mu sync.Mutex
+	var waited []time.Duration
+	a.Wait = func(_ context.Context, d time.Duration) error {
+		mu.Lock()
+		defer mu.Unlock()
+		waited = append(waited, d)
+		return nil
+	}
+
+	const burst = 12
+	begin := make(chan struct{})
+	var wg sync.WaitGroup
+	for range burst {
+		wg.Go(func() {
+			<-begin
+			a.Authenticate(ctx, "ada@example.org", "a wrong password")
+		})
+	}
+	close(begin)
+	wg.Wait()
+
+	if want := burst - freeFailures; len(waited) != want {
+		t.Errorf("%d of %d attempts had to wait, want %d", len(waited), burst, want)
+	}
+	// The right password still gets in, after the pause, and ends the slowing.
+	if _, err := a.Authenticate(ctx, "ada@example.org", password); err != nil {
+		t.Errorf("the right password: %v", err)
+	}
+	waited = nil
+	if _, err := a.Authenticate(ctx, "ada@example.org", "a wrong password"); !errors.Is(err, ErrSignIn) || len(waited) != 0 {
+		t.Errorf("after signing in the counting starts again: %v, waited %v", err, waited)
 	}
 }

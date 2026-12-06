@@ -82,7 +82,8 @@ func NormalizeEmail(email string) string { return strings.ToLower(strings.TrimSp
 // the same time as a wrong password and gets the same answer.
 func (a *Service) Authenticate(ctx context.Context, email, password string) (storage.Account, error) {
 	email = NormalizeEmail(email)
-	if d := a.failures.delay(email, a.Now()); d > 0 && a.Wait != nil {
+	// Counted now, not after the check: see reserve.
+	if d := a.failures.reserve(email, a.Now()); d > 0 && a.Wait != nil {
 		if err := a.Wait(ctx, d); err != nil {
 			return storage.Account{}, err
 		}
@@ -101,7 +102,6 @@ func (a *Service) Authenticate(ctx context.Context, email, password string) (sto
 		return storage.Account{}, err
 	}
 	if !ok || !usable {
-		a.failures.add(email, a.Now())
 		return storage.Account{}, ErrSignIn
 	}
 	a.failures.clear(email)
