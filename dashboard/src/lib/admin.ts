@@ -15,6 +15,8 @@ export type State = {
   account?: { email: string; name: string; role: Role; hasKey?: boolean };
   next?: "add_key" | "use_key";
   secondFactorOff?: boolean;
+  /** A key can sign in on its own, for those who are not signed in. */
+  passkey?: boolean;
 };
 export type KeyInfo = { id: string; name: string; created: string; used?: string };
 export type FormInfo = {
@@ -125,6 +127,12 @@ export const admin = {
     await send("POST", "confirm", { credential });
   },
   confirmPassword: (password: string) => send("POST", "confirm", { password }),
+  /** A passkey alone signs in. The browser offers the keys it holds for this site, the person chooses one. */
+  async passkeySignIn(): Promise<State> {
+    const begun = await call<{ options: unknown; ceremony: string }>("POST", "session/passkey/begin");
+    const credential = await ask(() => useKey(begun.options));
+    return call<State>("POST", "session/passkey", { ceremony: begun.ceremony, credential });
+  },
   async useKey() {
     const options = await call("POST", "second/begin");
     const credential = await ask(() => useKey(options));

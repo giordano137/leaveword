@@ -6,7 +6,7 @@
   import { linkToken, type AuthScreen, type Screen } from "../lib/screens.ts";
   import { t } from "../lib/settings.svelte.ts";
 
-  let { screen, go, api, minPassword, codes, email, done }: {
+  let { screen, go, api, minPassword, codes, email, passkey, done }: {
     screen: AuthScreen | `invite/${string}`;
     go: (next: Screen) => void;
     api: Admin;
@@ -14,6 +14,8 @@
     codes: string[];
     /** Of the account that is signed in, if known. */
     email: string;
+    /** A key can sign in on its own: the server has keys, and this browser can use them. */
+    passkey: boolean;
     /** The server was asked: draw what follows. "next" is for the preview without a server. */
     done: (next: Screen, codes?: string[]) => void;
   } = $props();
@@ -112,6 +114,10 @@
           <label>{t("password")}<input name="password" type="password" required autocomplete="current-password" /></label>
           <button class="primary" disabled={busy}>{t("continue")}</button>
         </form>
+        {#if passkey}
+          <div class="or" role="separator"><span>{t("or")}</span></div>
+          <button type="button" class="second" disabled={busy} onclick={() => run("forms", () => api.passkeySignIn())}>{t("signInWithPasskey")}</button>
+        {/if}
       {:else if screen === "setup"}
         <h1>{t("setupTitle")}</h1>
         <p>{t("setupText")}</p>
@@ -268,6 +274,9 @@
   .primary:hover::after { translate: 110% 0; }
   .second { background: oklch(1 0 0 / 0.04); border: 1px solid oklch(1 0 0 / 0.32); }
   .second:hover { background: oklch(1 0 0 / 0.12); }
+  /* A line with a word in it: the other ways in come below the form. */
+  .or { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; color: var(--dim); font-size: 14px; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: oklch(1 0 0 / 0.14); }
   .link { display: block; margin: 14px auto 0; padding: 6px 10px; border: 0; background: none; color: var(--dim); text-decoration: underline; }
   .error { margin: -6px 0 16px; padding: 10px 12px; color: var(--ink); border: 1px solid var(--new); border-radius: 10px; }
   .card .error { margin: -4px 0 16px; color: var(--ink); }

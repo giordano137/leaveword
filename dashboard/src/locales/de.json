@@ -285,5 +285,6 @@
   "confirmPasswordText": "Dafür brauchst du eine frische Anmeldung. Gib dein Passwort ein. Was du gerade tust, bleibt, wie es ist.",
   "confirmButton": "Bestätigen",
   "err_key_required": "Dieses Konto bestätigt mit seinem Schlüssel, nicht mit dem Passwort.",
-  "err_no_key": "Dieses Konto hat keinen Schlüssel. Bestätige mit dem Passwort."
+  "err_no_key": "Dieses Konto hat keinen Schlüssel. Bestätige mit dem Passwort.",
+  "signInWithPasskey": "Mit Passkey anmelden"
 }
