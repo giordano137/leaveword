@@ -93,6 +93,9 @@ WEBHOOK_TOKEN=tk_...    # only if your ntfy server asks for a login
 form as its title, "3 new messages" as its text, and opens the form in the dashboard when you tap it.
 The text is in English. Everything else on this page (batching, tries, answers) applies as well.
 
+In the ntfy app, subscribe to the topic on **your** server. The app suggests ntfy.sh first, and a
+subscription there never sees what your server receives.
+
 Anyone who knows the topic can read what is sent to it and write to it, on a server without access
 control. The notification holds no message text, but it does say that there is news and links to your
 dashboard, which asks for a sign-in. Use a topic that nobody guesses, or protect it with a token.
