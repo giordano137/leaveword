@@ -58,7 +58,7 @@ dashboard gives you the code for your page:
 <leave-word form="FORM_ID"></leave-word>
 ```
 
-With another reverse proxy, or without Docker's help from Traefik, see
+Without Traefik, use the `compose.yaml` in the root and your own reverse proxy, see
 [self-hosting](docs/self-hosting.md).
 
 ## How it is built
