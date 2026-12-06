@@ -12,7 +12,7 @@ export type Access = "manage" | "edit" | "read";
 export type State = {
   setup?: boolean;
   minPassword?: number;
-  account?: { email: string; name: string; role: Role };
+  account?: { email: string; name: string; role: Role; hasKey?: boolean };
   next?: "add_key" | "use_key";
   secondFactorOff?: boolean;
 };
@@ -57,7 +57,28 @@ export class Failed extends Error {
   }
 }
 
+/** Asks the person to confirm that it is them, true once they did. The page sets it. */
+let confirmer: (() => Promise<boolean>) | undefined;
+export function onConfirm(ask: (() => Promise<boolean>) | undefined) {
+  confirmer = ask;
+}
+
+/**
+ * A change that asks for a recent sign-in has changed nothing when the server refuses it. So the person
+ * is asked in place and the same request is sent once more, and what they had typed is still there.
+ */
 async function call<T = unknown>(method: string, path: string, body?: object): Promise<T> {
+  try {
+    return await send<T>(method, path, body);
+  } catch (error) {
+    if (error instanceof Failed && error.code === "sign_in_again" && confirmer && (await confirmer())) {
+      return send<T>(method, path, body);
+    }
+    throw error;
+  }
+}
+
+async function send<T = unknown>(method: string, path: string, body?: object): Promise<T> {
   let response: Response;
   try {
     // Relative, so that the server may sit below a prefix.
@@ -97,6 +118,13 @@ export const admin = {
     const credential = await ask(() => createKey(options));
     return (await call<{ recoveryCodes?: string[] }>("POST", "keys", { name, credential })).recoveryCodes;
   },
+  // Confirming never asks to confirm again, so it goes around the repeat in call().
+  async confirmKey() {
+    const options = await send("POST", "confirm/begin");
+    const credential = await ask(() => useKey(options));
+    await send("POST", "confirm", { credential });
+  },
+  confirmPassword: (password: string) => send("POST", "confirm", { password }),
   async useKey() {
     const options = await call("POST", "second/begin");
     const credential = await ask(() => useKey(options));

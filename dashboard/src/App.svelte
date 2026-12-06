@@ -1,12 +1,13 @@
 <script lang="ts">
   import Auth from "./auth/Auth.svelte";
   import AccountMenu from "./components/AccountMenu.svelte";
+  import Confirm from "./components/Confirm.svelte";
   import Logo from "./components/Logo.svelte";
   import Account from "./pages/Account.svelte";
   import Accounts from "./pages/Accounts.svelte";
   import FormPage from "./pages/FormPage.svelte";
   import Forms from "./pages/Forms.svelte";
-  import { admin, type Admin, type State } from "./lib/admin.ts";
+  import { admin, onConfirm, type Admin, type State } from "./lib/admin.ts";
   import { isStaff } from "./lib/roles.ts";
   import { errorText } from "./lib/errors.ts";
   import { isAuth, linkToken, screenFor, screenFromHash, type Screen } from "./lib/screens.ts";
@@ -23,6 +24,20 @@
   let session = $state.raw<State | null>(null);
   let codes = $state.raw<string[]>([]);
   let unreachable = $state(false);
+
+  // A change that asks for a recent sign-in opens the dialog over the page, and goes on once the person
+  // has confirmed. Several of them at once share one question.
+  let confirming = $state<((ok: boolean) => void) | null>(null);
+  let waiting: Promise<boolean> | undefined;
+  onConfirm(() =>
+    (waiting ??= new Promise<boolean>((resolve) => {
+      confirming = (ok) => {
+        confirming = null;
+        waiting = undefined;
+        resolve(ok);
+      };
+    })),
+  );
 
   const screen = $derived<Screen>(codes.length ? "codes" : preview || !session ? wanted : screenFor(session, wanted));
 
@@ -104,6 +119,13 @@
     {/if}
     {#if preview}<p class="dim note">{t("mockData")}</p>{/if}
   </main>
+{/if}
+
+{#if confirming}
+  <Confirm {api} hasKey={session?.account?.hasKey ?? false} finish={confirming} {signOut} />
+{:else if preview && location.hash.startsWith("#confirm")}
+  <!-- Only in development: the dialog without a server, with #confirm-key or #confirm-password. -->
+  <Confirm {api} hasKey={location.hash === "#confirm-key"} finish={() => {}} {signOut} />
 {/if}
 
 <style>
