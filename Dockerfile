@@ -48,6 +48,8 @@ RUN set -eu; \
 
 FROM gcr.io/distroless/base-debian13:nonroot@sha256:b829eafe301110cc1d4e506c54a34d3bec972934911e26c10cbd2900f85ab252
 COPY --from=server /out/leaveword /usr/local/bin/leaveword
+# The licences of what is built in ask that their text goes with the program.
+COPY THIRD_PARTY_NOTICES.md /usr/share/doc/leaveword/THIRD_PARTY_NOTICES.md
 # A new named volume takes over the owner of this directory.
 COPY --from=server --chown=nonroot:nonroot /out/data /data
 ENV DATABASE_PATH=/data/leaveword.db LISTEN_ADDR=0.0.0.0:8080
