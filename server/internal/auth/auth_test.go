@@ -71,7 +71,7 @@ func TestSignInAndSessions(t *testing.T) {
 	}
 	defer store.Close()
 	hash, _ := HashPassword(ctx, password)
-	if err := store.CreateFirstAdmin(ctx, storage.Account{ID: "ada", Email: "ada@example.org", PasswordHash: hash}); err != nil {
+	if err := store.CreateFirstOwner(ctx, storage.Account{ID: "ada", Email: "ada@example.org", PasswordHash: hash}); err != nil {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)

@@ -53,7 +53,7 @@ func TestResetPasswordPrintsALink(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	if err := s.CreateFirstAdmin(ctx, storage.Account{ID: "ada", Email: "ada@example.org", Name: "Ada", PasswordHash: "old"}); err != nil {
+	if err := s.CreateFirstOwner(ctx, storage.Account{ID: "ada", Email: "ada@example.org", Name: "Ada", PasswordHash: "old"}); err != nil {
 		t.Fatal(err)
 	}
 	env := func(name string) string {
@@ -76,5 +76,39 @@ func TestResetPasswordPrintsALink(t *testing.T) {
 	}
 	if a, err := s.Account(ctx, "ada"); err != nil || a.PasswordHash != "new" {
 		t.Errorf("account = %+v, %v", a, err)
+	}
+}
+
+func TestMakeOwner(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "q.db")
+	s, err := sqlite.Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	for _, a := range []storage.Account{
+		{ID: "ada", Email: "ada@example.org", Name: "Ada", PasswordHash: "h", Role: storage.RoleOwner},
+		{ID: "ben", Email: "ben@example.org", Name: "Ben", PasswordHash: "h", Role: storage.RoleMember},
+	} {
+		if err := s.CreateAccount(ctx, a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	env := func(name string) string { return map[string]string{"DATABASE_PATH": path}[name] }
+	out := &bytes.Buffer{}
+	if err := run(ctx, []string{"account", "make-owner", "nobody@example.org"}, env, out); err == nil {
+		t.Error("named a nobody owner")
+	}
+	if err := run(ctx, []string{"account", "make-owner", " Ben@Example.org "}, env, out); err != nil {
+		t.Fatal(err)
+	}
+	for id, role := range map[string]string{"ada": storage.RoleAdmin, "ben": storage.RoleOwner} {
+		if a, err := s.Account(ctx, id); err != nil || a.Role != role {
+			t.Errorf("%s = %+v, %v, want %s", id, a, err, role)
+		}
+	}
+	if !strings.Contains(out.String(), "ben@example.org is the owner now") {
+		t.Errorf("output = %q", out)
 	}
 }

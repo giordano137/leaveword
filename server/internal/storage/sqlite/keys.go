@@ -107,11 +107,11 @@ func (s *Store) RemoveSecondFactor(ctx context.Context, accountID string) error 
 	return tx.Commit()
 }
 
-// EndSessionsOfUnprotectedAdmins signs out admins without a key.
+// EndSessionsOfUnprotectedAdmins signs out owners and admins without a key.
 func (s *Store) EndSessionsOfUnprotectedAdmins(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx,
 		`DELETE FROM sessions WHERE account_id IN (
-		   SELECT a.id FROM accounts a WHERE a.role = 'admin'
+		   SELECT a.id FROM accounts a WHERE a.role IN ('owner', 'admin')
 		     AND NOT EXISTS (SELECT 1 FROM keys k WHERE k.account_id = a.id))`)
 	return err
 }

@@ -39,18 +39,60 @@ func TestNameAndRetention(t *testing.T) {
 }
 
 func TestAllowed(t *testing.T) {
-	for role, want := range map[string][6]bool{
-		// unassigned: read, handle, manage; assigned: the same
-		"admin":  {true, true, true, true, true, true},
-		"editor": {false, false, false, true, true, false},
-		"viewer": {false, false, false, true, false, false},
+	// the role on the form: none, editor, viewer; read, handle, manage
+	type row struct{ none, editor, viewer [3]bool }
+	all, nothing := [3]bool{true, true, true}, [3]bool{}
+	for role, want := range map[string]row{
+		"owner":  {all, all, all},
+		"admin":  {all, all, all},
+		"member": {nothing, [3]bool{true, true, false}, [3]bool{true, false, false}},
 		"":       {},
 	} {
-		for i, ok := range want {
-			if Allowed(role, i >= 3, Action(i%3)) != ok {
-				t.Errorf("%q, assigned %v, action %d", role, i >= 3, i%3)
+		for form, wants := range map[string][3]bool{"": want.none, "editor": want.editor, "viewer": want.viewer} {
+			for action, ok := range wants {
+				if Allowed(role, form, Action(action)) != ok {
+					t.Errorf("role %q, on the form %q, action %d: want %v", role, form, action, ok)
+				}
 			}
 		}
+	}
+	// A form role that does not exist gives nothing, also the one kept for later.
+	for _, form := range []string{"manager", "owner", "nonsense"} {
+		if Allowed("member", form, Read) {
+			t.Errorf("a member with the form role %q may read", form)
+		}
+	}
+}
+
+func TestRanks(t *testing.T) {
+	roles := []string{"owner", "admin", "member"}
+	// who may act on whom: only on a lower rank, never on the own
+	for i, actor := range roles {
+		for j, target := range roles {
+			if got, want := MayManage(actor, target), i < j; got != want {
+				t.Errorf("%s manages %s: %v, want %v", actor, target, got, want)
+			}
+		}
+	}
+	// a role that does not exist neither acts nor is acted on
+	for _, other := range []string{"", "root", "editor", "viewer"} {
+		if MayManage(other, "member") || MayManage("owner", other) {
+			t.Errorf("role %q takes part", other)
+		}
+	}
+	// who may give which role: only below the own, and never owner
+	for actor, want := range map[string][3]bool{"owner": {false, true, true}, "admin": {false, false, true}, "member": {}, "": {}} {
+		for i, role := range roles {
+			if MayGrant(actor, role) != want[i] {
+				t.Errorf("%q gives %s: %v", actor, role, want[i])
+			}
+		}
+		if MayGrant(actor, "") || MayGrant(actor, "root") {
+			t.Errorf("%q gives a role that does not exist", actor)
+		}
+	}
+	if !Staff("owner") || !Staff("admin") || Staff("member") || Staff("") {
+		t.Error("staff are owners and admins")
 	}
 }
 

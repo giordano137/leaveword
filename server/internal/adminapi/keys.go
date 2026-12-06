@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/giordano137/leaveword/server/internal/auth"
+	"github.com/giordano137/leaveword/server/internal/forms"
 	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
@@ -178,7 +179,7 @@ func (a *API) deleteKey(w http.ResponseWriter, r *http.Request, s storage.Sessio
 		reply(w, http.StatusNotFound, "unknown_key")
 		return
 	}
-	err = a.Store.DeleteKey(r.Context(), account.ID, id, account.Role == storage.RoleAdmin && a.RequireSecondFactor)
+	err = a.Store.DeleteKey(r.Context(), account.ID, id, forms.Staff(account.Role) && a.RequireSecondFactor)
 	switch {
 	case errors.Is(err, storage.ErrNotFound):
 		reply(w, http.StatusNotFound, "unknown_key")

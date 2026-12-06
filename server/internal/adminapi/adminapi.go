@@ -42,9 +42,9 @@ type API struct {
 	Clients clientip.Resolver
 	Log     *slog.Logger
 
-	SetupToken          string // only used while there is no admin
+	SetupToken          string // only used while there is no owner
 	Own                 string // origin of the server, empty without PUBLIC_URL
-	RequireSecondFactor bool   // for admins
+	RequireSecondFactor bool   // for owners and admins
 }
 
 // Store is what the handlers need from the database.
@@ -90,15 +90,16 @@ func (a *API) routes() []route {
 		{"POST password", a.full(a.changePassword)},
 		{"POST link", a.showLink},
 		{"POST link/accept", a.acceptLink},
-		{"GET accounts", a.full(a.admin(a.accounts))},
-		{"POST invitations", a.full(a.admin(a.invite))},
-		{"DELETE invitations/{lid}", a.full(a.admin(a.withdraw))},
-		{"PUT accounts/{aid}", a.full(a.admin(a.setAccess))},
-		{"DELETE accounts/{aid}", a.full(a.admin(a.deleteAccount))},
-		{"POST accounts/{aid}/disable", a.full(a.admin(a.disable))},
-		{"POST accounts/{aid}/enable", a.full(a.admin(a.enable))},
-		{"DELETE accounts/{aid}/sessions", a.full(a.admin(a.signOutAccount))},
-		{"POST accounts/{aid}/reset", a.full(a.admin(a.reset))},
+		{"GET accounts", a.full(a.staff(a.accounts))},
+		{"POST invitations", a.full(a.staff(a.invite))},
+		{"DELETE invitations/{lid}", a.full(a.staff(a.withdraw))},
+		{"PUT accounts/{aid}", a.full(a.staff(a.setAccess))},
+		{"DELETE accounts/{aid}", a.full(a.staff(a.deleteAccount))},
+		{"POST accounts/{aid}/disable", a.full(a.staff(a.disable))},
+		{"POST accounts/{aid}/enable", a.full(a.staff(a.enable))},
+		{"DELETE accounts/{aid}/sessions", a.full(a.staff(a.signOutAccount))},
+		{"POST accounts/{aid}/reset", a.full(a.staff(a.reset))},
+		{"POST accounts/{aid}/owner", a.full(a.ownerOnly(a.handOver))},
 		{"GET forms", a.full(a.listForms)},
 		{"POST forms", a.full(a.createForm)},
 		{"PUT forms/{id}", a.full(a.form(forms.Manage, a.updateForm))},
@@ -181,10 +182,10 @@ type accountInfo struct {
 
 // state tells the dashboard which screen to show.
 type state struct {
-	Setup   bool         `json:"setup,omitempty"`   // there is no admin yet
+	Setup   bool         `json:"setup,omitempty"`   // there is no owner yet
 	Account *accountInfo `json:"account,omitempty"` // only after a full sign-in
 	Next    string       `json:"next,omitempty"`    // "add_key" or "use_key" after the password
-	// Admins run without a second factor, the dashboard says so.
+	// Owners and admins run without a second factor, the dashboard says so.
 	SecondFactorOff bool `json:"secondFactorOff,omitempty"`
 	MinPassword     int  `json:"minPassword,omitempty"` // during setup
 }
@@ -198,7 +199,7 @@ func (a *API) signedInState(stage string, account storage.Account, hasKey bool) 
 	}
 	return state{
 		Account:         &accountInfo{account.Email, account.Name, account.Role, account.Language, account.Theme},
-		SecondFactorOff: account.Role == storage.RoleAdmin && !a.RequireSecondFactor && !hasKey,
+		SecondFactorOff: forms.Staff(account.Role) && !a.RequireSecondFactor && !hasKey,
 	}
 }
 
@@ -210,9 +211,9 @@ func (a *API) minPassword() int {
 }
 
 func (a *API) state(w http.ResponseWriter, r *http.Request) {
-	has, err := a.Store.HasAdmin(r.Context())
+	has, err := a.Store.HasOwner(r.Context())
 	if err != nil {
-		a.fail(w, "look for an admin", err)
+		a.fail(w, "look for the owner", err)
 		return
 	}
 	if !has {
@@ -269,9 +270,9 @@ func (a *API) setup(w http.ResponseWriter, r *http.Request) {
 	if !a.read(w, r, &in) {
 		return
 	}
-	has, err := a.Store.HasAdmin(r.Context())
+	has, err := a.Store.HasOwner(r.Context())
 	if err != nil {
-		a.fail(w, "look for an admin", err)
+		a.fail(w, "look for the owner", err)
 		return
 	}
 	if has {
@@ -303,17 +304,17 @@ func (a *API) setup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	account := storage.Account{ID: strings.ToLower(rand.Text()), Email: email, Name: name,
-		PasswordHash: hash, Role: storage.RoleAdmin, CreatedAt: a.Auth.Now()}
-	err = a.Store.CreateFirstAdmin(r.Context(), account)
+		PasswordHash: hash, Role: storage.RoleOwner, CreatedAt: a.Auth.Now()}
+	err = a.Store.CreateFirstOwner(r.Context(), account)
 	if errors.Is(err, storage.ErrExists) {
 		reply(w, http.StatusConflict, "setup_closed")
 		return
 	}
 	if err != nil {
-		a.fail(w, "create the first admin", err)
+		a.fail(w, "create the owner", err)
 		return
 	}
-	a.Log.Info("the first admin was created, SETUP_TOKEN has no effect any more and can be removed")
+	a.Log.Info("the owner was created, SETUP_TOKEN has no effect any more and can be removed")
 	a.start(w, r, account, http.StatusCreated)
 }
 
@@ -349,9 +350,9 @@ func (a *API) start(w http.ResponseWriter, r *http.Request, account storage.Acco
 		a.fail(w, "list keys", err)
 		return
 	}
-	// Whoever has a key needs it, also where admins may do without one.
+	// Whoever has a key needs it, also where owners and admins may do without one.
 	stage := storage.StageFull
-	if len(keys) > 0 || account.Role == storage.RoleAdmin && a.RequireSecondFactor {
+	if len(keys) > 0 || forms.Staff(account.Role) && a.RequireSecondFactor {
 		stage = storage.StagePassword
 	}
 	if err := a.end(r); err != nil {
@@ -467,27 +468,27 @@ func device(userAgent string) string {
 	return strings.Trim(browser+", "+system, ", ")
 }
 
-// CheckSetup prepares setup at start. Without an admin it returns the token to
+// CheckSetup prepares setup at start. Without an owner it returns the token to
 // use: the configured one, or a new one that is written to the log.
 func CheckSetup(ctx context.Context, store storage.Accounts, configured string, log *slog.Logger) (string, error) {
 	if configured != "" && len(configured) < 32 {
 		return "", errors.New("SETUP_TOKEN needs at least 32 characters")
 	}
-	has, err := store.HasAdmin(ctx)
+	has, err := store.HasOwner(ctx)
 	switch {
 	case err != nil:
 		return "", err
 	case has:
 		if configured != "" {
-			log.Warn("an admin exists, SETUP_TOKEN has no effect and should be removed: an empty database would accept it again")
+			log.Warn("the owner exists, SETUP_TOKEN has no effect and should be removed: an empty database would accept it again")
 		}
 		return "", nil
 	case configured != "":
-		log.Info("no admin yet, setup asks for SETUP_TOKEN")
+		log.Info("no owner yet, setup asks for SETUP_TOKEN")
 		return configured, nil
 	}
 	token := rand.Text() + rand.Text()
-	log.Info("no admin yet, use this token for setup", "token", token)
+	log.Info("no owner yet, use this token for setup", "token", token)
 	return token, nil
 }
 

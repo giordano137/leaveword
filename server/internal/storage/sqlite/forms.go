@@ -15,6 +15,7 @@ func (s *Store) Overview(ctx context.Context, accountID string) ([]storage.Overv
 	const open = "FROM submissions s WHERE s.form_id = f.id AND s.done_at IS NULL AND NOT s.suspect"
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT f.id, f.name, f.origins, f.retention_months, f.version, f.page_enabled, f.slug, f.imprint_url, f.privacy_url,
+		   COALESCE((SELECT a.role FROM form_access a WHERE a.account_id = ?1 AND a.form_id = f.id), ''),
 		   (SELECT COUNT(*) `+open+`),
 		   (SELECT s.message `+open+` ORDER BY s.id DESC LIMIT 1),
 		   (SELECT s.created_at `+open+` ORDER BY s.id DESC LIMIT 1)
@@ -31,7 +32,7 @@ func (s *Store) Overview(ctx context.Context, accountID string) ([]storage.Overv
 		var origins []byte
 		var latest sql.NullString
 		var at sql.NullInt64
-		if err := rows.Scan(&o.ID, &o.Name, &origins, &o.RetentionMonths, &o.Version, &o.PageEnabled, &o.Slug, &o.ImprintURL, &o.PrivacyURL, &o.Open, &latest, &at); err != nil {
+		if err := rows.Scan(&o.ID, &o.Name, &origins, &o.RetentionMonths, &o.Version, &o.PageEnabled, &o.Slug, &o.ImprintURL, &o.PrivacyURL, &o.Role, &o.Open, &latest, &at); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal(origins, &o.Origins); err != nil {
@@ -102,17 +103,21 @@ func (s *Store) Expiring(ctx context.Context, id string, months int, now time.Ti
 	return n, err
 }
 
-// GrantForm gives an account access to a form.
-func (s *Store) GrantForm(ctx context.Context, accountID, formID string) error {
+// GrantForm gives an account a role on a form, or changes it.
+func (s *Store) GrantForm(ctx context.Context, accountID, formID, role string) error {
 	_, err := s.db.ExecContext(ctx,
-		"INSERT INTO form_access (account_id, form_id) VALUES (?, ?) ON CONFLICT DO NOTHING", accountID, formID)
+		"INSERT INTO form_access (account_id, form_id, role) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET role = excluded.role",
+		accountID, formID, role)
 	return err
 }
 
-// HasForm reports whether a form was given to an account.
-func (s *Store) HasForm(ctx context.Context, accountID, formID string) (bool, error) {
-	var found bool
+// FormRole returns what an account was given on a form, empty if nothing.
+func (s *Store) FormRole(ctx context.Context, accountID, formID string) (string, error) {
+	var role string
 	err := s.db.QueryRowContext(ctx,
-		"SELECT EXISTS (SELECT 1 FROM form_access WHERE account_id = ? AND form_id = ?)", accountID, formID).Scan(&found)
-	return found, err
+		"SELECT role FROM form_access WHERE account_id = ? AND form_id = ?", accountID, formID).Scan(&role)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return role, err
 }

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 const (
@@ -113,17 +115,48 @@ const (
 	Manage               // settings, design, deleting
 )
 
-// Allowed is the one place that decides (ADR 0003). assigned says whether the
-// form was given to the account. Whoever may not even read a form must not
-// learn that it exists.
-func Allowed(role string, assigned bool, action Action) bool {
+// Allowed is the one place that decides what an account may do with a form
+// (ADR 0022). formRole is what the account was given on this form, empty if
+// nothing. Whoever may not even read a form must not learn that it exists.
+func Allowed(role, formRole string, action Action) bool {
 	switch role {
-	case "admin":
+	case storage.RoleOwner, storage.RoleAdmin:
 		return true
-	case "editor":
-		return assigned && action != Manage
-	case "viewer":
-		return assigned && action == Read
+	case storage.RoleMember:
+		switch formRole {
+		case storage.FormEditor:
+			return action != Manage
+		case storage.FormViewer:
+			return action == Read
+		}
 	}
 	return false
+}
+
+// Staff are the accounts that see and manage every form.
+func Staff(role string) bool { return role == storage.RoleOwner || role == storage.RoleAdmin }
+
+// Rank orders the roles of accounts. Zero is no role. Everyone manages the
+// level below (ADR 0022).
+func Rank(role string) int {
+	switch role {
+	case storage.RoleOwner:
+		return 3
+	case storage.RoleAdmin:
+		return 2
+	case storage.RoleMember:
+		return 1
+	}
+	return 0
+}
+
+// MayManage says whether an account with the role actor may change, disable,
+// delete, reset or sign out one with the role target: only a lower one.
+func MayManage(actor, target string) bool { return Rank(target) > 0 && Rank(actor) > Rank(target) }
+
+// MayGrant says whether an account with the role actor may give the role
+// (inviting, changing): only one below its own. Nobody is made owner this way,
+// the owner hands over.
+func MayGrant(actor, role string) bool {
+	return role != storage.RoleOwner && Rank(role) > 0 && Rank(actor) > Rank(role)
 }

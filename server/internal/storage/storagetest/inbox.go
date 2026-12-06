@@ -11,7 +11,7 @@ import (
 
 func inbox(t *testing.T, s storage.Store) {
 	create(t, s, "f", "other")
-	must(t, s.CreateFirstAdmin(ctx, account("ada", "")))
+	must(t, s.CreateFirstOwner(ctx, account("ada", "")))
 	reader := storage.Reader{AccountID: "ada", Since: start}
 	put := func(formID, intent, message, email, page string, at time.Time, suspect bool) {
 		must(t, s.Add(ctx, formID, submission.Submission{Intent: intent, Message: message, Email: email, Page: page}, at, suspect))

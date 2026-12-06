@@ -6,11 +6,20 @@ import (
 	"time"
 )
 
-// Roles of an account (ADR 0003).
+// Roles of an account (ADR 0022). There is one owner, who stays until they
+// hand over.
 const (
+	RoleOwner  = "owner"
 	RoleAdmin  = "admin"
-	RoleEditor = "editor"
-	RoleViewer = "viewer"
+	RoleMember = "member"
+)
+
+// What a member is given on one form. FormManager is kept for later and is not
+// handed out.
+const (
+	FormEditor  = "editor"
+	FormViewer  = "viewer"
+	FormManager = "manager"
 )
 
 // Stages of a session (ADR 0015).
@@ -20,10 +29,14 @@ const (
 )
 
 var (
-	// ErrExists is returned when an email address is taken or an admin exists.
+	// ErrExists is returned when an email address is taken or an owner exists.
 	ErrExists = errors.New("already exists")
-	// ErrLastAdmin is returned when a change would leave no active admin.
-	ErrLastAdmin = errors.New("the last active admin cannot be removed")
+	// ErrOwner is returned when a change would touch the owner. They hand over
+	// first, or the server command names a new one.
+	ErrOwner = errors.New("the owner cannot be changed, disabled or deleted")
+	// ErrHandOver is returned when the owner would hand over to someone who is
+	// not an active admin.
+	ErrHandOver = errors.New("ownership goes to an active admin")
 )
 
 // Account is a person who may use the dashboard.
@@ -54,17 +67,26 @@ type Session struct {
 // Accounts is the part of Store about people and their sessions. Every check
 // that guards a change happens atomically with it.
 type Accounts interface {
-	// CreateFirstAdmin saves an admin only while no admin exists, else ErrExists.
-	CreateFirstAdmin(ctx context.Context, a Account) error
-	// HasAdmin says whether setup is closed. A disabled admin counts.
-	HasAdmin(ctx context.Context) (bool, error)
+	// CreateFirstOwner saves the owner only while there is none, else ErrExists.
+	CreateFirstOwner(ctx context.Context, a Account) error
+	// HasOwner says whether setup is closed.
+	HasOwner(ctx context.Context) (bool, error)
 	// CreateAccount returns ErrExists for a taken email address.
 	CreateAccount(ctx context.Context, a Account) error
 	Account(ctx context.Context, id string) (Account, error)
 	AccountByEmail(ctx context.Context, email string) (Account, error)
 
-	// SetRole and Disable return ErrLastAdmin rather than leaving no active admin.
+	// SetRole and Disable return ErrOwner for the owner. Nobody becomes owner
+	// through SetRole, see HandOver.
 	SetRole(ctx context.Context, id, role string) error
+	// HandOver makes an active admin the owner and the owner an admin. The
+	// sessions of the new owner end, those of the old one except the one to
+	// keep, which may be nil. It returns ErrHandOver if from is not the owner
+	// or to is not an active admin.
+	HandOver(ctx context.Context, from, to string, keep []byte) error
+	// MakeOwner names the owner without asking who it is now. It is for the
+	// server command. The account has to exist and be active.
+	MakeOwner(ctx context.Context, id string) error
 	// Disable also ends all sessions of the account.
 	Disable(ctx context.Context, id string, at time.Time) error
 	Enable(ctx context.Context, id string) error

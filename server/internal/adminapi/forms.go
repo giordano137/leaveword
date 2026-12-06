@@ -28,15 +28,15 @@ func (a *API) form(action forms.Action, next formHandler) signedIn {
 			a.fail(w, "load form", err)
 			return
 		}
-		assigned, err := a.Store.HasForm(r.Context(), account.ID, f.ID)
+		given, err := a.Store.FormRole(r.Context(), account.ID, f.ID)
 		if err != nil {
 			a.fail(w, "check access", err)
 			return
 		}
 		switch {
-		case !forms.Allowed(account.Role, assigned, forms.Read):
+		case !forms.Allowed(account.Role, given, forms.Read):
 			reply(w, http.StatusNotFound, "unknown_form")
-		case !forms.Allowed(account.Role, assigned, action):
+		case !forms.Allowed(account.Role, given, action):
 			reply(w, http.StatusForbidden, "not_allowed")
 		default:
 			next(w, r, s, account, f)
@@ -55,6 +55,7 @@ type formInfo struct {
 	Slug            string     `json:"slug"`
 	ImprintURL      string     `json:"imprintUrl"`
 	PrivacyURL      string     `json:"privacyUrl"`
+	Access          string     `json:"access"` // what you may do here: "manage", "edit" or "read"
 	Open            int        `json:"open"`
 	Unread          int        `json:"unread"`
 	Latest          string     `json:"latest,omitempty"`
@@ -75,7 +76,7 @@ func (a *API) info(f storage.Form) formInfo {
 
 func (a *API) listForms(w http.ResponseWriter, r *http.Request, _ storage.Session, account storage.Account) {
 	only := account.ID
-	if account.Role == storage.RoleAdmin {
+	if forms.Staff(account.Role) {
 		only = ""
 	}
 	list, err := a.Store.Overview(r.Context(), only)
@@ -92,6 +93,14 @@ func (a *API) listForms(w http.ResponseWriter, r *http.Request, _ storage.Sessio
 	for _, o := range list {
 		i := a.info(o.Form)
 		i.Open, i.Unread = o.Open, unread[o.ID]
+		switch {
+		case forms.Allowed(account.Role, o.Role, forms.Manage):
+			i.Access = "manage"
+		case forms.Allowed(account.Role, o.Role, forms.Handle):
+			i.Access = "edit"
+		default:
+			i.Access = "read"
+		}
 		if !o.LatestAt.IsZero() {
 			// A beginning is enough for the list.
 			runes := []rune(o.Latest)
@@ -118,7 +127,7 @@ func settings(w http.ResponseWriter, name string, origins []string) (string, []s
 }
 
 func (a *API) createForm(w http.ResponseWriter, r *http.Request, _ storage.Session, account storage.Account) {
-	if !forms.Allowed(account.Role, false, forms.Manage) {
+	if !forms.Allowed(account.Role, "", forms.Manage) {
 		reply(w, http.StatusForbidden, "not_allowed")
 		return
 	}
