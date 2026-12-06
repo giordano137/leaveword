@@ -65,7 +65,7 @@ export function webLink(value: string | undefined): string | undefined {
   return value && /^https?:\/\//i.test(value) ? value : undefined;
 }
 
-/** A logo comes from the quietform server itself, or as image data in a preview. */
+/** A logo comes from the leaveword server itself, or as image data in a preview. */
 export function logo(value: string | undefined, base: URL): string | undefined {
   if (!value) return undefined;
   if (/^data:image\/(png|webp|svg\+xml)[;,]/.test(value)) return value;

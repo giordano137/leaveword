@@ -1,16 +1,16 @@
-/* Websites adjust the look with --qf-accent, --qf-on-accent, --qf-bg and --qf-text. */
-:host { display:block; container-type:inline-size; text-align:start; max-width:var(--qf-max-width,560px); font-size:.94em; }
+/* Websites adjust the look with --lw-accent, --lw-on-accent, --lw-bg and --lw-text. */
+:host { display:block; container-type:inline-size; text-align:start; max-width:var(--lw-max-width,560px); font-size:.94em; }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
 
-.card { --accent:var(--qf-accent,var(--qf-form-accent,#0b6e75)); --on-accent:var(--qf-on-accent,var(--qf-form-on-accent,#fff));
-  --bg:var(--qf-bg,var(--host-bg,#fff)); --text:var(--qf-text,var(--host-text,#17202a));
+.card { --accent:var(--lw-accent,var(--lw-form-accent,#0b6e75)); --on-accent:var(--lw-on-accent,var(--lw-form-on-accent,#fff));
+  --bg:var(--lw-bg,var(--host-bg,#fff)); --text:var(--lw-text,var(--host-text,#17202a));
   --soft:color-mix(in oklab,var(--accent) 7%,var(--bg)); --edge:color-mix(in oklab,var(--text) 13%,var(--bg)); --dim:color-mix(in oklab,var(--text) 68%,var(--bg));
   position:relative; isolation:isolate; overflow:hidden; border-radius:20px; background:var(--bg); color:var(--text); line-height:1.5;
   box-shadow:0 0 0 1px var(--edge),0 2px 4px color-mix(in oklab,var(--text) 5%,transparent),0 30px 60px -30px color-mix(in oklab,var(--accent) 45%,transparent); }
 /* A darker page needs a lighter default accent to stay readable. */
-:host([data-dark]) .card { --accent:var(--qf-accent,var(--qf-form-accent-dark,#6ccbd3)); --on-accent:var(--qf-on-accent,var(--qf-form-on-accent-dark,#06201f)); }
-header { position:relative; isolation:isolate; padding:clamp(16px,4cqi,22px); background:radial-gradient(120% 160% at 100% 0,color-mix(in oklab,var(--qf-accent,var(--qf-form-tint,var(--accent))) 30%,var(--bg)),color-mix(in oklab,var(--qf-accent,var(--qf-form-tint,var(--accent))) 8%,var(--bg)) 65%); }
+:host([data-dark]) .card { --accent:var(--lw-accent,var(--lw-form-accent-dark,#6ccbd3)); --on-accent:var(--lw-on-accent,var(--lw-form-on-accent-dark,#06201f)); }
+header { position:relative; isolation:isolate; padding:clamp(16px,4cqi,22px); background:radial-gradient(120% 160% at 100% 0,color-mix(in oklab,var(--lw-accent,var(--lw-form-tint,var(--accent))) 30%,var(--bg)),color-mix(in oklab,var(--lw-accent,var(--lw-form-tint,var(--accent))) 8%,var(--bg)) 65%); }
 header::before { content:""; position:absolute; inset:0; z-index:-1; background:radial-gradient(color-mix(in oklab,var(--text) 22%,transparent) 1px,transparent 1.5px) 0 0/18px 18px; mask-image:radial-gradient(90% 100% at 85% 0,#000,transparent 75%); }
 /* Beside the text: asked for, or by itself for a compact logo where there is room (ADR 0017). */
 header.side { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:14px; align-content:center; align-items:center; }
@@ -92,7 +92,7 @@ dd { margin:0; color:var(--text); overflow-wrap:anywhere; white-space:pre-wrap; 
 .done > svg path { animation-delay:.45s; }
 @keyframes draw { to { stroke-dashoffset:0; } }
 
-/* Optional light running around the border: <quiet-form beam> or set on the form. */
+/* Optional light running around the border: <leave-word beam> or set on the form. */
 @property --angle { syntax:"<angle>"; initial-value:0deg; inherits:false; }
 :host([beam]) .card::after,.card.beam::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1.5px; pointer-events:none;
   background:conic-gradient(from var(--angle),transparent 0 78%,var(--accent) 92%,transparent 100%);
@@ -129,7 +129,7 @@ dd { margin:0; color:var(--text); overflow-wrap:anywhere; white-space:pre-wrap; 
 .trust svg { flex:none; width:26px; height:26px; padding:5px; border-radius:50%; background:color-mix(in oklab,currentColor 14%,transparent); fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
 
 /* Two columns: the colour of the form carries the left one, also when dark. */
-:host([data-page=split]) header { color:var(--qf-on-accent,var(--qf-form-on-accent,#fff)); background:radial-gradient(120% 90% at 0 0,color-mix(in oklab,var(--qf-accent,var(--qf-form-accent,#0b6e75)),#fff 14%),transparent 60%),radial-gradient(90% 70% at 100% 100%,color-mix(in oklab,var(--qf-accent,var(--qf-form-accent,#0b6e75)),#000 42%),transparent 70%),var(--qf-accent,var(--qf-form-accent,#0b6e75)); }
+:host([data-page=split]) header { color:var(--lw-on-accent,var(--lw-form-on-accent,#fff)); background:radial-gradient(120% 90% at 0 0,color-mix(in oklab,var(--lw-accent,var(--lw-form-accent,#0b6e75)),#fff 14%),transparent 60%),radial-gradient(90% 70% at 100% 100%,color-mix(in oklab,var(--lw-accent,var(--lw-form-accent,#0b6e75)),#000 42%),transparent 70%),var(--lw-accent,var(--lw-form-accent,#0b6e75)); }
 
 :host([data-page=centered]) .card { grid-template-columns:minmax(0,1fr); align-content:start; background:radial-gradient(70% 520px at 50% 0,color-mix(in oklab,var(--accent) 20%,transparent),transparent),var(--bg); }
 :host([data-page=centered]) header { align-items:center; text-align:center; background:none; padding-block-end:8px; }

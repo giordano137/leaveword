@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 func searchText(message, email string) string { return strings.ToLower(message + "\n" + email) }

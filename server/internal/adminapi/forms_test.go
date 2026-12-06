@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/auth"
-	"github.com/giordano137/quietform/server/internal/ratelimit"
-	"github.com/giordano137/quietform/server/internal/storage"
-	"github.com/giordano137/quietform/server/internal/submission"
+	"github.com/giordano137/leaveword/server/internal/auth"
+	"github.com/giordano137/leaveword/server/internal/ratelimit"
+	"github.com/giordano137/leaveword/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/submission"
 )
 
 const newForm = `{"name":" Docs ","origins":["https://Docs.example.org/"]}`

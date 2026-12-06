@@ -27,7 +27,7 @@
   "continue": "Weiter",
   "or": "oder",
   "sso": "Mit SSO anmelden",
-  "setupTitle": "quietform einrichten",
+  "setupTitle": "leaveword einrichten",
   "setupText": "Gib das Einrichtungs-Token ein. Es steht als SETUP_TOKEN in deiner .env, sonst im Log des Servers.",
   "token": "Einrichtungs-Token",
   "createAdmin": "Admin-Konto anlegen",

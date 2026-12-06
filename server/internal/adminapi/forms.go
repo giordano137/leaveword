@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/forms"
-	"github.com/giordano137/quietform/server/internal/storage"
-	"github.com/giordano137/quietform/server/internal/submission"
+	"github.com/giordano137/leaveword/server/internal/forms"
+	"github.com/giordano137/leaveword/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/submission"
 )
 
 type formHandler func(w http.ResponseWriter, r *http.Request, s storage.Session, a storage.Account, f storage.Form)

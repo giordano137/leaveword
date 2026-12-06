@@ -1,9 +1,9 @@
-# quietform behind Traefik. Settings are in .env,
+# leaveword behind Traefik. Settings are in .env,
 # see .env.example. For any other reverse proxy use ../compose.yaml.
-name: quietform
+name: leaveword
 
 services:
-  quietform:
+  leaveword:
     build: ..
     restart: unless-stopped
     environment:

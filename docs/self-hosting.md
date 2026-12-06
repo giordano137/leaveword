@@ -1,6 +1,6 @@
 # Self-hosting
 
-quietform is in early development and has no release yet. The image is built from the source.
+leaveword is in early development and has no release yet. The image is built from the source.
 
 ## Start
 
@@ -8,7 +8,7 @@ quietform is in early development and has no release yet. The image is built fro
 docker compose up -d --build
 ```
 
-The server listens on `127.0.0.1:8080` of the host. Set `QUIETFORM_PORT` to use another port. Put a
+The server listens on `127.0.0.1:8080` of the host. Set `LEAVEWORD_PORT` to use another port. Put a
 reverse proxy with HTTPS in front of it, because a page served over HTTPS cannot call a server over
 plain HTTP.
 
@@ -27,7 +27,7 @@ Run the commands below in `deploy/` if you use this file. Volume and network nam
 ## Create a form
 
 ```sh
-docker compose exec quietform quietform form add -name "Docs" -origin https://docs.example.org
+docker compose exec leaveword leaveword form add -name "Docs" -origin https://docs.example.org
 ```
 
 The command prints the ID of the form. `-origin` is the website that may use the form, as scheme and
@@ -36,7 +36,7 @@ host. `-origin` and `-role` can be repeated.
 Read what was sent:
 
 ```sh
-docker compose exec quietform quietform list FORM_ID
+docker compose exec leaveword leaveword list FORM_ID
 ```
 
 ## Design and retention
@@ -44,7 +44,7 @@ docker compose exec quietform quietform list FORM_ID
 There is no dashboard on the server yet. Publish a design from a file:
 
 ```sh
-docker compose exec -T quietform quietform form design FORM_ID < design.json
+docker compose exec -T leaveword leaveword form design FORM_ID < design.json
 ```
 
 ```json
@@ -68,14 +68,14 @@ Delete submissions automatically after a number of months, `0` keeps them. Delet
 in backups.
 
 ```sh
-docker compose exec quietform quietform form retention FORM_ID 12
+docker compose exec leaveword leaveword form retention FORM_ID 12
 ```
 
 ## Add the form to a page
 
 ```html
 <script type="module" src="https://feedback.example.org/v1/widget.js"></script>
-<quiet-form form="FORM_ID"></quiet-form>
+<leave-word form="FORM_ID"></leave-word>
 ```
 
 The browser requests `widget.js` from your server on every view of a page that includes it.
@@ -96,7 +96,7 @@ address is listed in `TRUSTED_PROXIES`, all visitors share one rate limit. A pro
 host appears as the gateway of the Compose network:
 
 ```sh
-docker network inspect quietform_default -f '{{(index .IPAM.Config 0).Gateway}}'
+docker network inspect leaveword_default -f '{{(index .IPAM.Config 0).Gateway}}'
 ```
 
 The name of the network starts with the name of the Compose project. List only addresses of your
@@ -107,7 +107,7 @@ own proxies, because the server believes what they say about the client.
 The dashboard is at the address of the server. It covers setup, sign-in, your keys and devices,
 forms (create, embed code, websites, retention, delete), the inbox (filter, search, done, spam,
 highlight, note, delete), the design (logo, colour, texts, roles, with a preview) and accounts
-(invitations, roles, forms, disable, password reset, delete). quietform sends no email: you pass the
+(invitations, roles, forms, disable, password reset, delete). leaveword sends no email: you pass the
 invitation links on yourself. `DASHBOARD=off`
 leaves it out, a path serves that directory instead. Whatever is there has to be trusted like the
 server itself.
@@ -120,7 +120,7 @@ The first key comes with ten recovery codes, each works once. Without keys and c
 second factor of an account on the server, then sign in and add a new key:
 
 ```sh
-docker compose exec quietform quietform account reset-2fa you@example.org
+docker compose exec leaveword leaveword account reset-2fa you@example.org
 ```
 
 While there is no admin, setup asks for a token: `SETUP_TOKEN` if set (at least 32 characters, for
@@ -153,7 +153,7 @@ icon of the browser tab. A preview image in chats appears only for a PNG or WebP
 
 ## Privacy
 
-quietform does not store IP addresses. Other components of your setup, such as a reverse proxy, may
+leaveword does not store IP addresses. Other components of your setup, such as a reverse proxy, may
 log them.
 
 ## Backup and restore
@@ -162,7 +162,7 @@ All data is in the volume `data`. Stop the server so that the copy is consistent
 
 ```sh
 docker compose stop
-docker compose cp quietform:/data/. ./backup/
+docker compose cp leaveword:/data/. ./backup/
 docker compose start
 ```
 
@@ -173,8 +173,8 @@ container does not do that. With the volume name from `docker volume ls`:
 
 ```sh
 docker compose stop
-docker run --rm -v quietform_data:/data -v "$PWD/backup":/backup:ro debian:trixie-slim sh -c \
-  'rm -f /data/quietform.db* && cp /backup/quietform.db* /data/ && chown 65532:65532 /data/quietform.db*'
+docker run --rm -v leaveword_data:/data -v "$PWD/backup":/backup:ro debian:trixie-slim sh -c \
+  'rm -f /data/leaveword.db* && cp /backup/leaveword.db* /data/ && chown 65532:65532 /data/leaveword.db*'
 docker compose start
 ```
 

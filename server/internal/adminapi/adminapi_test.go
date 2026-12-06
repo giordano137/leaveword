@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/auth"
-	"github.com/giordano137/quietform/server/internal/ratelimit"
-	"github.com/giordano137/quietform/server/internal/storage/sqlite"
+	"github.com/giordano137/leaveword/server/internal/auth"
+	"github.com/giordano137/leaveword/server/internal/ratelimit"
+	"github.com/giordano137/leaveword/server/internal/storage/sqlite"
 )
 
 const (

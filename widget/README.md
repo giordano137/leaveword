@@ -1,6 +1,6 @@
 # Widget
 
-`<quiet-form>`, a Web Component without runtime dependencies. The server delivers the built script,
+`<leave-word>`, a Web Component without runtime dependencies. The server delivers the built script,
 so build the widget before the server.
 
 ```sh
@@ -14,7 +14,7 @@ pnpm run build      # writes ../server/internal/widgetjs/dist/widget.js
 
 ```html
 <script type="module" src="https://feedback.example.org/v1/widget.js"></script>
-<quiet-form form="FORM_ID"></quiet-form>
+<leave-word form="FORM_ID"></leave-word>
 ```
 
 | Attribute | Effect |
@@ -24,7 +24,7 @@ pnpm run build      # writes ../server/internal/widgetjs/dist/widget.js
 | `formal` | formal address where the language has one |
 | `beam` | light running around the border |
 
-Colours: `--qf-accent`, `--qf-on-accent`, `--qf-bg`, `--qf-text`. Check the contrast of your choice,
+Colours: `--lw-accent`, `--lw-on-accent`, `--lw-bg`, `--lw-text`. Check the contrast of your choice,
 it is not enforced yet.
 
 ## Try it locally
@@ -32,8 +32,8 @@ it is not enforced yet.
 ```sh
 pnpm run build
 cd ../server
-go run ./cmd/quietform form add -name Demo -origin http://localhost:8000   # prints the form ID
-go run ./cmd/quietform serve
+go run ./cmd/leaveword form add -name Demo -origin http://localhost:8000   # prints the form ID
+go run ./cmd/leaveword serve
 # in a second terminal
 python3 -m http.server 8000 --bind 127.0.0.1 --directory ../widget/demo
 ```

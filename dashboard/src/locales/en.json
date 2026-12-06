@@ -27,7 +27,7 @@
   "continue": "Continue",
   "or": "or",
   "sso": "Sign in with SSO",
-  "setupTitle": "Set up quietform",
+  "setupTitle": "Set up leaveword",
   "setupText": "Enter the setup token. It is SETUP_TOKEN in your .env, otherwise it is in the server log.",
   "token": "Setup token",
   "createAdmin": "Create admin account",

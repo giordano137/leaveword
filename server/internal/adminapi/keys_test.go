@@ -14,7 +14,7 @@ import (
 
 	"github.com/fxamacker/cbor/v2"
 
-	"github.com/giordano137/quietform/server/internal/auth"
+	"github.com/giordano137/leaveword/server/internal/auth"
 )
 
 const origin = "https://q.example.org"

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/giordano137/quietform/server/internal/design"
+	"github.com/giordano137/leaveword/server/internal/design"
 )
 
 func TestPublishedDesignIsServed(t *testing.T) {

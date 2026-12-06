@@ -1,4 +1,4 @@
-module github.com/giordano137/quietform/server
+module github.com/giordano137/leaveword/server
 
 go 1.27.4
 

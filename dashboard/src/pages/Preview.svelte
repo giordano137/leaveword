@@ -30,7 +30,7 @@
        It is built anew when that changes. -->
   <div class="website" class:phone class:dark>
     {#key dark}
-      <quiet-form lang="de" bind:this={widget}></quiet-form>
+      <leave-word lang="de" bind:this={widget}></leave-word>
     {/key}
   </div>
   <p class="dim small">{t("previewNote")}</p>
@@ -39,7 +39,7 @@
 <style>
   .canvas { position: sticky; top: 16px; }
   .switches { display: flex; gap: 18px; }
-  .website { margin: 8px auto 0; padding: 16px; color: oklch(0.24 0.02 240); background-color: oklch(1 0 0); border: 1px solid var(--line); border-radius: 18px; transition: max-width 0.3s; --qf-max-width: 100%; }
+  .website { margin: 8px auto 0; padding: 16px; color: oklch(0.24 0.02 240); background-color: oklch(1 0 0); border: 1px solid var(--line); border-radius: 18px; transition: max-width 0.3s; --lw-max-width: 100%; }
   .dark { color: oklch(0.93 0.008 240); background-color: oklch(0.2 0.012 250); }
   .phone { max-width: 390px; }
   .small { font-size: 13px; text-align: center; }

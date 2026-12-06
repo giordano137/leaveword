@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/submission"
+	"github.com/giordano137/leaveword/server/internal/submission"
 )
 
 // Deleted text must not stay readable in the database files.

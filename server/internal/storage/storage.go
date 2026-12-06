@@ -1,4 +1,4 @@
-// Package storage says what quietform keeps and what a database has to do for
+// Package storage says what leaveword keeps and what a database has to do for
 // it. It knows no database itself; each one is a package below this one and has
 // to pass storagetest (ADR 0014).
 package storage
@@ -8,8 +8,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/design"
-	"github.com/giordano137/quietform/server/internal/submission"
+	"github.com/giordano137/leaveword/server/internal/design"
+	"github.com/giordano137/leaveword/server/internal/submission"
 )
 
 // MaxSuspects bounds the suspected spam kept per form.

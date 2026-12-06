@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/design"
-	"github.com/giordano137/quietform/server/internal/storage"
-	"github.com/giordano137/quietform/server/internal/submission"
+	"github.com/giordano137/leaveword/server/internal/design"
+	"github.com/giordano137/leaveword/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/submission"
 )
 
 // New creates an empty database and returns a function that opens it. Calling

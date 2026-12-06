@@ -1,4 +1,4 @@
-// Command quietform runs the server and manages forms until there is a dashboard.
+// Command leaveword runs the server and manages forms until there is a dashboard.
 package main
 
 import (
@@ -20,30 +20,30 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/adminapi"
-	"github.com/giordano137/quietform/server/internal/auth"
-	"github.com/giordano137/quietform/server/internal/clientip"
-	"github.com/giordano137/quietform/server/internal/dashboardui"
-	"github.com/giordano137/quietform/server/internal/design"
-	"github.com/giordano137/quietform/server/internal/forms"
-	"github.com/giordano137/quietform/server/internal/httpapi"
-	"github.com/giordano137/quietform/server/internal/ratelimit"
-	"github.com/giordano137/quietform/server/internal/storage"
-	"github.com/giordano137/quietform/server/internal/storage/sqlite"
-	"github.com/giordano137/quietform/server/internal/submission"
-	"github.com/giordano137/quietform/server/internal/widgetjs"
+	"github.com/giordano137/leaveword/server/internal/adminapi"
+	"github.com/giordano137/leaveword/server/internal/auth"
+	"github.com/giordano137/leaveword/server/internal/clientip"
+	"github.com/giordano137/leaveword/server/internal/dashboardui"
+	"github.com/giordano137/leaveword/server/internal/design"
+	"github.com/giordano137/leaveword/server/internal/forms"
+	"github.com/giordano137/leaveword/server/internal/httpapi"
+	"github.com/giordano137/leaveword/server/internal/ratelimit"
+	"github.com/giordano137/leaveword/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/storage/sqlite"
+	"github.com/giordano137/leaveword/server/internal/submission"
+	"github.com/giordano137/leaveword/server/internal/widgetjs"
 )
 
 const usage = `usage:
-  quietform serve
-  quietform form add -name NAME -origin https://example.org [-origin ...] [-role ROLE ...]
-  quietform form design FORM_ID < design.json
-  quietform form retention FORM_ID MONTHS    0 keeps submissions
-  quietform list FORM_ID
-  quietform account reset-2fa EMAIL         removes keys, codes and sessions
+  leaveword serve
+  leaveword form add -name NAME -origin https://example.org [-origin ...] [-role ROLE ...]
+  leaveword form design FORM_ID < design.json
+  leaveword form retention FORM_ID MONTHS    0 keeps submissions
+  leaveword list FORM_ID
+  leaveword account reset-2fa EMAIL         removes keys, codes and sessions
 
 environment:
-  DATABASE_PATH      default quietform.db
+  DATABASE_PATH      default leaveword.db
   LISTEN_ADDR        default 127.0.0.1:8080
   RATE_LIMIT_MAX     default 20
   RATE_LIMIT_WINDOW  default 1h
@@ -68,7 +68,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx, os.Args[1:], os.Getenv, os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "quietform:", err)
+		fmt.Fprintln(os.Stderr, "leaveword:", err)
 		os.Exit(1)
 	}
 }
@@ -97,7 +97,7 @@ func run(ctx context.Context, args []string, env func(string) string, out io.Wri
 	default:
 		return errors.New(usage)
 	}
-	s, err := sqlite.Open(ctx, get("DATABASE_PATH", "quietform.db"))
+	s, err := sqlite.Open(ctx, get("DATABASE_PATH", "leaveword.db"))
 	if err != nil {
 		return err
 	}

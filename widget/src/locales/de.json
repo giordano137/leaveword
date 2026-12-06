@@ -41,7 +41,7 @@
   "errorMessage": "Bitte prüf deine Nachricht. Sie ist leer oder zu lang.",
   "trust.account": "Ohne Konto und Anmeldung",
   "trust.email": "E-Mail nur, wenn du eine Antwort willst",
-  "trust.ip": "quietform speichert deine IP-Adresse nicht",
+  "trust.ip": "leaveword speichert deine IP-Adresse nicht",
   "about.feedback": "Was dir aufgefallen ist",
   "about.idea": "Was man neu machen könnte",
   "about.wish": "Was dir noch fehlt",

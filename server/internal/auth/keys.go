@@ -12,7 +12,7 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 
-	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 const recoveryCodes = 10
@@ -36,7 +36,7 @@ func NewKeys(store storage.Keys, publicURL string) (*Keys, error) {
 	}
 	timeout := webauthn.TimeoutConfig{Enforce: true, Timeout: passwordStageFor, TimeoutUVD: passwordStageFor}
 	web, err := webauthn.New(&webauthn.Config{
-		RPID: u.Hostname(), RPDisplayName: "quietform", RPOrigins: []string{u.Scheme + "://" + u.Host},
+		RPID: u.Hostname(), RPDisplayName: "leaveword", RPOrigins: []string{u.Scheme + "://" + u.Host},
 		Timeouts: webauthn.TimeoutsConfig{Login: timeout, Registration: timeout},
 	})
 	if err != nil {

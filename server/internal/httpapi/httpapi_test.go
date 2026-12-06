@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/clientip"
-	"github.com/giordano137/quietform/server/internal/formtoken"
-	"github.com/giordano137/quietform/server/internal/ratelimit"
-	"github.com/giordano137/quietform/server/internal/storage"
-	"github.com/giordano137/quietform/server/internal/storage/sqlite"
-	"github.com/giordano137/quietform/server/internal/submission"
+	"github.com/giordano137/leaveword/server/internal/clientip"
+	"github.com/giordano137/leaveword/server/internal/formtoken"
+	"github.com/giordano137/leaveword/server/internal/ratelimit"
+	"github.com/giordano137/leaveword/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/storage/sqlite"
+	"github.com/giordano137/leaveword/server/internal/submission"
 )
 
 const (

@@ -25,15 +25,15 @@ RUN go mod download
 COPY server/ ./
 COPY --from=widget /src/server/internal/widgetjs/dist/widget.js internal/widgetjs/dist/
 COPY --from=dashboard /src/server/internal/dashboardui/dist/ internal/dashboardui/dist/
-RUN CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o /out/quietform ./cmd/quietform \
+RUN CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o /out/leaveword ./cmd/leaveword \
  && mkdir /out/data
 
 FROM gcr.io/distroless/base-debian13:nonroot@sha256:7088bf1cdc94a65af4e0d5ad94518ed489a372dec1ece38ff4411c6c15fb5864
-COPY --from=server /out/quietform /usr/local/bin/quietform
+COPY --from=server /out/leaveword /usr/local/bin/leaveword
 # A new named volume takes over the owner of this directory.
 COPY --from=server --chown=nonroot:nonroot /out/data /data
-ENV DATABASE_PATH=/data/quietform.db LISTEN_ADDR=0.0.0.0:8080
+ENV DATABASE_PATH=/data/leaveword.db LISTEN_ADDR=0.0.0.0:8080
 VOLUME /data
 EXPOSE 8080
-ENTRYPOINT ["quietform"]
+ENTRYPOINT ["leaveword"]
 CMD ["serve"]

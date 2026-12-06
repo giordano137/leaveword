@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/giordano137/quietform/server/internal/storage"
-	"github.com/giordano137/quietform/server/internal/storage/sqlite"
-	"github.com/giordano137/quietform/server/internal/storage/storagetest"
+	"github.com/giordano137/leaveword/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/storage/sqlite"
+	"github.com/giordano137/leaveword/server/internal/storage/storagetest"
 )
 
 func TestContract(t *testing.T) {

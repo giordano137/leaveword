@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/storage"
-	"github.com/giordano137/quietform/server/internal/storage/sqlite"
+	"github.com/giordano137/leaveword/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/storage/sqlite"
 )
 
 var ctx = context.Background()

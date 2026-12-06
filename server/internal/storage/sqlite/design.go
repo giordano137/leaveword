@@ -7,8 +7,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/design"
-	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/design"
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 // Publish makes a design what visitors see. It replaces the earlier design and logo.

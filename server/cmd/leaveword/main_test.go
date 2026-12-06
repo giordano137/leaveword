@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/giordano137/quietform/server/internal/storage/sqlite"
+	"github.com/giordano137/leaveword/server/internal/storage/sqlite"
 )
 
 func TestFormAddWithRoles(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/storage"
-	"github.com/giordano137/quietform/server/internal/submission"
+	"github.com/giordano137/leaveword/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/submission"
 )
 
 func inbox(t *testing.T, s storage.Store) {

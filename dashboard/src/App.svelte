@@ -82,7 +82,7 @@
   <Auth {screen} {go} {api} {codes} {done} email={session.account?.email ?? ""} minPassword={session.minPassword ?? 12} />
 {:else}
   <header>
-    <button class="brand" onclick={() => go("forms")}><Logo />quietform</button>
+    <button class="brand" onclick={() => go("forms")}><Logo />leaveword</button>
     {#if session.account}
       <AccountMenu account={{ ...session.account, pendingRequests: 0 }} open={(next) => (next === "signout" ? signOut() : go(next))} />
     {/if}

@@ -84,15 +84,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build --tag quietform:ci .
+      - run: docker build --tag leaveword:ci .
       - name: The deploy example is complete
         run: docker compose --env-file deploy/.env.example --file deploy/compose.yaml config --quiet
       - name: The image starts and serves the widget
         run: |
-          docker run --detach --name quietform --publish 127.0.0.1:8080:8080 quietform:ci
+          docker run --detach --name leaveword --publish 127.0.0.1:8080:8080 leaveword:ci
           curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 \
-            --output /dev/null http://127.0.0.1:8080/v1/widget.js || { docker logs quietform; exit 1; }
-          curl --fail --silent --show-error http://127.0.0.1:8080/ | grep -q 'assets/' || { docker logs quietform; exit 1; }
+            --output /dev/null http://127.0.0.1:8080/v1/widget.js || { docker logs leaveword; exit 1; }
+          curl --fail --silent --show-error http://127.0.0.1:8080/ | grep -q 'assets/' || { docker logs leaveword; exit 1; }
 
   commits:
     if: github.event_name == 'pull_request'
