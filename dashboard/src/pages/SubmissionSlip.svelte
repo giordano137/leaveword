@@ -1,13 +1,13 @@
 <script lang="ts">
   import LightText from "../components/LightText.svelte";
-  import type { Admin, Item, ItemChange, Role } from "../lib/admin.ts";
+  import type { Access, Admin, Item, ItemChange } from "../lib/admin.ts";
   import { codeOf, errorText } from "../lib/errors.ts";
   import { pageName } from "../lib/pageName.ts";
   import { settings, t } from "../lib/settings.svelte.ts";
   import type { Key } from "../lib/text.ts";
 
-  let { item, formId, api, role, open, toggle, changed, gone, say, fail }: {
-    item: Item; formId: string; api: Admin; role: Role; open: boolean;
+  let { item, formId, api, access, open, toggle, changed, gone, say, fail }: {
+    item: Item; formId: string; api: Admin; access: Access; open: boolean;
     toggle: () => void; changed: (next: Item) => void; gone: (message: string) => void;
     say: (message: string) => void; fail: (error: unknown) => void;
   } = $props();
@@ -17,7 +17,7 @@
   const day = $derived(new Intl.DateTimeFormat(settings.language, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }));
   const long = $derived(item.message.length > 280);
   // Buttons that change something are a courtesy: the server decides.
-  const handles = $derived(role !== "viewer");
+  const handles = $derived(access !== "read");
   let confirmBox: HTMLDialogElement | undefined = $state();
   let noteError = $state("");
 
@@ -124,7 +124,7 @@
         {#if handles}
           <button class="quiet" onclick={() => move({ spam: !item.spam }, t(item.spam ? "notSpam" : "isSpam"))}>{t(item.spam ? "notSpam" : "isSpam")}</button>
         {/if}
-        {#if role === "admin"}<button class="quiet" onclick={() => confirmBox?.showModal()}>{t("delete")}</button>{/if}
+        {#if access === "manage"}<button class="quiet" onclick={() => confirmBox?.showModal()}>{t("delete")}</button>{/if}
       </div>
     </div>
 

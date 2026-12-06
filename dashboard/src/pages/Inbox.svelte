@@ -1,12 +1,12 @@
 <script lang="ts">
-  import type { Admin, Box, Filter, Item, Role } from "../lib/admin.ts";
+  import type { Access, Admin, Box, Filter, Item } from "../lib/admin.ts";
   import { codeOf, errorText } from "../lib/errors.ts";
   import { pageName } from "../lib/pageName.ts";
   import { t } from "../lib/settings.svelte.ts";
   import type { Key } from "../lib/text.ts";
   import SubmissionSlip from "./SubmissionSlip.svelte";
 
-  let { formId, api, role, signOut }: { formId: string; api: Admin; role: Role; signOut: () => void } = $props();
+  let { formId, api, access, signOut }: { formId: string; api: Admin; access: Access; signOut: () => void } = $props();
 
   const boxes: [Box, Key][] = [["open", "open"], ["done", "doneBox"], ["starred", "starredBox"], ["spam", "spamBox"]];
   const intents: [string, Key][] = [["", "allKinds"], ["feedback", "intentFeedback"], ["idea", "intentIdea"], ["wish", "intentWish"], ["question", "intentQuestion"]];
@@ -93,7 +93,7 @@
     {item}
     {formId}
     {api}
-    {role}
+    {access}
     open={opened === item.id}
     toggle={() => (opened = opened === item.id ? null : item.id)}
     changed={(next) => (filter.box === "starred" && !next.starred ? remove(next.id, "") : (items = items.map((s) => (s.id === next.id ? next : s))))}

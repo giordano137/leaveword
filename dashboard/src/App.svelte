@@ -7,6 +7,7 @@
   import FormPage from "./pages/FormPage.svelte";
   import Forms from "./pages/Forms.svelte";
   import { admin, type Admin, type State } from "./lib/admin.ts";
+  import { isStaff } from "./lib/roles.ts";
   import { errorText } from "./lib/errors.ts";
   import { isAuth, linkToken, screenFor, screenFromHash, type Screen } from "./lib/screens.ts";
   import { apply, t } from "./lib/settings.svelte.ts";
@@ -92,14 +93,14 @@
     {#if session.secondFactorOff && !preview}<p class="warning">{t("secondFactorOff")}</p>{/if}
     {#if screen === "account"}
       <Account {api} {signOut} email={session.account?.email ?? ""} />
-    {:else if screen === "accounts" && session.account?.role === "admin"}
-      <Accounts {api} {signOut} />
+    {:else if screen === "accounts" && session.account && isStaff(session.account.role)}
+      <Accounts {api} me={session.account.role} {signOut} />
     {:else if screen.startsWith("form/")}
       {#key screen}
-        <FormPage id={screen.slice(5)} {api} role={session.account?.role ?? "viewer"} back={() => go("forms")} {signOut} />
+        <FormPage id={screen.slice(5)} {api} back={() => go("forms")} {signOut} />
       {/key}
     {:else}
-      <Forms {api} admin={session.account?.role === "admin"} open={(id) => go(`form/${id}`)} />
+      <Forms {api} staff={isStaff(session.account?.role)} open={(id) => go(`form/${id}`)} />
     {/if}
     {#if preview}<p class="dim note">{t("mockData")}</p>{/if}
   </main>

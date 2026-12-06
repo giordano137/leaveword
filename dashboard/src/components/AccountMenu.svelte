@@ -1,15 +1,16 @@
 <script lang="ts">
   import type { Role } from "../lib/admin.ts";
+  import { isStaff } from "../lib/roles.ts";
   import { setLanguage, setTheme, settings, t, type Theme } from "../lib/settings.svelte.ts";
   import { initials, locales, type Key, type Language } from "../lib/text.ts";
 
   type Account = { name: string; email: string; role: Role; pendingRequests: number };
   let { account, open }: { account: Account; open: (page: "account" | "accounts" | "signout") => void } = $props();
 
-  const roles: Record<Role, Key> = { admin: "roleAdmin", editor: "roleEditor", viewer: "roleViewer" };
+  const roles: Record<Role, Key> = { owner: "roleOwner", admin: "roleAdmin", member: "roleMember" };
   const themes: [Theme, Key][] = [["system", "themeSystem"], ["light", "themeLight"], ["dark", "themeDark"]];
   const languages = Object.keys(locales) as Language[];
-  const waiting = $derived(account.role === "admin" ? account.pendingRequests : 0);
+  const waiting = $derived(isStaff(account.role) ? account.pendingRequests : 0);
   let menu: HTMLElement;
 
   function go(page: "account" | "accounts" | "signout") {
@@ -33,7 +34,7 @@
 
   <div class="group">
     <button class="item" onclick={() => go("account")}>{t("myAccount")}</button>
-    {#if account.role === "admin"}
+    {#if isStaff(account.role)}
       <button class="item" onclick={() => go("accounts")}>
         {t("accounts")}
         {#if waiting}<span class="count">{waiting}<span class="sr"> {t("waiting")}</span></span>{/if}

@@ -4,7 +4,7 @@
   import { codeOf, errorText } from "../lib/errors.ts";
   import { settings, t } from "../lib/settings.svelte.ts";
 
-  let { api, admin, open }: { api: Admin; admin: boolean; open: (id: string) => void } = $props();
+  let { api, staff, open }: { api: Admin; staff: boolean; open: (id: string) => void } = $props();
 
   let list = $state.raw<FormInfo[] | null>(null);
   let error = $state("");
@@ -46,7 +46,7 @@
 
 <div class="top">
   <h1>{t("forms")}</h1>
-  {#if admin}
+  {#if staff}
     <button class="primary" onclick={() => { problem = ""; dialog?.showModal(); }}>+ {t("newForm")}</button>
   {/if}
 </div>
@@ -71,7 +71,7 @@
       {/if}
     </button>
   {:else}
-    <p class="dim">{admin ? t("noForms") : t("noFormsForYou")}</p>
+    <p class="dim">{staff ? t("noForms") : t("noFormsForYou")}</p>
   {/each}
 {/if}
 

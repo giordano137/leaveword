@@ -1,15 +1,14 @@
 <script lang="ts">
-  import type { Admin, FormInfo, Role } from "../lib/admin.ts";
+  import type { Admin, FormInfo } from "../lib/admin.ts";
   import { codeOf, errorText } from "../lib/errors.ts";
   import { t } from "../lib/settings.svelte.ts";
   import Design from "./Design.svelte";
   import FormSettings from "./FormSettings.svelte";
   import Inbox from "./Inbox.svelte";
 
-  let { id, api, role, back, signOut }: {
+  let { id, api, back, signOut }: {
     id: string;
     api: Admin;
-    role: Role;
     back: () => void;
     signOut: () => void;
   } = $props();
@@ -18,7 +17,8 @@
   let error = $state("");
   const tabs = [["inbox", "inbox"], ["design", "design"], ["settings", "settingsTab"]] as const;
   let tab = $state<(typeof tabs)[number][0]>("inbox");
-  const admin = $derived(role === "admin");
+  // Only whoever manages a form sees its design and settings. Hiding is a courtesy, the server refuses others.
+  const manage = $derived(form?.access === "manage");
 
   async function load() {
     try {
@@ -26,7 +26,7 @@
       form = (await api.forms()).find((f) => f.id === id) ?? null;
       // A new form has nothing to read yet: start with the code to embed.
       // svelte-ignore state_referenced_locally
-      if (form && !form.open && !form.latest && role === "admin") tab = "settings";
+      if (form && !form.open && !form.latest && form.access === "manage") tab = "settings";
     } catch (e) {
       error = errorText(codeOf(e));
     }
@@ -44,16 +44,17 @@
 {:else}
   <h1>{form.name}</h1>
   <div class="dim">{form.origins.join(", ")}</div>
-  <nav>
-    {#each tabs as [value, label] (value)}
-      <button aria-current={tab === value ? "page" : undefined} onclick={() => (tab = value)}>{t(label)}</button>
-    {/each}
-  </nav>
-  {#if tab === "inbox"}
-    <Inbox formId={form.id} {api} {role} {signOut} />
-  {:else if !admin}
-    <!-- Hiding is a courtesy. The server refuses others (ADR 0003). -->
-    <p class="dim">{t("adminOnly")}</p>
+  {#if manage}
+    <nav>
+      {#each tabs as [value, label] (value)}
+        <button aria-current={tab === value ? "page" : undefined} onclick={() => (tab = value)}>{t(label)}</button>
+      {/each}
+    </nav>
+  {:else}
+    <div class="gap"></div>
+  {/if}
+  {#if tab === "inbox" || !manage}
+    <Inbox formId={form.id} {api} access={form.access} {signOut} />
   {:else if tab === "design"}
     <Design formId={form.id} {api} {signOut} />
   {:else}
@@ -70,4 +71,5 @@
   nav button { padding: 10px 14px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--dim); white-space: nowrap; }
   nav button[aria-current] { border-bottom-color: var(--petrol); color: var(--ink); font-weight: 700; }
   nav button:focus-visible { outline-offset: -3px; }
+  .gap { height: 22px; }
 </style>
