@@ -277,5 +277,7 @@
   "err_owner_stays": "The owner cannot be changed, disabled or deleted. They hand over first.",
   "err_not_an_admin": "Ownership goes to an active admin. Make the person an admin first, or enable the account.",
   "err_invalid_access": "Choose editor or viewer for each form.",
-  "theirName": "Name"
+  "theirName": "Name",
+  "newLink": "New link",
+  "newLinkHint": "The earlier link stops working."
 }

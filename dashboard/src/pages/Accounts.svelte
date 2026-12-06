@@ -30,6 +30,7 @@
   let opened = $state("");
   let made = $state<{ url: string; name: string; expires: string } | null>(null);
   let copied = $state(false);
+  let madeBox = $state<HTMLElement>();
   // Whose changes were saved just now, so that the button answers.
   let saved = $state("");
   let savedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -88,23 +89,36 @@
     given = grants(p.access);
   }
 
+  // The link is shown above the list, so the page goes there: it is the one thing to copy.
+  function show(token: string, name: string, expires: string) {
+    made = { url: linkURL(location.href, token), name, expires };
+    copied = false;
+    setTimeout(() => madeBox?.scrollIntoView({ block: "nearest" }), 0);
+  }
+
   async function invite(event: SubmitEvent) {
     event.preventDefault();
     const data = new FormData(event.currentTarget as HTMLFormElement);
     const name = String(data.get("name"));
     const ok = await run(async () => {
       const link = await api.invite({ name, email: String(data.get("email")), role: inviteRole, access: inviteRole === "member" ? accessOf(inviteGiven) : [] });
-      made = { url: linkURL(location.href, link.token), name, expires: link.expires };
-      copied = false;
+      show(link.token, name, link.expires);
     });
     if (ok) inviteDialog?.close();
   }
 
+  // The link of an invitation cannot be shown again, the server keeps no more than a hash of it.
+  // So the same invitation is made anew: the earlier link stops working and the new one is shown.
+  const remake = (i: Invitation) =>
+    run(async () => {
+      const link = await api.invite({ name: i.name, email: i.email, role: i.role, access: i.access });
+      show(link.token, i.name, link.expires);
+    });
+
   const reset = (p: Person) =>
     run(async () => {
       const link = await api.resetLink(p.id);
-      made = { url: linkURL(location.href, link.token), name: p.name, expires: link.expires };
-      copied = false;
+      show(link.token, p.name, link.expires);
     });
 
   // The role of the signed-in account changes, so the page starts again from what the server says.
@@ -160,7 +174,7 @@
 {/snippet}
 
 {#if made}
-  <section class="made" role="status">
+  <section class="made" role="status" bind:this={madeBox}>
     <h2>{t("linkFor")} {made.name}</h2>
     <p class="dim">{t("linkText")} {when(made.expires)}.</p>
     <pre>{made.url}</pre>
@@ -222,7 +236,12 @@
   {#each invitations as i (i.id)}
     <section class="invitation">
       <span><strong>{i.name}</strong><small>{i.email} · {roleName(i.role)} · {t("validUntil")} {when(i.expires)}</small></span>
-      <button class="plain" disabled={busy} onclick={() => run(() => api.withdraw(i.id))}>{t("withdraw")}</button>
+      <div class="actions">
+        {#if grantable(me).includes(i.role)}
+          <button class="plain" disabled={busy} title={t("newLinkHint")} onclick={() => remake(i)}>{t("newLink")}</button>
+        {/if}
+        <button class="plain" disabled={busy} onclick={() => run(() => api.withdraw(i.id))}>{t("withdraw")}</button>
+      </div>
     </section>
   {/each}
 {/if}
@@ -293,6 +312,7 @@
   legend { margin-bottom: 6px; font-size: 14px; font-weight: 600; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
   .space { flex: 1; }
+  .invitation .actions { margin-top: 0; }
   .ok { color: var(--petrol); font-weight: 600; }
   .danger { color: light-dark(oklch(0.5 0.18 28), oklch(0.78 0.13 28)); }
   .error { color: light-dark(oklch(0.5 0.18 28), oklch(0.78 0.13 28)); }
