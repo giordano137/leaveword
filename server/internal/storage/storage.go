@@ -87,6 +87,7 @@ type Store interface {
 	Forms
 	Inbox
 	People
+	Outbox
 
 	CreateForm(ctx context.Context, f Form) error
 	// Form returns ErrNotFound for an unknown ID.

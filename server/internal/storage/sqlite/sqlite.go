@@ -49,8 +49,11 @@ var page string
 //go:embed 010_page_address.sql
 var address string
 
+//go:embed 011_outbox.sql
+var outbox string
+
 // migrations[n] leads from schema n to n+1. A released step is never changed.
-var migrations = []string{schema, dashboard, accounts, keys, access, inbox, drafts, links, page, address}
+var migrations = []string{schema, dashboard, accounts, keys, access, inbox, drafts, links, page, address, outbox}
 
 var schemaVersion = len(migrations)
 
@@ -190,14 +193,32 @@ func (s *Store) Form(ctx context.Context, id string) (storage.Form, error) {
 }
 
 // Add saves a submission that has already been validated. Suspected spam is
-// dropped once a form holds storage.MaxSuspects of it.
+// dropped once a form holds storage.MaxSuspects of it. What is kept and not
+// suspected also leaves an event for the webhook, in the same transaction, so
+// that neither exists without the other.
 func (s *Store) Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool) error {
-	_, err := s.db.ExecContext(ctx,
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx,
 		`INSERT INTO submissions (form_id, intent, message, role, email, page, created_at, suspect, search)
 		 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10
 		 WHERE NOT ?8 OR (SELECT COUNT(*) FROM submissions WHERE form_id = ?1 AND suspect) < ?9`,
 		formID, in.Intent, in.Message, in.Role, in.Email, in.Page, now.Unix(), suspect, storage.MaxSuspects, searchText(in.Message, in.Email))
-	return err
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 1 && !suspect {
+		if _, err := tx.ExecContext(ctx, "INSERT INTO outbox (form_id, kind, created_at) VALUES (?, ?, ?)",
+			formID, storage.EventSubmissionCreated, now.Unix()); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 // PurgeSuspects deletes suspected spam received before the given time.

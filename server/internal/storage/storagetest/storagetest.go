@@ -36,6 +36,7 @@ func Run(t *testing.T, empty New) {
 		"forms":       managingForms,
 		"inbox":       inbox,
 		"people":      people,
+		"outbox":      outbox,
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := empty(t)()
