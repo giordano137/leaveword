@@ -1,6 +1,7 @@
 # ADR 0003: Accounts and roles
 
-Status: accepted, 2026-12-04
+Status: accepted, 2026-12-04. The roles and the rule about the last admin are replaced by
+[ADR 0022](0022-owners-and-form-roles.md).
 
 ## Context
 
