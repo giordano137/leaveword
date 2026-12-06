@@ -83,6 +83,9 @@ func list(t *testing.T, s storage.Store, formID string) []storage.Stored {
 // What was written is there after reopening, unchanged.
 func reopen(t *testing.T, open func() storage.Store) {
 	s := open()
+	if err := s.Ping(ctx); err != nil {
+		t.Fatalf("ping: %v", err)
+	}
 	create(t, s, "f1")
 	in := submission.Submission{Intent: "idea", Message: "'); DROP TABLE forms;--\nä 🙂", Role: "r", Email: "a@example.org", Page: "https://example.org/"}
 	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)

@@ -110,6 +110,12 @@ func retryBusy(ctx context.Context, op func(context.Context) error) error {
 	}
 }
 
+// Ping reads from the file, which a mere open connection would not.
+func (s *Store) Ping(ctx context.Context) error {
+	var n int
+	return s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM (SELECT 1 FROM forms LIMIT 1)").Scan(&n)
+}
+
 // Close closes the database.
 func (s *Store) Close() error { return s.db.Close() }
 
