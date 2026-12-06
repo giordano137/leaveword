@@ -85,7 +85,8 @@ See the [changelog](CHANGELOG.md).
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md) and how to
-[report a security problem](SECURITY.md).
+[report a security problem](SECURITY.md). The licences of the software built into leaveword are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Licence
 

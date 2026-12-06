@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"testing"
@@ -132,5 +134,26 @@ func TestVersion(t *testing.T) {
 	}
 	if err := run(context.Background(), []string{"version", "extra"}, env, out); err == nil {
 		t.Error("accepted more words")
+	}
+}
+
+// A licence asks that its text goes with every copy of the program. So every Go module that is built in has a
+// section in THIRD_PARTY_NOTICES.md, which scripts/third-party-notices.sh writes.
+func TestThirdPartyNoticesNameEveryModule(t *testing.T) {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		t.Skip("no build information in this binary")
+	}
+	file, err := os.ReadFile("../../../THIRD_PARTY_NOTICES.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(info.Deps) == 0 {
+		t.Fatal("no modules found, so nothing was checked")
+	}
+	for _, dep := range info.Deps {
+		if !strings.Contains(string(file), "\n### "+dep.Path+" ") {
+			t.Errorf("%s is built in and not in THIRD_PARTY_NOTICES.md: read its licence, add it to scripts/third-party-notices.sh and run the script", dep.Path)
+		}
 	}
 }

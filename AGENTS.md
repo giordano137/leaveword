@@ -56,7 +56,8 @@ screen: for widget or dashboard changes, say which browser you used.
 - **Webhook:** the address is set by the operator only, never from the dashboard, and a message never
   carries what a reader wrote ([ADR 0021](docs/adr/0021-webhook.md)).
 - **Dependencies:** check version and licence before you add one, and say why it is needed. Nothing is added
-  because other projects have it.
+  because other projects have it. A new Go module needs its licence in `THIRD_PARTY_NOTICES.md`: read it, add
+  it to `scripts/third-party-notices.sh` and run the script. A test fails until that is done.
 
 ## Not in scope
 

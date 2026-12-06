@@ -18,6 +18,10 @@ You need Go (the version in `server/go.mod`), a C compiler, Node 26 and pnpm (th
 
 `pnpm run dev` in `dashboard/` shows every screen with made-up data, without a server.
 
+Added or changed a dependency? Run `sh scripts/third-party-notices.sh` (after `pnpm install` in
+`dashboard/`). It writes `THIRD_PARTY_NOTICES.md`, which goes into the image, and a test fails when a Go
+module is missing from it.
+
 Once per clone, enable the hooks:
 
 ```sh

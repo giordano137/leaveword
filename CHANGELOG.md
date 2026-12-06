@@ -60,6 +60,8 @@ All settings are in [self-hosting](docs/self-hosting.md) and `deploy/.env.exampl
   there is news, never what it is ([webhooks](docs/webhooks.md)).
 - `GET /health` for uptime monitoring, and `leaveword version` for the version, which the dashboard shows
   to whoever is signed in.
+- The licences of the software built in are in the image at `/usr/share/doc/leaveword/THIRD_PARTY_NOTICES.md`
+  and in the repository.
 - One container and one SQLite file. A published image will be at `ghcr.io/giordano137/leaveword`.
 
 ### Good to know
