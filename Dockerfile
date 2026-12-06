@@ -44,7 +44,7 @@ RUN set -eu; \
     CGO_ENABLED=1 GOARCH="$TARGETARCH" go build -trimpath -ldflags="-s -w" -o /out/leaveword ./cmd/leaveword; \
     mkdir /out/data
 
-FROM gcr.io/distroless/base-debian13:nonroot@sha256:7088bf1cdc94a65af4e0d5ad94518ed489a372dec1ece38ff4411c6c15fb5864
+FROM gcr.io/distroless/base-debian13:nonroot@sha256:b829eafe301110cc1d4e506c54a34d3bec972934911e26c10cbd2900f85ab252
 COPY --from=server /out/leaveword /usr/local/bin/leaveword
 # A new named volume takes over the owner of this directory.
 COPY --from=server --chown=nonroot:nonroot /out/data /data
