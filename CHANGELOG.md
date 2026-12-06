@@ -23,7 +23,7 @@ under *Before you update*. A release without that heading needs nothing from you
 
 ## Unreleased: 0.1.0
 
-The first release. This entry is completed when the version is tagged. Until then the API `v1` may
+The first release, under the Apache License 2.0. This entry is completed when the version is tagged. Until then the API `v1` may
 still change, from the tag on the rules above bind. Database schema: 11.
 
 ### Before you use it

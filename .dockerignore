@@ -4,6 +4,7 @@
 !widget
 !dashboard
 !THIRD_PARTY_NOTICES.md
+!LICENSE
 dashboard/node_modules
 dashboard/test
 server/internal/dashboardui/dist/*

@@ -4,6 +4,11 @@ Thank you for looking. leaveword is early: please open an issue before a larger 
 work fits and is not done twice. Security problems go the way described in [SECURITY.md](SECURITY.md),
 not into an issue. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
+## Licence
+
+leaveword is under the Apache License 2.0 ([LICENSE](LICENSE)). A contribution is under the same
+licence, as section 5 of it says, unless you state otherwise when you send it.
+
 ## Build and test
 
 You need Go (the version in `server/go.mod`), a C compiler, Node 26 and pnpm (the version in the
