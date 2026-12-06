@@ -76,6 +76,11 @@ Without Traefik, use the `compose.yaml` in the root and your own reverse proxy, 
 
 Email notifications, sign-in through an OIDC provider, a published image and a first release.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md) and how to
+[report a security problem](SECURITY.md).
+
 ## Licence
 
 Not decided yet. Until a licence is added, no rights to use, change or share the code are granted.
