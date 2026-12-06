@@ -116,7 +116,8 @@ Passkeys and security keys need `PUBLIC_URL`, the address of the server such as
 `https://feedback.example.org` (`deploy/` sets it from `SERVER_HOST`). Every key is bound to that
 host: after a change of the domain all keys have to be added again.
 
-Forgotten the password and no other admin can help:
+Forgotten the password and nobody above you can help (the owner is the only one who can reset an
+admin, an admin resets members):
 
 ```sh
 docker compose exec leaveword leaveword account reset-password you@example.org
@@ -131,19 +132,30 @@ second factor of an account on the server, then sign in and add a new key:
 docker compose exec leaveword leaveword account reset-2fa you@example.org
 ```
 
-While there is no admin, setup asks for a token: `SETUP_TOKEN` if set (at least 32 characters, for
+The account made at setup is the **owner**. There is one, and nobody else changes, disables or deletes
+that account. The owner leaves by handing over to an admin in the dashboard. If the account is lost,
+name a new owner on the server:
+
+```sh
+docker compose exec leaveword leaveword account make-owner someone@example.org
+```
+
+The earlier owner becomes an admin. Owners and admins see every form. Members get a role on each form
+they are given, editor or viewer. Everyone manages the level below.
+
+While there is no owner, setup asks for a token: `SETUP_TOKEN` if set (at least 32 characters, for
 example from `openssl rand -hex 32`), otherwise a new one that the server writes to its log. Remove
 `SETUP_TOKEN` after setup.
 
-Admins sign in with a password and a passkey or security key. Without any of these, set
+Owners and admins sign in with a password and a passkey or security key. Without any of these, set
 
 ```sh
 REQUIRE_ADMIN_2FA=false
 ```
 
 in `.env` and restart with `docker compose up -d`. An account that has a key keeps needing it. The password then has to be at least 15
-characters long instead of 12, and the password is the only protection of an admin account, so use a
-password manager. Editors and viewers may always skip the second factor. To require it again, remove
+characters long instead of 12, and the password is the only protection of such an account, so use a
+password manager. Members may always skip the second factor. To require it again, remove
 the line.
 
 `SESSION_IDLE_DAYS` (7) and `SESSION_MAX_DAYS` (30, at most 90) set how long a sign-in lasts.

@@ -21,7 +21,7 @@ Readers need no account, and the email address is optional.
 
 - A dashboard: inbox with filters and search, done, spam, highlight and notes.
 - Each form with its own texts, colour, logo and roles, with the real form as preview.
-- Accounts with three roles, access per form, invitations by link.
+- An owner, admins and members. Members get a role on each form, editor or viewer. Invitations by link.
 - Sign-in with password and passkey or security key.
 - Automatic deletion after a retention you choose.
 - A webhook that tells you when there is news, as signed JSON or as a notification for ntfy. It never
@@ -53,7 +53,7 @@ docker compose up -d --build
 docker compose logs leaveword | grep token=     # the setup token
 ```
 
-Open `https://SERVER_HOST/`, create the first admin with the token, then your first form. The
+Open `https://SERVER_HOST/`, create the owner with the token, then your first form. The
 dashboard gives you the code for your page:
 
 ```html
