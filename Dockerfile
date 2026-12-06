@@ -50,7 +50,7 @@ FROM gcr.io/distroless/base-debian13:nonroot@sha256:b829eafe301110cc1d4e506c54a3
 COPY --from=server /out/leaveword /usr/local/bin/leaveword
 # The licences of what is built in ask that their text goes with the program.
 COPY THIRD_PARTY_NOTICES.md /usr/share/doc/leaveword/THIRD_PARTY_NOTICES.md
-COPY LICENSE /usr/share/doc/leaveword/LICENSE
+COPY LICENSE NOTICE /usr/share/doc/leaveword/
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 # A new named volume takes over the owner of this directory.
 COPY --from=server --chown=nonroot:nonroot /out/data /data

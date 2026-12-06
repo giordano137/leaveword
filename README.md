@@ -90,4 +90,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md
 
 ## Licence
 
-Not decided yet. Until a licence is added, no rights to use, change or share the code are granted.
+leaveword is licensed under the Apache License, Version 2.0 (SPDX: `Apache-2.0`), see
+[LICENSE](LICENSE). That covers the server, the dashboard, the widget and the documentation. The software
+built into it keeps its own licences, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The licence
+grants no rights to the name.
+
+Copyright (c) 2026 Bruno Deanoz
