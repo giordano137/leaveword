@@ -2,8 +2,8 @@
 
 leaveword contains the software below. Each part keeps its own licence, and the licences ask that
 their text goes with every copy of the program, so it is reproduced here. It is also in the image
-at `/usr/share/doc/leaveword/THIRD_PARTY_NOTICES.md`. The licence of leaveword itself is a separate
-matter, see `LICENSE` once it is added.
+at `/usr/share/doc/leaveword/THIRD_PARTY_NOTICES.md`. leaveword itself is under the Apache License 2.0,
+see `LICENSE`.
 
 The file is made by `scripts/third-party-notices.sh` from what is built in, not written by hand. A
 test fails when a Go module is missing from it.
