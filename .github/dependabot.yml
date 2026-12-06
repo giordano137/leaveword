@@ -1,0 +1,32 @@
+# Monthly and grouped, to keep the number of CI runs small. Security updates
+# come on their own, whenever GitHub knows of a problem.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /server
+    schedule: {interval: monthly}
+    commit-message: {prefix: build}
+    groups:
+      all: {patterns: ["*"]}
+  - package-ecosystem: npm
+    directories: [/widget, /dashboard]
+    schedule: {interval: monthly}
+    commit-message: {prefix: build}
+    groups:
+      all: {patterns: ["*"]}
+    ignore:
+      # svelte-check does not support TypeScript 7 yet.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: docker
+    directory: /
+    schedule: {interval: monthly}
+    commit-message: {prefix: build}
+    groups:
+      all: {patterns: ["*"]}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+    commit-message: {prefix: ci}
+    groups:
+      all: {patterns: ["*"]}
