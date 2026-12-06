@@ -277,5 +277,7 @@
   "err_owner_stays": "Der Owner lässt sich nicht ändern, sperren oder löschen. Er übergibt vorher.",
   "err_not_an_admin": "Der Besitz geht an einen aktiven Admin. Mach die Person zuerst zum Admin oder entsperre das Konto.",
   "err_invalid_access": "Wähle für jedes Formular Bearbeiter oder Leser.",
-  "theirName": "Name"
+  "theirName": "Name",
+  "newLink": "Neuer Link",
+  "newLinkHint": "Der frühere Link gilt dann nicht mehr."
 }
