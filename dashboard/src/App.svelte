@@ -95,7 +95,8 @@
 {:else if !session}
   <main class="message"><p role="status">{t("loading")}</p></main>
 {:else if isAuth(screen)}
-  <Auth {screen} {go} {api} {codes} {done} email={session.account?.email ?? ""} minPassword={session.minPassword ?? 12} />
+  <Auth {screen} {go} {api} {codes} {done} email={session.account?.email ?? ""} minPassword={session.minPassword ?? 12}
+    passkey={preview || (Boolean(session.passkey) && typeof PublicKeyCredential !== "undefined")} />
 {:else}
   <header>
     <button class="brand" onclick={() => go("forms")}><Logo />leaveword</button>

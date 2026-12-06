@@ -35,6 +35,7 @@ export const demo: Admin = {
   handOver: async () => {},
   confirmKey: async () => {},
   confirmPassword: async () => {},
+  passkeySignIn: async () => ({}),
   deleteAccount: async () => {},
   disableAccount: async () => {},
   enableAccount: async () => {},

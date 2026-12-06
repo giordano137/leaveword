@@ -285,5 +285,6 @@
   "confirmPasswordText": "This needs a recent sign-in. Enter your password. What you were doing stays as it is.",
   "confirmButton": "Confirm",
   "err_key_required": "This account confirms with its key, not with the password.",
-  "err_no_key": "This account has no key. Confirm with the password."
+  "err_no_key": "This account has no key. Confirm with the password.",
+  "signInWithPasskey": "Sign in with a passkey"
 }
