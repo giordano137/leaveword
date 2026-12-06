@@ -22,7 +22,7 @@ Readers need no account, and the email address is optional.
 - A dashboard: inbox with filters and search, done, spam, highlight and notes.
 - Each form with its own texts, colour, logo and roles, with the real form as preview.
 - An owner, admins and members. Members get a role on each form, editor or viewer. Invitations by link.
-- Sign-in with password and passkey or security key.
+- Sign-in with a password and a passkey or security key, or with a passkey alone.
 - Automatic deletion after a retention you choose.
 - A webhook that tells you when there is news, as signed JSON or as a notification for ntfy. It never
   contains what a reader wrote.
@@ -78,7 +78,8 @@ Without Traefik, use the `compose.yaml` in the root and your own reverse proxy, 
 
 ## Not there yet
 
-Notification by email, sign-in through an OIDC provider, a published image and a first release.
+Notification by email, sign-in through an OIDC provider, an activity log, a published image and a
+first release.
 See the [changelog](CHANGELOG.md).
 
 ## Contributing

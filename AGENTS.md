@@ -41,6 +41,12 @@ screen: for widget or dashboard changes, say which browser you used.
   database.
 - **Admin API:** a new route needs a rule in the table that `TestWhoMayCallWhat` runs over every kind of
   caller. The test fails for a route nobody decided about.
+- **Recent sign-in:** a handler that asks for one checks it before it changes anything. The dashboard
+  confirms in place and sends the same request again, so a request that was refused has to have changed
+  nothing. `TestAStaleRequestChangesNothing` holds that, a new route of this kind goes into it.
+- **Sign-in:** everything that does not check out, at a sign-in, with a key or when confirming, gets the
+  same answer, so nothing shows which part was wrong. A key alone only signs in with proof that the
+  person was there.
 - **Public API and widget:** other people's pages embed them, so what they rely on stays compatible: the
   API ([ADR 0008](docs/adr/0008-api-and-versions.md)), the element, its attributes and its `--lw-*` CSS
   variables.
