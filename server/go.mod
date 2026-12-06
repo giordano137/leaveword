@@ -3,7 +3,7 @@ module github.com/giordano137/leaveword/server
 go 1.27.4
 
 require (
-	github.com/fxamacker/cbor/v2 v2.9.4
+	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/mattn/go-sqlite3 v1.14.53
 	golang.org/x/crypto v0.60.0
