@@ -162,6 +162,33 @@ func TestRanksAndHandOver(t *testing.T) {
 			}
 		}
 	}
+	// An invitation is withdrawn like an account is managed: only from a lower rank.
+	_, listed := owner.do("GET", "accounts", "")
+	var forAdmin, forMember string
+	for _, i := range listed["invitations"].([]any) {
+		invitation := i.(map[string]any)
+		switch invitation["email"] {
+		case "owner-admin@example.org":
+			forAdmin = invitation["id"].(string)
+		case "ben-member@example.org":
+			forMember = invitation["id"].(string)
+		}
+	}
+	if forAdmin == "" || forMember == "" {
+		t.Fatalf("invitations not found: %v", listed["invitations"])
+	}
+	if code, _ := ben.do("DELETE", "invitations/"+forAdmin, ""); code != 403 {
+		t.Errorf("an admin withdraws an invitation for an admin: %d", code)
+	}
+	if code, _ := ben.do("DELETE", "invitations/"+forMember, ""); code != 204 {
+		t.Errorf("an admin withdraws an invitation for a member: %d", code)
+	}
+	if code, _ := ben.do("DELETE", "invitations/"+forMember, ""); code != 404 {
+		t.Errorf("withdrawn twice: %d", code)
+	}
+	if code, _ := owner.do("DELETE", "invitations/"+forAdmin, ""); code != 204 {
+		t.Errorf("the owner withdraws an invitation for an admin: %d", code)
+	}
 	if code, out := ben.do("POST", "invitations", `{"email":"x@example.org","name":"N","role":"member","access":[{"formId":"f","role":"manager"}]}`); code != 422 || out["result"] != "invalid_access" {
 		t.Errorf("a role on a form that is kept for later: %d %v", code, out)
 	}

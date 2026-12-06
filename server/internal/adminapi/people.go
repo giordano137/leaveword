@@ -216,13 +216,25 @@ func (a *API) answer(w http.ResponseWriter, what string, err error) {
 	}
 }
 
-func (a *API) withdraw(w http.ResponseWriter, r *http.Request, _ storage.Session, _ storage.Account) {
+// withdraw takes an invitation back. Like everything about accounts it follows the
+// rank: an invitation for an admin is the owner's to withdraw.
+func (a *API) withdraw(w http.ResponseWriter, r *http.Request, _ storage.Session, me storage.Account) {
 	hash, err := hex.DecodeString(r.PathValue("lid"))
 	if err != nil || len(hash) == 0 {
 		a.answer(w, "withdraw", storage.ErrNotFound)
 		return
 	}
-	a.answer(w, "withdraw", a.Store.DeleteLink(r.Context(), hash))
+	l, err := a.Store.Link(r.Context(), hash, a.Auth.Now())
+	switch {
+	case err != nil:
+		a.answer(w, "withdraw", err)
+	case l.Purpose != storage.LinkInvite:
+		a.answer(w, "withdraw", storage.ErrNotFound)
+	case !forms.MayManage(me.Role, l.Role):
+		reply(w, http.StatusForbidden, "not_allowed")
+	default:
+		a.answer(w, "withdraw", a.Store.DeleteLink(r.Context(), hash))
+	}
 }
 
 func (a *API) setAccess(w http.ResponseWriter, r *http.Request, s storage.Session, me storage.Account) {

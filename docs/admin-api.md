@@ -91,7 +91,7 @@ A design has the fields of the design file (`docs/self-hosting.md`). A stale `ve
 |---|---|---|---|
 | `GET accounts` | staff | | `{"accounts": [...], "invitations": [...]}` |
 | `POST invitations` | staff, fresh | `email`, `name`, `role`, `access` | 201, `token` and `expires` |
-| `DELETE invitations/{id}` | staff | | 204 |
+| `DELETE invitations/{id}` | staff, by rank | | 204 |
 | `PUT accounts/{id}` | staff, fresh | `role`, `access` | 204 |
 | `POST accounts/{id}/disable` | staff | | 204 |
 | `POST accounts/{id}/enable` | staff, fresh | | 204 |
