@@ -34,9 +34,9 @@ There is nothing to update from yet, but these settings are worth a decision fir
   working. Admins then sign in with a recovery code, or you remove the second factor with
   `leaveword account reset-2fa`, and they add a new key. Choose your domain first.
 - **`TRUSTED_PROXIES`:** list your reverse proxy, otherwise every reader shares one rate limit.
-- **`SETUP_TOKEN`:** creates the first admin. Without it the server writes one to its log. Remove it
+- **`SETUP_TOKEN`:** creates the owner, the first account. Without it the server writes one to its log. Remove it
   after setup.
-- **`REQUIRE_ADMIN_2FA`:** admins need a passkey or security key. It is `true` unless you set it to
+- **`REQUIRE_ADMIN_2FA`:** owners and admins need a passkey or security key. It is `true` unless you set it to
   `false`, then the password is the only protection.
 
 All settings are in [self-hosting](docs/self-hosting.md) and `deploy/.env.example`.
@@ -46,8 +46,11 @@ All settings are in [self-hosting](docs/self-hosting.md) and `deploy/.env.exampl
 - The form as a Web Component (`<leave-word>`) for your pages, and a page of its own for each form,
   with a short address.
 - A dashboard: inbox with filters and search, design per form, settings, accounts.
-- Sign-in with password and passkey or security key, recovery codes, three roles, access per form,
-  invitations by link. `leaveword account reset-password` and `reset-2fa` for when nobody can sign in.
+- Sign-in with password and passkey or security key, recovery codes, invitations by link.
+  `leaveword account reset-password` and `reset-2fa` for when nobody can sign in.
+- An owner (the first account), admins and members. Members get a role on each form, editor or viewer.
+  Everyone manages the level below, the owner hands over to an admin, and
+  `leaveword account make-owner` names a new owner if that account is lost.
 - Retention per form, with automatic deletion.
 - Notification of new messages by webhook, as signed JSON or as plain text for ntfy. It says that
   there is news, never what it is ([webhooks](docs/webhooks.md)).

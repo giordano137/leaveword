@@ -33,19 +33,20 @@ and new codes need one from the last 10 minutes.
 
 ### Forms
 
-After a full sign-in. Who may do what follows ADR 0003; a form someone has no access to is answered
-like one that does not exist.
+After a full sign-in. Who may do what follows [ADR 0022](adr/0022-owners-and-form-roles.md). Owners and
+admins ("staff") may do everything with every form. A member has a role on each form they were given,
+`editor` or `viewer`. A form someone has no access to is answered like one that does not exist.
 
 | Request | Who | Body | Answer |
 |---|---|---|---|
-| `GET forms` | all, their own forms | | `{"forms": [form]}` |
-| `POST forms` | admin | `name`, `origins` | 201 and form |
-| `PUT forms/{id}` | admin | `name`, `origins`, `retentionMonths`, `version` | form |
-| `DELETE forms/{id}` | admin | | 204 |
-| `GET forms/{id}/expiring?months=n` | admin | | `{"count": n}`, what such a retention would delete |
+| `GET forms` | all, staff every form, members their own | | `{"forms": [form]}` |
+| `POST forms` | staff | `name`, `origins` | 201 and form |
+| `PUT forms/{id}` | staff | `name`, `origins`, `retentionMonths`, `version` | form |
+| `DELETE forms/{id}` | staff | | 204 |
+| `GET forms/{id}/expiring?months=n` | staff | | `{"count": n}`, what such a retention would delete |
 
-A form is `id`, `name`, `origins`, `retentionMonths`, `version`, `open`, `unread`, and in the list
-`latest` and `latestAt`. Send back the `version` you read: if someone else changed the form, the answer is
+A form is `id`, `name`, `origins`, `retentionMonths`, `version`, `access` (`manage`, `edit` or `read`:
+what the caller may do with it), `open`, `unread`, and in the list `latest` and `latestAt`. Send back the `version` you read: if someone else changed the form, the answer is
 `changed_meanwhile` (409). Deleting and a shorter retention need a sign-in from the last 10 minutes.
 
 Errors: `unknown_form` (404), `not_allowed` (403), `invalid_origin`, `invalid_retention` (422).
@@ -59,8 +60,8 @@ Below `forms/{id}/`. All text of a submission comes from a stranger and has to b
 | `GET submissions?box=&intent=&page=&search=&after=` | all with the form | `{"items": [item], "more": bool}`, newest first |
 | `GET pages` | all with the form | `{"pages": [url]}` |
 | `POST submissions/{sid}/read` | all with the form | 204, for the own account |
-| `PATCH submissions/{sid}` | admin, editor | item |
-| `DELETE submissions/{sid}` | admin | 204 |
+| `PATCH submissions/{sid}` | staff, editors of the form | item |
+| `DELETE submissions/{sid}` | staff | 204 |
 
 `box` is `open` (default), `done`, `starred` or `spam`. `after` is the ID of the last item shown. An
 item is `id`, `intent`, `message`, `role`, `email`, `page`, `createdAt`, `unread`, `done`, `spam`,
@@ -72,7 +73,7 @@ Errors: `unknown_submission` (404), `invalid_filter`, `invalid_note` (422).
 
 ### Design
 
-Below `forms/{id}/design`, admins only.
+Below `forms/{id}/design`, staff only.
 
 | Request | Body | Answer |
 |---|---|---|
@@ -88,15 +89,16 @@ A design has the fields of the design file (`docs/self-hosting.md`). A stale `ve
 
 | Request | Who | Body | Answer |
 |---|---|---|---|
-| `GET accounts` | admin | | `{"accounts": [...], "invitations": [...]}` |
-| `POST invitations` | admin, fresh | `email`, `name`, `role`, `formIds` | 201, `token` and `expires` |
-| `DELETE invitations/{id}` | admin | | 204 |
-| `PUT accounts/{id}` | admin, fresh | `role`, `formIds` | 204 |
-| `POST accounts/{id}/disable` | admin | | 204 |
-| `POST accounts/{id}/enable` | admin, fresh | | 204 |
-| `DELETE accounts/{id}/sessions` | admin | | 204 |
-| `POST accounts/{id}/reset` | admin, fresh | | 201, `token` and `expires` |
-| `DELETE accounts/{id}` | admin, fresh | | 204 |
+| `GET accounts` | staff | | `{"accounts": [...], "invitations": [...]}` |
+| `POST invitations` | staff, fresh | `email`, `name`, `role`, `access` | 201, `token` and `expires` |
+| `DELETE invitations/{id}` | staff | | 204 |
+| `PUT accounts/{id}` | staff, fresh | `role`, `access` | 204 |
+| `POST accounts/{id}/disable` | staff | | 204 |
+| `POST accounts/{id}/enable` | staff, fresh | | 204 |
+| `DELETE accounts/{id}/sessions` | staff | | 204 |
+| `POST accounts/{id}/reset` | staff, fresh | | 201, `token` and `expires` |
+| `DELETE accounts/{id}` | staff, fresh | | 204 |
+| `POST accounts/{id}/owner` | owner, fresh | | 204, hands over the ownership to an active admin |
 | `POST password` | everyone | `current`, `password` | 204, ends the other sessions |
 | `POST link` | whoever has one | `token` | `purpose`, `email`, `name`, `minPassword` |
 | `POST link/accept` | whoever has one | `token`, `password` | state; a reset does not sign in |
@@ -104,17 +106,26 @@ A design has the fields of the design file (`docs/self-hosting.md`). A stale `ve
 "fresh" needs a sign-in from the last 10 minutes. The dashboard puts a token into the address as
 `#invite/{token}`.
 
-Errors: `unknown_account`, `unknown_link` (404), `email_taken`, `last_admin`, `own_account`,
-`account_disabled` (409), `invalid_role` (422), `wrong_password` (403).
+Roles of an account are `owner` (one, the first account), `admin` and `member`. `access` is a list of
+`{"formId", "role"}` with the role `editor` or `viewer`; it counts for members only and is left out for
+the others. Everyone manages the level below: the owner acts on admins and members, an admin on members.
+Nobody acts on themselves, an account of the same or a higher rank answers `not_allowed` (403). An
+invitation or a change may give `admin` or `member`, only the owner gives `admin`, and nobody becomes
+owner this way: the owner hands over with `POST accounts/{id}/owner`, after which they are an admin and
+stay signed in on that device. The new owner has to sign in again.
+
+Errors: `unknown_account`, `unknown_link` (404), `email_taken`, `owner_stays`, `not_an_admin`,
+`own_account`, `account_disabled` (409), `invalid_role`, `invalid_access` (422), `not_allowed`,
+`wrong_password` (403).
 
 State, with only what applies:
 
 | Field | Meaning |
 |---|---|
-| `setup` | there is no admin yet; `minPassword` is the required length |
+| `setup` | there is no owner yet; `minPassword` is the required length |
 | `account` | `email`, `name`, `role`, `language`, `theme`; only after a full sign-in |
 | `next` | after the password: `use_key`, or `add_key` if there is none yet |
-| `secondFactorOff` | an admin without a key, because the operator does not require one |
+| `secondFactorOff` | an owner or admin without a key, because the operator does not require one |
 
 Without any of them nobody is signed in.
 

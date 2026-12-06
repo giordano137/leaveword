@@ -11,7 +11,8 @@ Status: accepted, 2026-12-06
 - The token is part of the address after `#`, which browsers do not send to servers. Only its hash is
   stored.
 - Accounts can be **disabled** (reversible) or **deleted** (with sessions, keys and access). There is
-  always an active admin. Nobody disables or deletes their own account.
+  always one owner, and nobody disables or deletes their own account; who may act on whom and how
+  the owner hands over is in [ADR 0022](../adr/0022-owners-and-form-roles.md).
 - A change of role ends the sessions of that account.
 - Inviting, changing, enabling, resetting and deleting need a sign-in from the last 10 minutes.
   Disabling and signing someone out do not: they only protect.

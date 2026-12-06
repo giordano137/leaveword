@@ -16,8 +16,8 @@ are architecture and belong here. Nothing is decided anew.
 - **One place decides** what an account may do with a form. A form someone has no access to is
   answered like one that does not exist. A test runs every route with every kind of caller, and fails
   for a route nobody decided about.
-- A change of role ends the sessions of that account. There is always an active admin. Nobody
-  disables or deletes their own account.
+- A change of role ends the sessions of that account. There is always one owner, and nobody
+  disables or deletes their own account. Who may act on whom is in [ADR 0022](0022-owners-and-form-roles.md).
 - A sign-in from the last 10 minutes is needed to delete a form, to shorten its retention, and to
   invite, change, enable, reset or delete accounts. Disabling and signing someone out do not need it:
   they only protect.

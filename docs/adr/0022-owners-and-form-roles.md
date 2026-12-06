@@ -1,6 +1,6 @@
 # ADR 0022: Owner, admins and roles per form
 
-Status: proposed, 2026-12-06
+Status: accepted, 2026-12-06
 
 ## Context
 
