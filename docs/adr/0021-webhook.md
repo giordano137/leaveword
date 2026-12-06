@@ -13,6 +13,12 @@ management, can be made.
 
 - **One way to notify: a webhook.** leaveword sends a `POST` with JSON to an address. Other ways, such
   as e-mail, can be added later on the same outbox.
+- **Two formats: signed JSON, and plain text for ntfy.** ntfy is common among people who host their
+  own services, free software, and cannot verify a signature. Requiring a workflow tool in between
+  would make a tool with a restrictive licence a prerequisite. Other formats are not added until
+  someone needs them: JSON covers what can read it. The ntfy format carries no signature, so
+  `WEBHOOK_SECRET` is refused with it, and `WEBHOOK_TOKEN` (sent as `Authorization: Bearer`) is
+  refused with JSON, so that no setting suggests a protection that is not there.
 - **It says that there is news, never what it is.** The message names the form, a count and a link to
   the dashboard. Message text would end up in the logs and mailboxes of other systems, outlive its
   retention, and leave the access rules of the dashboard behind.
@@ -35,6 +41,5 @@ management, can be made.
 ## Consequences
 
 - The outbox survives a restart, the pause between tries does not: after a restart it tries at once.
-- A receiver that wants the format of ntfy or a chat service needs a step in between, until a format
-  option is added.
+- A chat service or another receiver with a format of its own needs a step in between.
 - The outbox adds a table (schema 11) and a step to every deletion of a form (it goes with it).

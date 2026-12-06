@@ -162,7 +162,7 @@ icon of the browser tab. A preview image in chats appears only for a PNG or WebP
 ## Notifications
 
 Set `WEBHOOK_URL` and `WEBHOOK_SECRET` in `.env` and leaveword tells that address when there are new
-messages, without their text. How it looks and how to verify it is in [webhooks](webhooks.md). Only
+messages, without their text. For ntfy set `WEBHOOK_FORMAT=ntfy` instead of the secret. How it looks and how to verify it is in [webhooks](webhooks.md). Only
 you can set the address, it is not in the dashboard.
 
 ## Monitoring
