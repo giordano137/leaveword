@@ -26,11 +26,19 @@ sh scripts/setup-git.sh
 
 ## What the project will not do
 
-Read [the decisions](docs/adr/) before proposing one of these: tracking readers or storing their
+Read [the architecture records](docs/adr/) and [product decisions](docs/decisions/) before proposing one of these: tracking readers or storing their
 addresses, third-party scripts or requests, a form builder with custom fields, project management in
 the dashboard.
 
-A change with consequences gets an ADR in `docs/adr/` before it is implemented.
+## Where decisions go
+
+- **`docs/adr/`, architecture decision records:** a decision that shapes the structure, a quality such
+  as security or privacy, the dependencies, the interfaces or the way the system is built. Written
+  before it is implemented. Test: *would structure, security, data or interfaces be different had we
+  decided otherwise?* If not, it is not an ADR.
+- **`docs/decisions/`, product decisions:** how something behaves or looks, where the reason is worth
+  keeping.
+- **Neither:** small things. The pull request says why.
 
 ## Commits
 

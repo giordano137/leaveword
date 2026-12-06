@@ -10,7 +10,7 @@ import (
 	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
-// The form page (ADR 0012): the widget alone on a page of this server, for a
+// The form page (decision 0012, ADR 0020): the widget alone on a page of this server, for a
 // link in an email or where no script can be added.
 
 type pageSettings struct {
