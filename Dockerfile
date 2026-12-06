@@ -17,16 +17,32 @@ COPY widget/src/ ../widget/src/
 RUN pnpm run build
 
 # go-sqlite3 is C code, so the server needs cgo. The Debian release must match
-# the one of the final image because of the C library.
-FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS server
+# the one of the final image because of the C library. Built on the machine's
+# own architecture; for the other one a cross compiler does the work, which is
+# much faster than emulating it.
+FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS server
+ARG TARGETARCH
+RUN set -eu; \
+    if [ "$TARGETARCH" != "$(go env GOHOSTARCH)" ]; then \
+      case "$TARGETARCH" in \
+        arm64) packages="gcc-aarch64-linux-gnu libc6-dev-arm64-cross" ;; \
+        amd64) packages="gcc-x86-64-linux-gnu libc6-dev-amd64-cross" ;; \
+        *) echo "unsupported architecture $TARGETARCH" >&2; exit 1 ;; \
+      esac; \
+      apt-get update; apt-get install -y --no-install-recommends $packages; \
+    fi
 WORKDIR /src/server
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ ./
 COPY --from=widget /src/server/internal/widgetjs/dist/widget.js internal/widgetjs/dist/
 COPY --from=dashboard /src/server/internal/dashboardui/dist/ internal/dashboardui/dist/
-RUN CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o /out/leaveword ./cmd/leaveword \
- && mkdir /out/data
+RUN set -eu; \
+    if [ "$TARGETARCH" != "$(go env GOHOSTARCH)" ]; then \
+      case "$TARGETARCH" in arm64) export CC=aarch64-linux-gnu-gcc ;; amd64) export CC=x86_64-linux-gnu-gcc ;; esac; \
+    fi; \
+    CGO_ENABLED=1 GOARCH="$TARGETARCH" go build -trimpath -ldflags="-s -w" -o /out/leaveword ./cmd/leaveword; \
+    mkdir /out/data
 
 FROM gcr.io/distroless/base-debian13:nonroot@sha256:7088bf1cdc94a65af4e0d5ad94518ed489a372dec1ece38ff4411c6c15fb5864
 COPY --from=server /out/leaveword /usr/local/bin/leaveword
