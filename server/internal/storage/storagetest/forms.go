@@ -32,15 +32,26 @@ func managingForms(t *testing.T, s storage.Store) {
 		t.Errorf("has a: %v, %v", has, err)
 	}
 
-	origins := []string{"https://new.example"}
-	must(t, s.UpdateForm(ctx, "a", "Z", origins, true, 6, 0))
-	want(t, "stale version", s.UpdateForm(ctx, "a", "other", origins, false, 0, 0), storage.ErrChanged)
-	want(t, "unknown form", s.UpdateForm(ctx, "none", "x", origins, false, 0, 0), storage.ErrNotFound)
+	change := storage.Form{ID: "a", Name: "Z", Origins: []string{"https://new.example"}, PageEnabled: true, Slug: "hello",
+		ImprintURL: "https://new.example/i", PrivacyURL: "https://new.example/p", RetentionMonths: 6}
+	must(t, s.UpdateForm(ctx, change))
+	want(t, "stale version", s.UpdateForm(ctx, change), storage.ErrChanged)
+	want(t, "unknown form", s.UpdateForm(ctx, storage.Form{ID: "none"}), storage.ErrNotFound)
 	f, err := s.Form(ctx, "a")
-	if err != nil || f.Name != "Z" || !slices.Equal(f.Origins, origins) || f.RetentionMonths != 6 || !f.PageEnabled || f.Version != 1 {
+	if err != nil || f.Name != "Z" || !slices.Equal(f.Origins, change.Origins) || f.RetentionMonths != 6 || !f.PageEnabled ||
+		f.Slug != "hello" || f.ImprintURL != change.ImprintURL || f.PrivacyURL != change.PrivacyURL || f.Version != 1 {
 		t.Errorf("form = %+v, %v", f, err)
 	}
-
+	if id, err := s.FormBySlug(ctx, "hello"); err != nil || id != "a" {
+		t.Errorf("by slug: %q, %v", id, err)
+	}
+	for _, none := range []string{"", "other"} {
+		_, err = s.FormBySlug(ctx, none)
+		want(t, "slug "+none, err, storage.ErrNotFound)
+	}
+	twice := change
+	twice.ID, twice.Version = "b", 0
+	want(t, "taken slug", s.UpdateForm(ctx, twice), storage.ErrExists)
 	add(t, s, "a", "ancient", start.AddDate(-1, 0, 0), false)
 	for months, n := range map[int]int{0: 0, 6: 1, 24: 0} {
 		if got, err := s.Expiring(ctx, "a", months, start); err != nil || got != n {

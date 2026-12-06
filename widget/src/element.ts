@@ -2,7 +2,7 @@
 import { cleanMessage, cleanPage, isAnchor, length } from "./clean.ts";
 import { texts } from "./i18n.ts";
 import { onDark, softBlack, tint } from "./colour.ts";
-import { accent, logo, textOn, transport, type Preview, type Settings } from "./settings.ts";
+import { accent, logo, textOn, transport, type Preview, type Settings, webLink } from "./settings.ts";
 import css from "./styles.css";
 
 // A constructed style sheet: a <style> element would need 'unsafe-inline' in the
@@ -192,6 +192,7 @@ class QuietForm extends HTMLElement {
   #page(header: Element, settings: Settings) {
     const page = this.hasAttribute("page") ? settings.page : undefined;
     header.querySelector(".trust")?.remove();
+    header.querySelector("nav")?.remove();
     if (!page) {
       this.removeAttribute("data-page");
       return;
@@ -204,6 +205,12 @@ class QuietForm extends HTMLElement {
       header.append(h("ul", { class: "trust" },
         ...["trust.account", "trust.email", "trust.ip"].map((key) => h("li", {}, svg("M5 13l4 4L19 7"), h("span", {}, this.#t(key))))));
     }
+    // Imprint and privacy notice of whoever offers the page.
+    const links = ([["imprint", page.imprint], ["privacy", page.privacy]] as const).flatMap(([key, value]) => {
+      const href = webLink(value);
+      return href ? [h("a", { href, target: "_blank", rel: "noopener noreferrer" }, this.#t(key))] : [];
+    });
+    if (links.length) header.append(h("nav", {}, ...links));
   }
 
   async #show(card: HTMLElement, body: HTMLElement) {

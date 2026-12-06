@@ -4,6 +4,7 @@ import (
 	"errors"
 	"html/template"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/giordano137/quietform/server/internal/storage"
@@ -13,9 +14,11 @@ import (
 // link in an email or where no script can be added.
 
 type pageSettings struct {
-	Layout string `json:"layout,omitempty"` // "centered", empty: two columns
-	Lead   string `json:"lead,omitempty"`
-	Trust  bool   `json:"trust"`
+	Layout  string `json:"layout,omitempty"` // "centered", empty: two columns
+	Lead    string `json:"lead,omitempty"`
+	Trust   bool   `json:"trust"`
+	Imprint string `json:"imprint,omitempty"`
+	Privacy string `json:"privacy,omitempty"`
 }
 
 // fromPage reports whether a request comes from the form page of this server.
@@ -35,7 +38,14 @@ var pageTemplate = template.Must(template.New("page").Parse(`<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{{.Title}}</title>
-<link rel="stylesheet" href="../v1/page.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:url" content="{{.URL}}">
+{{with .Description}}<meta name="description" content="{{.}}">
+<meta property="og:description" content="{{.}}">
+{{end}}{{with .Image}}<meta property="og:image" content="{{.}}">
+{{end}}{{with .Icon}}<link rel="icon" href="{{.}}">
+{{end}}<link rel="stylesheet" href="../v1/page.css">
 <script type="module" src="../v1/widget.js"></script>
 </head>
 <body>
@@ -49,6 +59,12 @@ const pagePolicy = "default-src 'none'; script-src 'self'; style-src 'self'; img
 
 func (a *API) page(w http.ResponseWriter, r *http.Request) {
 	form, err := a.Store.Form(r.Context(), r.PathValue("id"))
+	if errors.Is(err, storage.ErrNotFound) {
+		var id string
+		if id, err = a.Store.FormBySlug(r.Context(), r.PathValue("id")); err == nil {
+			form, err = a.Store.Form(r.Context(), id)
+		}
+	}
 	if err != nil && !errors.Is(err, storage.ErrNotFound) {
 		a.Log.Error("load form", "error", err)
 		reply(w, http.StatusInternalServerError, "internal")
@@ -67,6 +83,27 @@ func (a *API) page(w http.ResponseWriter, r *http.Request) {
 	if form.Design.Title != "" {
 		title = form.Design.Title
 	}
+	name := form.Slug
+	if name == "" {
+		name = form.ID
+	}
+	data := map[string]string{"Lang": lang, "Title": title, "ID": form.ID, "URL": a.Own + "/f/" + name,
+		"Description": form.Design.PageLead}
+	if data["Description"] == "" {
+		data["Description"] = form.Design.Lead
+	}
+	if form.LogoHash != "" {
+		logo, err := a.Store.Logo(r.Context(), form.ID, form.LogoHash)
+		if err != nil {
+			a.Log.Error("load logo", "error", err)
+		} else {
+			data["Icon"] = "../v1/logos/" + url.PathEscape(form.ID) + "/" + form.LogoHash
+			// Chats and social networks show no SVG in their previews.
+			if logo.Type != "image/svg+xml" {
+				data["Image"] = a.Own + "/v1/logos/" + url.PathEscape(form.ID) + "/" + form.LogoHash
+			}
+		}
+	}
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Content-Security-Policy", pagePolicy)
@@ -76,7 +113,7 @@ func (a *API) page(w http.ResponseWriter, r *http.Request) {
 	h.Set("Strict-Transport-Security", "max-age=31536000")
 	h.Set("Cache-Control", "no-cache")
 	h.Set("Vary", "Accept-Language")
-	if err := pageTemplate.Execute(w, map[string]string{"Lang": lang, "Title": title, "ID": form.ID}); err != nil {
+	if err := pageTemplate.Execute(w, data); err != nil {
 		a.Log.Error("write form page", "error", err)
 	}
 }

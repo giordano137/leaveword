@@ -40,6 +40,7 @@ type Store interface {
 	Form(ctx context.Context, id string) (storage.Form, error)
 	Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool) error
 	Logo(ctx context.Context, formID, hash string) (design.Logo, error)
+	FormBySlug(ctx context.Context, slug string) (string, error)
 }
 
 // API holds the dependencies of the handlers.
@@ -209,7 +210,8 @@ func (a *API) settings(w http.ResponseWriter, r *http.Request) {
 		LogoPosition: form.Design.LogoPosition}
 	// The website usually shows already who it belongs to (ADR 0012).
 	if onPage {
-		out.Page = &pageSettings{Layout: form.Design.PageLayout, Lead: form.Design.PageLead, Trust: !form.Design.HideTrust}
+		out.Page = &pageSettings{Layout: form.Design.PageLayout, Lead: form.Design.PageLead, Trust: !form.Design.HideTrust,
+			Imprint: form.ImprintURL, Privacy: form.PrivacyURL}
 	}
 	// The form page always shows the logo, a website only if asked for.
 	if form.LogoHash != "" && (form.Design.WidgetLogo || onPage) {

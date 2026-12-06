@@ -52,6 +52,9 @@ type formInfo struct {
 	Version         int        `json:"version"`
 	Page            bool       `json:"page"`
 	PageURL         string     `json:"pageUrl,omitempty"`
+	Slug            string     `json:"slug"`
+	ImprintURL      string     `json:"imprintUrl"`
+	PrivacyURL      string     `json:"privacyUrl"`
 	Open            int        `json:"open"`
 	Unread          int        `json:"unread"`
 	Latest          string     `json:"latest,omitempty"`
@@ -59,9 +62,13 @@ type formInfo struct {
 }
 
 func (a *API) info(f storage.Form) formInfo {
-	i := formInfo{Page: f.PageEnabled, ID: f.ID, Name: f.Name, Origins: f.Origins, RetentionMonths: f.RetentionMonths, Version: f.Version}
+	i := formInfo{Page: f.PageEnabled, Slug: f.Slug, ImprintURL: f.ImprintURL, PrivacyURL: f.PrivacyURL, ID: f.ID, Name: f.Name, Origins: f.Origins, RetentionMonths: f.RetentionMonths, Version: f.Version}
 	if f.PageEnabled && a.Own != "" {
-		i.PageURL = a.Own + "/f/" + f.ID
+		name := f.Slug
+		if name == "" {
+			name = f.ID
+		}
+		i.PageURL = a.Own + "/f/" + name
 	}
 	return i
 }
@@ -140,6 +147,9 @@ func (a *API) updateForm(w http.ResponseWriter, r *http.Request, s storage.Sessi
 		Name            string   `json:"name"`
 		Origins         []string `json:"origins"`
 		Page            bool     `json:"page"`
+		Slug            string   `json:"slug"`
+		ImprintURL      string   `json:"imprintUrl"`
+		PrivacyURL      string   `json:"privacyUrl"`
 		RetentionMonths int      `json:"retentionMonths"`
 		Version         int      `json:"version"`
 	}
@@ -158,11 +168,27 @@ func (a *API) updateForm(w http.ResponseWriter, r *http.Request, s storage.Sessi
 		reply(w, http.StatusConflict, "public_url_missing")
 		return
 	}
+	slug, err := forms.Slug(in.Slug)
+	if err != nil {
+		reply(w, http.StatusUnprocessableEntity, "invalid_slug")
+		return
+	}
+	imprint, err1 := forms.Link(in.ImprintURL)
+	privacy, err2 := forms.Link(in.PrivacyURL)
+	if err1 != nil || err2 != nil {
+		reply(w, http.StatusUnprocessableEntity, "invalid_link")
+		return
+	}
 	if forms.Shortens(f.RetentionMonths, in.RetentionMonths) && !a.fresh(w, s) {
 		return
 	}
-	err := a.Store.UpdateForm(r.Context(), f.ID, name, origins, in.Page, in.RetentionMonths, in.Version)
+	next := f
+	next.Name, next.Origins, next.PageEnabled, next.Slug, next.ImprintURL, next.PrivacyURL = name, origins, in.Page, slug, imprint, privacy
+	next.RetentionMonths, next.Version = in.RetentionMonths, in.Version
+	err = a.Store.UpdateForm(r.Context(), next)
 	switch {
+	case errors.Is(err, storage.ErrExists):
+		reply(w, http.StatusConflict, "slug_taken")
 	case errors.Is(err, storage.ErrChanged):
 		reply(w, http.StatusConflict, "changed_meanwhile")
 	case errors.Is(err, storage.ErrNotFound):
@@ -170,8 +196,8 @@ func (a *API) updateForm(w http.ResponseWriter, r *http.Request, s storage.Sessi
 	case err != nil:
 		a.fail(w, "update form", err)
 	default:
-		f.Name, f.Origins, f.PageEnabled, f.RetentionMonths, f.Version = name, origins, in.Page, in.RetentionMonths, in.Version+1
-		writeJSON(w, http.StatusOK, a.info(f))
+		next.Version++
+		writeJSON(w, http.StatusOK, a.info(next))
 	}
 }
 

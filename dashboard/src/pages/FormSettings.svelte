@@ -20,6 +20,12 @@
   let origins = $state.raw(form.origins);
   // svelte-ignore state_referenced_locally
   let page = $state(form.page);
+  // svelte-ignore state_referenced_locally
+  let slug = $state(form.slug);
+  // svelte-ignore state_referenced_locally
+  let imprintUrl = $state(form.imprintUrl);
+  // svelte-ignore state_referenced_locally
+  let privacyUrl = $state(form.privacyUrl);
   let adding = $state("");
   // svelte-ignore state_referenced_locally
   let retention = $state(form.retentionMonths);
@@ -37,7 +43,7 @@
   const code = $derived(embedCode(location.href, form.id));
   const months = $derived([...new Set([0, 6, 12, form.retentionMonths])].sort((a, b) => a - b));
   const removed = $derived(form.origins.filter((o) => !origins.includes(o)));
-  const changed = $derived(name !== form.name || page !== form.page || retention !== form.retentionMonths || adding.trim() !== "" || origins.join() !== form.origins.join());
+  const changed = $derived(name !== form.name || page !== form.page || slug !== form.slug || imprintUrl !== form.imprintUrl || privacyUrl !== form.privacyUrl || retention !== form.retentionMonths || adding.trim() !== "" || origins.join() !== form.origins.join());
 
   /** Takes over what is typed in the line for a new website. */
   function add(): boolean {
@@ -112,10 +118,11 @@
     }
     busy = true;
     try {
-      const next = await api.updateForm(form.id, { name, origins, page, retentionMonths: retention, version: form.version });
+      const next = await api.updateForm(form.id, { name, origins, page, slug, imprintUrl, privacyUrl, retentionMonths: retention, version: form.version });
       origins = next.origins;
       name = next.name;
       page = next.page;
+      [slug, imprintUrl, privacyUrl] = [next.slug, next.imprintUrl, next.privacyUrl];
       affected = 0;
       saved({ ...form, ...next, open: form.open });
       status = t("saved");
@@ -183,6 +190,16 @@
         <p>{t("formPageHelp")}</p>
       </header>
       <label class="check"><input type="checkbox" bind:checked={page} />{t("formPageOn")}</label>
+      {#if page}
+        <label class="field spaced">{t("pageAddress")}
+          <span class="address"><span>/f/</span><input bind:value={slug} maxlength="40" placeholder={form.id} autocapitalize="off" spellcheck="false" /></span>
+        </label>
+        <p class="dim">{t("pageAddressHelp")}</p>
+        {#if form.slug && slug !== form.slug}<p class="warning">{t("slugChanged")}</p>{/if}
+        <label class="field">{t("imprintLink")}<input type="url" bind:value={imprintUrl} maxlength="500" placeholder="https://example.org/impressum" /></label>
+        <label class="field">{t("privacyLink")}<input type="url" bind:value={privacyUrl} maxlength="500" placeholder="https://example.org/datenschutz" /></label>
+        <p class="dim">{t("legalHelp")}</p>
+      {/if}
       {#if form.page && form.pageUrl && page}
         <div class="code">
           <pre>{form.pageUrl}</pre>
@@ -264,6 +281,10 @@
   .add button { padding: 4px 16px; background: none; border: 1px solid var(--line); border-radius: 10px; }
 
   a { color: var(--petrol); }
+  .spaced { margin-top: 16px; }
+  .address { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 400; color: var(--dim); }
+  .address input { flex: 1; min-width: 0; }
+  p.dim { margin: -10px 0 16px; font-size: 14px; }
   .segments { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
   .segments label { position: relative; margin: 0; font-weight: 400; }
   .segments input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }

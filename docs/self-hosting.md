@@ -144,7 +144,12 @@ Sign-in needs HTTPS, the browser does not keep the cookie otherwise.
 
 ## Form page
 
-Switch it on per form under Settings. The address is `PUBLIC_URL/f/FORM_ID`. It needs `PUBLIC_URL`.
+Switch it on per form under Settings. The address is `PUBLIC_URL/f/FORM_ID`, or `PUBLIC_URL/f/` and a
+short name you choose there. It needs `PUBLIC_URL`. Your own domain is `PUBLIC_URL` (`SERVER_HOST` in
+`deploy/`); decide on it early, because security keys are bound to it.
+
+Under Settings you can link an imprint and a privacy notice of whoever offers the page. The logo is the
+icon of the browser tab. A preview image in chats appears only for a PNG or WebP logo, not for SVG.
 
 ## Privacy
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accent, logo, textOn, transport, type Preview } from "../src/settings.ts";
+import { accent, logo, textOn, transport, type Preview, webLink } from "../src/settings.ts";
 
 const base = new URL("https://feedback.example.org/");
 
@@ -32,4 +32,9 @@ test("colour and logo are checked", () => {
   for (const bad of ["https://other.example/x.png", "//other.example/x.png", "javascript:alert(1)", "data:text/html,x", ""]) {
     assert.equal(logo(bad, base), undefined, bad);
   }
+});
+
+test("only web addresses are linked", () => {
+  assert.equal(webLink("https://a.example/impressum"), "https://a.example/impressum");
+  for (const bad of ["javascript:alert(1)", "data:text/html,x", "//a.example", " https://a.example", undefined]) assert.equal(webLink(bad), undefined);
 });

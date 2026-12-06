@@ -13,7 +13,7 @@ export type Settings = {
   logoPosition?: "top" | "side";
   beam?: boolean;
   /** Sent only to the form page of the server. */
-  page?: { layout?: "centered"; lead?: string; trust: boolean };
+  page?: { layout?: "centered"; lead?: string; trust: boolean; imprint?: string; privacy?: string };
 };
 
 /** Settings handed in by the dashboard to look at a form that is not saved. */
@@ -58,6 +58,11 @@ export function textOn(hex: string): "#fff" | "#000" {
   });
   const light = 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
   return 1.05 / (light + 0.05) >= (light + 0.05) / 0.05 ? "#fff" : "#000";
+}
+
+/** A web address to link to, or nothing: never a script address. */
+export function webLink(value: string | undefined): string | undefined {
+  return value && /^https?:\/\//i.test(value) ? value : undefined;
 }
 
 /** A logo comes from the quietform server itself, or as image data in a preview. */

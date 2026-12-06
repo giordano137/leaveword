@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/giordano137/quietform/server/internal/storage"
@@ -13,7 +14,7 @@ import (
 func (s *Store) Overview(ctx context.Context, accountID string) ([]storage.Overview, error) {
 	const open = "FROM submissions s WHERE s.form_id = f.id AND s.done_at IS NULL AND NOT s.suspect"
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT f.id, f.name, f.origins, f.retention_months, f.version, f.page_enabled,
+		`SELECT f.id, f.name, f.origins, f.retention_months, f.version, f.page_enabled, f.slug, f.imprint_url, f.privacy_url,
 		   (SELECT COUNT(*) `+open+`),
 		   (SELECT s.message `+open+` ORDER BY s.id DESC LIMIT 1),
 		   (SELECT s.created_at `+open+` ORDER BY s.id DESC LIMIT 1)
@@ -30,7 +31,7 @@ func (s *Store) Overview(ctx context.Context, accountID string) ([]storage.Overv
 		var origins []byte
 		var latest sql.NullString
 		var at sql.NullInt64
-		if err := rows.Scan(&o.ID, &o.Name, &origins, &o.RetentionMonths, &o.Version, &o.PageEnabled, &o.Open, &latest, &at); err != nil {
+		if err := rows.Scan(&o.ID, &o.Name, &origins, &o.RetentionMonths, &o.Version, &o.PageEnabled, &o.Slug, &o.ImprintURL, &o.PrivacyURL, &o.Open, &latest, &at); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal(origins, &o.Origins); err != nil {
@@ -45,24 +46,35 @@ func (s *Store) Overview(ctx context.Context, accountID string) ([]storage.Overv
 }
 
 // UpdateForm changes the settings of a form.
-func (s *Store) UpdateForm(ctx context.Context, id, name string, origins []string, page bool, retentionMonths, version int) error {
-	list, err := json.Marshal(origins)
+func (s *Store) UpdateForm(ctx context.Context, f storage.Form) error {
+	list, err := json.Marshal(f.Origins)
 	if err != nil {
 		return err
 	}
 	res, err := s.db.ExecContext(ctx,
-		"UPDATE forms SET name = ?, origins = ?, page_enabled = ?, retention_months = ?, version = version + 1 WHERE id = ? AND version = ?",
-		name, string(list), page, retentionMonths, id, version)
+		`UPDATE forms SET name = ?, origins = ?, page_enabled = ?, slug = ?, imprint_url = ?, privacy_url = ?,
+		   retention_months = ?, version = version + 1 WHERE id = ? AND version = ?`,
+		f.Name, string(list), f.PageEnabled, f.Slug, f.ImprintURL, f.PrivacyURL, f.RetentionMonths, f.ID, f.Version)
 	if err != nil {
-		return err
+		return taken(err)
 	}
 	if err := changed(res, storage.ErrChanged); err != nil {
-		if _, missing := s.Form(ctx, id); missing != nil {
+		if _, missing := s.Form(ctx, f.ID); missing != nil {
 			return missing
 		}
 		return err
 	}
 	return nil
+}
+
+// FormBySlug finds the form with a chosen address.
+func (s *Store) FormBySlug(ctx context.Context, slug string) (string, error) {
+	var id string
+	err := s.db.QueryRowContext(ctx, "SELECT id FROM forms WHERE slug = ? AND slug != ''", slug).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", storage.ErrNotFound
+	}
+	return id, err
 }
 
 // DeleteForm removes a form and everything that belongs to it.

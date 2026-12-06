@@ -47,7 +47,8 @@ func TestFormPage(t *testing.T) {
 	}
 
 	f, _ := s.Form(ctx, "f1")
-	if err := s.UpdateForm(ctx, "f1", f.Name, f.Origins, true, 0, f.Version); err != nil {
+	f.PageEnabled, f.Slug, f.ImprintURL = true, "mitmachen", "https://docs.example.org/impressum"
+	if err := s.UpdateForm(ctx, f); err != nil {
 		t.Fatal(err)
 	}
 	w := get("/f/f1", "Accept-Language", "de-DE,de;q=0.9")
@@ -55,6 +56,10 @@ func TestFormPage(t *testing.T) {
 	if w.Code != 200 || strings.Contains(body, "<script>x") || !strings.Contains(body, `lang="de"`) || !strings.Contains(body, "noindex") ||
 		!strings.Contains(w.Header().Get("Content-Security-Policy"), "frame-ancestors 'none'") {
 		t.Errorf("page: %d %v %s", w.Code, w.Header(), body)
+	}
+	if w := get("/f/mitmachen"); w.Code != 200 || !strings.Contains(w.Body.String(), `form="f1"`) || !strings.Contains(w.Body.String(), `rel="icon"`) ||
+		!strings.Contains(w.Body.String(), `og:image" content="`+own+`/v1/logos/f1/aa"`) {
+		t.Errorf("by slug: %d %s", w.Code, w.Body)
 	}
 	if w := get("/f/none"); w.Code != http.StatusNotFound {
 		t.Errorf("unknown form: %d", w.Code)
@@ -64,7 +69,7 @@ func TestFormPage(t *testing.T) {
 	if err := json.Unmarshal(get("/api/v1/forms/f1", same...).Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Page == nil || got.Page.Lead != "More\nabout it" || !got.Page.Trust || got.Logo == "" {
+	if got.Page == nil || got.Page.Imprint != "https://docs.example.org/impressum" || got.Page.Lead != "More\nabout it" || !got.Page.Trust || got.Logo == "" {
 		t.Errorf("settings for the page: %+v", got)
 	}
 	// Sending from the page, with its own address, works.
