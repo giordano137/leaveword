@@ -210,13 +210,15 @@ docker compose start
 
 The backup contains the messages and email addresses. Protect it accordingly.
 
-To restore, the files must belong to user 65532, which runs the server. `docker compose cp` into the
-container does not do that. With the volume name from `docker volume ls`:
+To restore, the directory and the files must belong to user 65532, which runs the server. `docker compose
+cp` into the container does not do that, and a volume that was made by hand (for example after
+`docker compose down -v`) has a directory that belongs to root, where the database cannot make the
+files it needs next to itself. With the volume name from `docker volume ls`:
 
 ```sh
 docker compose stop
 docker run --rm -v leaveword_data:/data -v "$PWD/backup":/backup:ro debian:trixie-slim sh -c \
-  'rm -f /data/leaveword.db* && cp /backup/leaveword.db* /data/ && chown 65532:65532 /data/leaveword.db*'
+  'rm -f /data/leaveword.db* && cp /backup/leaveword.db* /data/ && chown 65532:65532 /data /data/leaveword.db*'
 docker compose start
 ```
 
