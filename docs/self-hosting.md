@@ -151,6 +151,12 @@ short name you choose there. It needs `PUBLIC_URL`. Your own domain is `PUBLIC_U
 Under Settings you can link an imprint and a privacy notice of whoever offers the page. The logo is the
 icon of the browser tab. A preview image in chats appears only for a PNG or WebP logo, not for SVG.
 
+## Monitoring
+
+`GET /health` answers 200 with `{"result":"ok"}` while the server runs and can read its database,
+otherwise 503. For Uptime Kuma or similar, add an HTTP monitor for
+`https://your-server/health`. The address needs no sign-in and says nothing else.
+
 ## Privacy
 
 leaveword does not store IP addresses. Other components of your setup, such as a reverse proxy, may

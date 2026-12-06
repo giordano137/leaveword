@@ -128,5 +128,8 @@ type Store interface {
 	// first use. It stays the same across restarts.
 	Secret(ctx context.Context, name string) ([]byte, error)
 
+	// Ping reports whether the database can be read.
+	Ping(ctx context.Context) error
+
 	Close() error
 }

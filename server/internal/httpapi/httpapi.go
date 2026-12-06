@@ -41,6 +41,7 @@ type Store interface {
 	Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool) error
 	Logo(ctx context.Context, formID, hash string) (design.Logo, error)
 	FormBySlug(ctx context.Context, slug string) (string, error)
+	Ping(ctx context.Context) error
 }
 
 // API holds the dependencies of the handlers.
@@ -99,6 +100,7 @@ func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/forms/{id}", a.settings)
 	mux.HandleFunc("GET /v1/logos/{id}/{hash}", a.logo)
+	mux.HandleFunc("GET /health", a.health)
 	mux.HandleFunc("GET /f/{id}", a.page)
 	mux.HandleFunc("GET /v1/page.css", a.pageStyle)
 	mux.HandleFunc("POST /api/v1/forms/{id}/submissions", a.submit)
@@ -107,6 +109,19 @@ func (a *API) Handler() http.Handler {
 		mux.HandleFunc("GET /v1/widget.js", a.widget())
 	}
 	return a.recoverPanic(mux)
+}
+
+// health is for monitoring: 200 while the database answers. It says nothing
+// else, because anyone can ask.
+func (a *API) health(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	if err := a.Store.Ping(ctx); err != nil {
+		a.Log.Error("health check", "error", err)
+		reply(w, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	reply(w, http.StatusOK, "ok")
 }
 
 // widget serves the script to any website. Module scripts from another origin

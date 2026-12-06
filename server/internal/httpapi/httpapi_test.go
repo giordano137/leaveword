@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -207,3 +209,16 @@ func TestRateLimitAndLogs(t *testing.T) {
 }
 
 func (panicking) FormBySlug(context.Context, string) (string, error) { return "", nil }
+
+func (panicking) Ping(context.Context) error { return errors.New("file /secret/path is gone") }
+
+func TestHealth(t *testing.T) {
+	h, _, _ := setup(t, 10)
+	if w := send(h, "GET", "/health", "", "", ""); w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"result":"ok"}` {
+		t.Errorf("healthy: %d %s", w.Code, w.Body)
+	}
+	broken := (&API{Store: panicking{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}).Handler()
+	if w := send(broken, "GET", "/health", "", "", ""); w.Code != 503 || strings.Contains(w.Body.String(), "secret") {
+		t.Errorf("broken: %d %s", w.Code, w.Body)
+	}
+}

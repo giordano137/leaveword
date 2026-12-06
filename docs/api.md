@@ -5,6 +5,10 @@ current contract. Nothing is released yet, so it may still change.
 
 Every request needs an `Origin` header that is on the list of the form.
 
+## Health
+
+`GET /health`: 200 `{"result":"ok"}`, or 503 `{"result":"unavailable"}`.
+
 ## `GET /api/v1/forms/{id}`
 
 The settings of a form. Load them when the form comes into view.
