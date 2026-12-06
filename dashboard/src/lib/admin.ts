@@ -2,7 +2,13 @@
 // scripts cannot read.
 import { createKey, useKey } from "./webauthn.ts";
 
-export type Role = "admin" | "editor" | "viewer";
+/** Roles of an account (ADR 0022): one owner, admins, members. */
+export type Role = "owner" | "admin" | "member";
+/** What a member was given on one form. */
+export type FormRole = "editor" | "viewer";
+export type FormAccess = { formId: string; role: FormRole };
+/** What the signed-in account may do with a form: manage it, edit its submissions, or only read. */
+export type Access = "manage" | "edit" | "read";
 export type State = {
   setup?: boolean;
   minPassword?: number;
@@ -13,7 +19,7 @@ export type State = {
 export type KeyInfo = { id: string; name: string; created: string; used?: string };
 export type FormInfo = {
   id: string; name: string; origins: string[]; retentionMonths: number; version: number;
-  page: boolean; pageUrl?: string; slug: string; imprintUrl: string; privacyUrl: string;
+  page: boolean; pageUrl?: string; slug: string; imprintUrl: string; privacyUrl: string; access: Access;
   open: number; unread: number; latest?: string; latestAt?: string;
 };
 export type FormChange = Pick<FormInfo, "name" | "origins" | "page" | "slug" | "imprintUrl" | "privacyUrl" | "retentionMonths" | "version">;
@@ -34,10 +40,10 @@ export type DesignDoc = {
 };
 export type DesignState = { published: DesignDoc; draft?: DesignDoc; version: number };
 export type Person = {
-  id: string; email: string; name: string; role: Role; formIds: string[]; keys: number;
+  id: string; email: string; name: string; role: Role; access: FormAccess[]; keys: number;
   lastSeen?: string; disabled?: boolean; self?: boolean;
 };
-export type Invitation = { id: string; email: string; name: string; role: Role; expires: string };
+export type Invitation = { id: string; email: string; name: string; role: Role; access: FormAccess[]; expires: string };
 export type LinkInfo = { purpose: "invite" | "reset"; email: string; name: string; minPassword: number };
 export type MadeLink = { token: string; expires: string };
 export type SessionInfo = { id: string; device: string; created: string; lastSeen: string; current?: boolean };
@@ -121,9 +127,10 @@ export const admin = {
   discardDraft: (formId: string) => call("DELETE", `forms/${encodeURIComponent(formId)}/design/draft`),
   publishDesign: (formId: string, version: number) => call("POST", `forms/${encodeURIComponent(formId)}/design/publish`, { version }),
   accounts: () => call<{ accounts: Person[]; invitations: Invitation[] }>("GET", "accounts"),
-  invite: (who: { email: string; name: string; role: Role; formIds: string[] }) => call<MadeLink>("POST", "invitations", who),
+  invite: (who: { email: string; name: string; role: Role; access: FormAccess[] }) => call<MadeLink>("POST", "invitations", who),
   withdraw: (id: string) => call("DELETE", "invitations/" + encodeURIComponent(id)),
-  setAccess: (id: string, role: Role, formIds: string[]) => call("PUT", "accounts/" + encodeURIComponent(id), { role, formIds }),
+  setAccess: (id: string, role: Role, access: FormAccess[]) => call("PUT", "accounts/" + encodeURIComponent(id), { role, access }),
+  handOver: (id: string) => call("POST", `accounts/${encodeURIComponent(id)}/owner`),
   deleteAccount: (id: string) => call("DELETE", "accounts/" + encodeURIComponent(id)),
   disableAccount: (id: string) => call("POST", `accounts/${encodeURIComponent(id)}/disable`),
   enableAccount: (id: string) => call("POST", `accounts/${encodeURIComponent(id)}/enable`),
