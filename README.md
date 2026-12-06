@@ -24,6 +24,9 @@ Readers need no account, and the email address is optional.
 - Accounts with three roles, access per form, invitations by link.
 - Sign-in with password and passkey or security key.
 - Automatic deletion after a retention you choose.
+- A webhook that tells you when there is news, as signed JSON or as a notification for ntfy. It never
+  contains what a reader wrote.
+- Health check for uptime monitoring.
 
 ## Privacy and security
 
@@ -75,7 +78,8 @@ Without Traefik, use the `compose.yaml` in the root and your own reverse proxy, 
 
 ## Not there yet
 
-Email notifications, sign-in through an OIDC provider, a published image and a first release.
+Notification by email, sign-in through an OIDC provider, a published image and a first release.
+See the [changelog](CHANGELOG.md).
 
 ## Contributing
 
