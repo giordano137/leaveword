@@ -30,6 +30,9 @@
   let opened = $state("");
   let made = $state<{ url: string; name: string; expires: string } | null>(null);
   let copied = $state(false);
+  // Whose changes were saved just now, so that the button answers.
+  let saved = $state("");
+  let savedTimer: ReturnType<typeof setTimeout> | undefined;
 
   // The open row and the invitation dialog edit copies.
   let role = $state<Role>("member");
@@ -69,7 +72,17 @@
   }
   void run(async () => {});
 
+  async function save(p: Person) {
+    clearTimeout(savedTimer);
+    saved = "";
+    if (await run(() => api.setAccess(p.id, role, role === "member" ? accessOf(given) : []))) {
+      saved = p.id;
+      savedTimer = setTimeout(() => (saved = ""), 4000);
+    }
+  }
+
   function open(p: Person) {
+    saved = "";
     opened = opened === p.id ? "" : p.id;
     role = p.role;
     given = grants(p.access);
@@ -182,9 +195,10 @@
     {#if mine && opened === p.id}
       <div class="body">
         <p class="dim">{p.lastSeen ? `${t("lastUsed")} ${when(p.lastSeen)}` : t("notSignedIn")}</p>
-        {@render access("edit-" + p.id, role, (r) => (role = r), given, (g) => (given = g))}
+        {@render access("edit-" + p.id, role, (r) => { role = r; saved = ""; }, given, (g) => { given = g; saved = ""; })}
         <div class="actions">
-          <button class="primary" disabled={busy} onclick={() => run(() => api.setAccess(p.id, role, role === "member" ? accessOf(given) : []))}>{t("save")}</button>
+          <button class="primary" disabled={busy} onclick={() => save(p)}>{t("save")}</button>
+          <span class="ok" role="status">{#if saved === p.id}✓ {t("saved")}{/if}</span>
           <span class="space"></span>
           <button class="plain" disabled={busy} onclick={() => run(() => api.signOutAccount(p.id))}>{t("signOutEverywhere")}</button>
           {#if p.disabled}
@@ -279,6 +293,7 @@
   legend { margin-bottom: 6px; font-size: 14px; font-weight: 600; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
   .space { flex: 1; }
+  .ok { color: var(--petrol); font-weight: 600; }
   .danger { color: light-dark(oklch(0.5 0.18 28), oklch(0.78 0.13 28)); }
   .error { color: light-dark(oklch(0.5 0.18 28), oklch(0.78 0.13 28)); }
   dialog { width: min(480px, calc(100vw - 32px)); padding: 22px; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 18px; }
