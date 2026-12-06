@@ -1,14 +1,24 @@
 <script lang="ts">
   import { codeOf, errorText } from "../lib/errors.ts";
-  import type { Admin, FormInfo, Invitation, Person, Role } from "../lib/admin.ts";
+  import type { Admin, FormInfo, FormRole, Invitation, Person, Role } from "../lib/admin.ts";
   import { linkURL } from "../lib/linkURL.ts";
+  import { accessOf, grantable, grants, mayManage } from "../lib/roles.ts";
   import { settings, t } from "../lib/settings.svelte.ts";
   import type { Key } from "../lib/text.ts";
 
-  let { api, signOut }: { api: Admin; signOut: () => void } = $props();
+  // me is the role of the signed-in account. Everyone manages the level below (ADR 0022): the
+  // buttons only follow that, the server decides.
+  let { api, me, signOut }: { api: Admin; me: Role; signOut: () => void } = $props();
 
-  const roles: [Role, Key, Key][] = [["admin", "roleAdmin", "mayAdmin"], ["editor", "roleEditor", "mayEditor"], ["viewer", "roleViewer", "mayViewer"]];
-  const roleName = (role: Role) => t(roles.find((r) => r[0] === role)![1]);
+  const roles: Record<Role, [Key, Key]> = { owner: ["roleOwner", "mayOwner"], admin: ["roleAdmin", "mayAdmin"], member: ["roleMember", "mayMember"] };
+  const roleName = (role: Role) => t(roles[role][0]);
+  const onForm: [FormRole | "", Key][] = [["", "noAccess"], ["viewer", "roleViewer"], ["editor", "roleEditor"]];
+  const without = (given: Record<string, FormRole>, id: string, role: FormRole | "") => {
+    const next = { ...given };
+    if (role) next[id] = role;
+    else delete next[id];
+    return next;
+  };
 
   let people = $state.raw<Person[]>([]);
   let invitations = $state.raw<Invitation[]>([]);
@@ -22,13 +32,15 @@
   let copied = $state(false);
 
   // The open row and the invitation dialog edit copies.
-  let role = $state<Role>("editor");
-  let chosen = $state<string[]>([]);
-  let inviteRole = $state<Role>("editor");
-  let inviteForms = $state<string[]>([]);
+  let role = $state<Role>("member");
+  let given = $state<Record<string, FormRole>>({});
+  let inviteRole = $state<Role>("member");
+  let inviteGiven = $state<Record<string, FormRole>>({});
   let inviteDialog = $state<HTMLDialogElement>();
   let deleting = $state.raw<Person | null>(null);
   let deleteDialog = $state<HTMLDialogElement>();
+  let handing = $state.raw<Person | null>(null);
+  let handDialog = $state<HTMLDialogElement>();
 
   const when = (iso: string) => new Intl.DateTimeFormat(settings.language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 
@@ -60,7 +72,7 @@
   function open(p: Person) {
     opened = opened === p.id ? "" : p.id;
     role = p.role;
-    chosen = [...p.formIds];
+    given = grants(p.access);
   }
 
   async function invite(event: SubmitEvent) {
@@ -68,7 +80,7 @@
     const data = new FormData(event.currentTarget as HTMLFormElement);
     const name = String(data.get("name"));
     const ok = await run(async () => {
-      const link = await api.invite({ name, email: String(data.get("email")), role: inviteRole, formIds: inviteRole === "admin" ? [] : inviteForms });
+      const link = await api.invite({ name, email: String(data.get("email")), role: inviteRole, access: inviteRole === "member" ? accessOf(inviteGiven) : [] });
       made = { url: linkURL(location.href, link.token), name, expires: link.expires };
       copied = false;
     });
@@ -82,6 +94,12 @@
       copied = false;
     });
 
+  // The role of the signed-in account changes, so the page starts again from what the server says.
+  async function handOver() {
+    handDialog?.close();
+    if (await run(() => api.handOver(handing!.id))) location.reload();
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(made!.url);
@@ -94,7 +112,7 @@
 
 <div class="top">
   <h1>{t("accounts")}</h1>
-  <button class="primary" onclick={() => { inviteForms = []; inviteRole = "editor"; error = ""; inviteDialog?.showModal(); }}>+ {t("invite")}</button>
+  <button class="primary" onclick={() => { inviteGiven = {}; inviteRole = "member"; error = ""; inviteDialog?.showModal(); }}>+ {t("invite")}</button>
 </div>
 
 {#snippet problem()}
@@ -102,21 +120,25 @@
   {#if again}<button type="button" class="plain" onclick={signOut}>{t("signInAgain")}</button>{/if}
 {/snippet}
 
-{#snippet access(current: Role, setRole: (r: Role) => void, ids: string[], setIds: (ids: string[]) => void)}
+{#snippet access(prefix: string, current: Role, setRole: (r: Role) => void, now: Record<string, FormRole>, setGiven: (g: Record<string, FormRole>) => void)}
   <div class="segments" role="radiogroup" aria-label={t("role")}>
-    {#each roles as [value, label] (value)}
-      <label><input type="radio" {value} checked={current === value} onchange={() => setRole(value)} /><span>{t(label)}</span></label>
+    {#each grantable(me) as value (value)}
+      <label><input type="radio" name={prefix + "-role"} {value} checked={current === value} onchange={() => setRole(value)} /><span>{roleName(value)}</span></label>
     {/each}
   </div>
-  <p class="dim">{t(roles.find((r) => r[0] === current)![2])}</p>
-  {#if current !== "admin"}
+  <p class="dim">{t(roles[current][1])}</p>
+  {#if current === "member"}
     <fieldset>
-      <legend>{t("forms")}</legend>
+      <legend>{t("formAccess")}</legend>
       {#each forms as form (form.id)}
-        <label class="check">
-          <input type="checkbox" checked={ids.includes(form.id)} onchange={(e) => setIds(e.currentTarget.checked ? [...ids, form.id] : ids.filter((i) => i !== form.id))} />
-          {form.name}
-        </label>
+        <div class="grant">
+          <span>{form.name}</span>
+          <div class="segments small" role="radiogroup" aria-label={form.name}>
+            {#each onForm as [value, label] (value)}
+              <label><input type="radio" name={prefix + "-" + form.id} {value} checked={(now[form.id] ?? "") === value} onchange={() => setGiven(without(now, form.id, value))} /><span>{t(label)}</span></label>
+            {/each}
+          </div>
+        </div>
       {:else}
         <p class="dim">{t("noForms")}</p>
       {/each}
@@ -140,8 +162,9 @@
 {#if !loaded && !error}<p class="dim" role="status">{t("loading")}</p>{/if}
 
 {#each people as p (p.id)}
+  {@const mine = !p.self && mayManage(me, p.role)}
   <section class="person" class:off={p.disabled}>
-    <button class="head" aria-expanded={opened === p.id} onclick={() => open(p)}>
+    {#snippet head()}
       <span><strong>{p.name}</strong><small>{p.email}</small></span>
       <span class="tags">
         <span class="tag">{roleName(p.role)}</span>
@@ -149,24 +172,31 @@
         {#if p.disabled}<span class="tag warn">{t("disabled")}</span>{/if}
         {#if !p.keys}<span class="tag">{t("noKeyTag")}</span>{/if}
       </span>
-    </button>
-    {#if opened === p.id}
+    {/snippet}
+    <!-- What you may not change is shown and not opened. -->
+    {#if mine}
+      <button class="head" aria-expanded={opened === p.id} onclick={() => open(p)}>{@render head()}</button>
+    {:else}
+      <div class="head">{@render head()}</div>
+    {/if}
+    {#if mine && opened === p.id}
       <div class="body">
         <p class="dim">{p.lastSeen ? `${t("lastUsed")} ${when(p.lastSeen)}` : t("notSignedIn")}</p>
-        {@render access(role, (r) => (role = r), chosen, (ids) => (chosen = ids))}
+        {@render access("edit-" + p.id, role, (r) => (role = r), given, (g) => (given = g))}
         <div class="actions">
-          <button class="primary" disabled={busy} onclick={() => run(() => api.setAccess(p.id, role, role === "admin" ? [] : chosen))}>{t("save")}</button>
+          <button class="primary" disabled={busy} onclick={() => run(() => api.setAccess(p.id, role, role === "member" ? accessOf(given) : []))}>{t("save")}</button>
           <span class="space"></span>
-          {#if !p.self}
-            <button class="plain" disabled={busy} onclick={() => run(() => api.signOutAccount(p.id))}>{t("signOutEverywhere")}</button>
-            {#if p.disabled}
-              <button class="plain" disabled={busy} onclick={() => run(() => api.enableAccount(p.id))}>{t("enable")}</button>
-            {:else}
-              <button class="plain" disabled={busy} onclick={() => reset(p)}>{t("resetPassword")}</button>
-              <button class="plain" disabled={busy} onclick={() => run(() => api.disableAccount(p.id))}>{t("disable")}</button>
+          <button class="plain" disabled={busy} onclick={() => run(() => api.signOutAccount(p.id))}>{t("signOutEverywhere")}</button>
+          {#if p.disabled}
+            <button class="plain" disabled={busy} onclick={() => run(() => api.enableAccount(p.id))}>{t("enable")}</button>
+          {:else}
+            <button class="plain" disabled={busy} onclick={() => reset(p)}>{t("resetPassword")}</button>
+            <button class="plain" disabled={busy} onclick={() => run(() => api.disableAccount(p.id))}>{t("disable")}</button>
+            {#if me === "owner" && p.role === "admin"}
+              <button class="plain" disabled={busy} onclick={() => { handing = p; handDialog?.showModal(); }}>{t("handOver")}</button>
             {/if}
-            <button class="plain danger" onclick={() => { deleting = p; deleteDialog?.showModal(); }}>{t("delete")}</button>
           {/if}
+          <button class="plain danger" onclick={() => { deleting = p; deleteDialog?.showModal(); }}>{t("delete")}</button>
         </div>
       </div>
     {/if}
@@ -188,7 +218,7 @@
   <form onsubmit={invite}>
     <label>{t("name")}<input name="name" required maxlength="80" /></label>
     <label>{t("email")}<input name="email" type="email" required /></label>
-    {@render access(inviteRole, (r) => (inviteRole = r), inviteForms, (ids) => (inviteForms = ids))}
+    {@render access("invite", inviteRole, (r) => (inviteRole = r), inviteGiven, (g) => (inviteGiven = g))}
     {@render problem()}
     <div class="actions">
       <span class="space"></span>
@@ -196,6 +226,16 @@
       <button class="primary" disabled={busy}>{t("createLink")}</button>
     </div>
   </form>
+</dialog>
+
+<dialog bind:this={handDialog}>
+  <h2>{t("handOver")}: {handing?.name}</h2>
+  <p class="dim">{t("handOverText").replaceAll("{name}", handing?.name ?? "")}</p>
+  <div class="actions">
+    <span class="space"></span>
+    <button class="plain" onclick={() => handDialog?.close()}>{t("cancel")}</button>
+    <button class="primary" onclick={handOver}>{t("handOverDo")}</button>
+  </div>
 </dialog>
 
 <dialog bind:this={deleteDialog}>
@@ -229,12 +269,14 @@
   .segments label { position: relative; margin: 0; font-weight: 400; }
   .segments input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
   .segments span { display: block; padding: 6px 14px; color: var(--dim); border-radius: 9px; }
+  .segments.small span { padding: 3px 10px; font-size: 14px; }
+  .grant { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 8px; }
+  .grant > span { min-width: 0; overflow-wrap: anywhere; }
   .segments input:checked + span { color: var(--on-petrol); background: var(--petrol); font-weight: 700; }
   .segments input:focus-visible + span { outline: 3px solid var(--petrol); outline-offset: 2px; }
   p.dim { margin: 8px 0; font-size: 14px; }
   fieldset { margin: 0 0 12px; padding: 0; border: 0; }
   legend { margin-bottom: 6px; font-size: 14px; font-weight: 600; }
-  fieldset .check { margin-bottom: 4px; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
   .space { flex: 1; }
   .danger { color: light-dark(oklch(0.5 0.18 28), oklch(0.78 0.13 28)); }

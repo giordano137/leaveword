@@ -12,7 +12,7 @@ const now = new Date().toISOString();
 let made: FormInfo[] | undefined;
 async function sampleForms() {
   made ??= (await listForms()).map((f) => ({
-    id: f.id, name: f.name, origins: [f.origin], retentionMonths: 0, version: 0, page: false, slug: "", imprintUrl: "", privacyUrl: "",
+    id: f.id, name: f.name, origins: [f.origin], retentionMonths: 0, version: 0, page: false, slug: "", imprintUrl: "", privacyUrl: "", access: "manage",
     open: f.open, unread: f.unread, latest: f.latest?.message, latestAt: f.latest ? new Date(f.latest.createdAt).toISOString() : undefined,
   }));
   return made;
@@ -23,14 +23,16 @@ let designState: DesignState = { published: { roles: ["Umsetzung", "ISB"] }, ver
 export const demo: Admin = {
   accounts: async () => ({
     accounts: [
-      { id: "1", email: "demo@example.org", name: "Demo Person", role: "admin", formIds: [], keys: 1, self: true },
-      { id: "2", email: "mara@example.org", name: "Mara", role: "editor", formIds: ["doku"], keys: 0, lastSeen: now },
+      { id: "1", email: "demo@example.org", name: "Demo Person", role: "owner", access: [], keys: 1, self: true },
+      { id: "3", email: "ben@example.org", name: "Ben", role: "admin", access: [], keys: 1, lastSeen: now },
+      { id: "2", email: "mara@example.org", name: "Mara", role: "member", access: [{ formId: "doku", role: "editor" }], keys: 0, lastSeen: now },
     ],
-    invitations: [{ id: "ab", email: "jo@example.org", name: "Jo", role: "viewer", expires: now }],
+    invitations: [{ id: "ab", email: "jo@example.org", name: "Jo", role: "member", access: [{ formId: "doku", role: "viewer" }], expires: now }],
   }),
   invite: async () => ({ token: "demotoken", expires: now }),
   withdraw: async () => {},
   setAccess: async () => {},
+  handOver: async () => {},
   deleteAccount: async () => {},
   disableAccount: async () => {},
   enableAccount: async () => {},
@@ -48,7 +50,7 @@ export const demo: Admin = {
   publishDesign: async () => { designState = { published: designState.draft ?? designState.published, version: designState.version + 1 }; },
   forms: async () => structuredClone(await sampleForms()),
   createForm: async (name, origins) => {
-    const form = { id: "new" + Date.now(), name, origins, retentionMonths: 0, version: 0, page: false, slug: "", imprintUrl: "", privacyUrl: "", open: 0, unread: 0 };
+    const form: FormInfo = { id: "new" + Date.now(), name, origins, retentionMonths: 0, version: 0, page: false, slug: "", imprintUrl: "", privacyUrl: "", access: "manage", open: 0, unread: 0 };
     (await sampleForms()).push(form);
     return { ...form };
   },
@@ -71,7 +73,7 @@ export const demo: Admin = {
     return { ...asItem(all.items.find((s) => s.id === id) ?? all.items[0]!), ...change, noteVersion: (change.noteVersion ?? 0) + (change.note === undefined ? 0 : 1) };
   },
   deleteItem: async (_, id) => { await deleteSubmission(id); },
-  state: async () => ({ account: { name: "Demo Person", email: "demo@example.org", role: "admin" }, minPassword: 12 }),
+  state: async () => ({ account: { name: "Demo Person", email: "demo@example.org", role: "owner" }, minPassword: 12 }),
   setup: async () => ({}),
   signIn: async () => ({}),
   signOut: async () => {},
