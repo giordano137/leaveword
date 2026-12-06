@@ -60,7 +60,7 @@ reserved), the API does not accept it.
 |---|---|
 | Keep three roles, add an owner above admin | Keeps one role for all forms and a global admin that is too much for a team of one form |
 | Owners equal among themselves, the first no more than the others | A second owner could remove the first, which is what the primary role is there to prevent |
-| The next owner takes over automatically when the primary leaves | A silent rule. A hand-over is explicit and can be read in the log of what happened |
+| The next owner takes over automatically when the primary leaves | A silent rule that surprises people later. A hand-over is a decision somebody makes |
 | Roles per form for owners too | An owner is meant to see everything |
 | Form admins in the same step | The most rules and the most possible gaps, and nobody needs them yet |
 
