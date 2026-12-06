@@ -116,6 +116,14 @@ Passkeys and security keys need `PUBLIC_URL`, the address of the server such as
 `https://feedback.example.org` (`deploy/` sets it from `SERVER_HOST`). Every key is bound to that
 host: after a change of the domain all keys have to be added again.
 
+Forgotten the password and no other admin can help:
+
+```sh
+docker compose exec leaveword leaveword account reset-password you@example.org
+```
+
+It prints a link that works once, for 24 hours. A second factor is still asked for afterwards.
+
 The first key comes with ten recovery codes, each works once. Without keys and codes, remove the
 second factor of an account on the server, then sign in and add a new key:
 

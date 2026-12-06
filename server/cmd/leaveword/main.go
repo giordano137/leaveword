@@ -40,6 +40,7 @@ const usage = `usage:
   leaveword form design FORM_ID < design.json
   leaveword form retention FORM_ID MONTHS    0 keeps submissions
   leaveword list FORM_ID
+  leaveword account reset-password EMAIL    prints a link to set a new password
   leaveword account reset-2fa EMAIL         removes keys, codes and sessions
 
 environment:
@@ -92,6 +93,10 @@ func run(ctx context.Context, args []string, env func(string) string, out io.Wri
 		command = func(s storage.Store) error { return setRetention(ctx, s, args[2], args[3]) }
 	case len(args) == 3 && args[0] == "account" && args[1] == "reset-2fa":
 		command = func(s storage.Store) error { return resetSecondFactor(ctx, s, args[2]) }
+	case len(args) == 3 && args[0] == "account" && args[1] == "reset-password":
+		command = func(s storage.Store) error {
+			return resetPassword(ctx, s, args[2], get("PUBLIC_URL", ""), time.Now(), out)
+		}
 	case len(args) == 2 && args[0] == "list":
 		command = func(s storage.Store) error { return list(ctx, s, args[1], out) }
 	default:
@@ -331,4 +336,29 @@ func resetSecondFactor(ctx context.Context, s storage.Store, email string) error
 		return fmt.Errorf("account %q: %w", email, err)
 	}
 	return s.RemoveSecondFactor(ctx, account.ID)
+}
+
+// resetPassword is for the case that no admin can sign in any more. It prints
+// the same one-time link the dashboard makes, so that no password passes through
+// the command line and its history. A second factor stays and is asked for.
+func resetPassword(ctx context.Context, s storage.Store, email, public string, now time.Time, out io.Writer) error {
+	account, err := s.AccountByEmail(ctx, auth.NormalizeEmail(email))
+	if err != nil {
+		return fmt.Errorf("account %q: %w", email, err)
+	}
+	if !account.DisabledAt.IsZero() {
+		return fmt.Errorf("account %q is disabled, enable it in the dashboard first", email)
+	}
+	token := rand.Text() + rand.Text()
+	err = s.CreateLink(ctx, storage.Link{TokenHash: auth.TokenHash(token), Purpose: storage.LinkReset, AccountID: account.ID,
+		Email: account.Email, Name: account.Name, Role: account.Role, CreatedBy: account.ID, ExpiresAt: now.Add(24 * time.Hour)})
+	if err != nil {
+		return err
+	}
+	address := strings.TrimSuffix(public, "/")
+	if address == "" {
+		address = "https://YOUR-SERVER"
+	}
+	_, err = fmt.Fprintf(out, "Open this within 24 hours, it works once:\n%s/#invite/%s\n", address, token)
+	return err
 }
