@@ -35,7 +35,11 @@ import (
 	"github.com/giordano137/leaveword/server/internal/widgetjs"
 )
 
+// version is set when the program is built (-X main.version=0.1.0), "dev" otherwise.
+var version = "dev"
+
 const usage = `usage:
+  leaveword version                         prints the version
   leaveword serve
   leaveword form add -name NAME -origin https://example.org [-origin ...] [-role ROLE ...]
   leaveword form design FORM_ID < design.json
@@ -89,6 +93,10 @@ func run(ctx context.Context, args []string, env func(string) string, out io.Wri
 	}
 	var command func(storage.Store) error
 	switch {
+	case len(args) == 1 && args[0] == "version":
+		// It needs no database.
+		_, err := fmt.Fprintln(out, "leaveword", version)
+		return err
 	case len(args) == 1 && args[0] == "serve":
 		command = func(s storage.Store) error { return serve(ctx, s, get) }
 	case len(args) >= 2 && args[0] == "form" && args[1] == "add":
@@ -167,7 +175,7 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 		Auth:       &auth.Service{Store: s, Lifetimes: lifetimes, Now: time.Now, Wait: auth.Sleep},
 		Limiter:    ratelimit.New(signInAttempts, signInWindow),
 		Starts:     ratelimit.New(3*signInAttempts, signInWindow),
-		SetupToken: setupToken, RequireSecondFactor: secondFactor == "true"}
+		SetupToken: setupToken, RequireSecondFactor: secondFactor == "true", Version: version}
 	if public := get("PUBLIC_URL", ""); public != "" {
 		if admin.Keys, err = auth.NewKeys(s, public); err != nil {
 			return err
@@ -241,7 +249,7 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()
-	logger.Info("listening", "address", srv.Addr)
+	logger.Info("listening", "address", srv.Addr, "version", version)
 	select {
 	case err := <-failed:
 		return err

@@ -194,3 +194,28 @@ func TestCheckSetup(t *testing.T) {
 		t.Errorf("after setup: %q, %v", got, err)
 	}
 }
+
+func TestOnlyWhoIsSignedInSeesTheVersion(t *testing.T) {
+	api, c, _ := setup(t, false)
+	api.Version = "1.2.3"
+	// Before anyone is signed in nothing says which version this is, also during setup.
+	for _, x := range []*client{c} {
+		if _, out := x.do("GET", "state", ""); out["version"] != nil {
+			t.Errorf("the version is public during setup: %v", out)
+		}
+	}
+	c.do("POST", "setup", admin)
+	if _, out := (&client{t: t, h: c.h}).do("GET", "state", ""); out["version"] != nil {
+		t.Errorf("the version is public: %v", out)
+	}
+	if _, out := c.do("GET", "state", ""); out["version"] != "1.2.3" {
+		t.Errorf("state when signed in: %v", out)
+	}
+	// After the password alone the sign-in is not finished.
+	api2, c2, _ := setup(t, true)
+	api2.Version = "1.2.3"
+	_, out := c2.do("POST", "setup", admin)
+	if out["version"] != nil {
+		t.Errorf("the version before the second step: %v", out)
+	}
+}

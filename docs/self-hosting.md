@@ -222,6 +222,13 @@ docker run --rm -v leaveword_data:/data -v "$PWD/backup":/backup:ro debian:trixi
 docker compose start
 ```
 
+## Version
+
+`docker compose exec leaveword leaveword version` prints it, the log shows it at the start, and the
+dashboard shows it at the bottom to whoever is signed in. `/health` does not show it, and nobody who is
+not signed in can read it: a version that anyone can see tells attackers which weaknesses to try. Say it
+when you report a problem. An image that was not built from a version tag says `dev` (or `edge`).
+
 ## Update
 
 ```sh
