@@ -216,7 +216,7 @@
 <dialog bind:this={inviteDialog}>
   <h2>{t("invite")}</h2>
   <form onsubmit={invite}>
-    <label>{t("name")}<input name="name" required maxlength="80" /></label>
+    <label>{t("theirName")}<input name="name" required maxlength="80" /></label>
     <label>{t("email")}<input name="email" type="email" required /></label>
     {@render access("invite", inviteRole, (r) => (inviteRole = r), inviteGiven, (g) => (inviteGiven = g))}
     {@render problem()}
