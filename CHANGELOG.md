@@ -1,29 +1,38 @@
 # Changelog
 
-What changed for people who run leaveword. A release lists what you have to do first, then what is
-new. Nothing is released yet: this is the entry for the first version as it stands, and it is
-completed when the version is tagged.
+What changed for people who run leaveword, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased (planned 0.1.0)
+## Versions
 
-The first release.
+leaveword follows [Semantic Versioning](https://semver.org/), as set out in
+[ADR 0008](docs/adr/0008-api-and-versions.md). Three numbers are kept apart:
 
-### What you get
+- **The release** (`0.1.0`): the software.
+- **The API** (`v1`): what the widget and the server tell each other. A breaking change needs `v2`, so
+  a widget embedded in an old page keeps working.
+- **The database schema** (a number in the file): changed by migrations that run when the server starts.
 
-- The form as a Web Component (`<leave-word>`) for your pages, and a page of its own for each form.
-- A dashboard with an inbox, design per form, settings and accounts.
-- Sign-in with password and passkey or security key, three roles, invitations by link.
-- Retention with automatic deletion, per form.
-- Notification of new messages by webhook, as signed JSON or as plain text for ntfy.
-- `GET /health` for uptime monitoring.
-- Everything in one container with one SQLite file. A published image will be at
-  `ghcr.io/giordano137/leaveword`.
+Until `1.0.0` the second number carries breaking changes: `0.2.0` may break what `0.1.0` did, `0.1.1`
+will not. `1.0.0` follows when the API has proven itself in operation.
 
-### Decide before you use it
+**Breaking for you** means anything that makes you act when you update: a setting renamed or removed,
+a step you have to do by hand, a change of behaviour that affects stored data, a change to the API,
+to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
+under *Before you update*. A release without that heading needs nothing from you.
+
+## Unreleased: 0.1.0
+
+The first release. This entry is completed when the version is tagged. Until then the API `v1` may
+still change, from the tag on the rules above bind. Database schema: 11.
+
+### Before you use it
+
+There is nothing to update from yet, but these settings are worth a decision first:
 
 - **`PUBLIC_URL`:** security keys and passkeys are bound to this address. If it changes, they stop
   working. Admins then sign in with a recovery code, or you remove the second factor with
-  `leaveword account reset-2fa`, and add a new key. Choose your domain first.
+  `leaveword account reset-2fa`, and they add a new key. Choose your domain first.
 - **`TRUSTED_PROXIES`:** list your reverse proxy, otherwise every reader shares one rate limit.
 - **`SETUP_TOKEN`:** creates the first admin. Without it the server writes one to its log. Remove it
   after setup.
@@ -32,10 +41,22 @@ The first release.
 
 All settings are in [self-hosting](docs/self-hosting.md) and `deploy/.env.example`.
 
+### Added
+
+- The form as a Web Component (`<leave-word>`) for your pages, and a page of its own for each form,
+  with a short address.
+- A dashboard: inbox with filters and search, design per form, settings, accounts.
+- Sign-in with password and passkey or security key, recovery codes, three roles, access per form,
+  invitations by link. `leaveword account reset-password` and `reset-2fa` for when nobody can sign in.
+- Retention per form, with automatic deletion.
+- Notification of new messages by webhook, as signed JSON or as plain text for ntfy. It says that
+  there is news, never what it is ([webhooks](docs/webhooks.md)).
+- `GET /health` for uptime monitoring.
+- One container and one SQLite file. A published image will be at `ghcr.io/giordano137/leaveword`.
+
 ### Good to know
 
-- The database is migrated when the server starts. A newer database is refused by an older server,
-  and there is no way back: back up before you update.
+- A newer database is refused by an older server, and there is no way back: back up before you update.
 - Deleted text is removed from the log of the database too. Backups are yours to handle.
 - leaveword stores no IP addresses. Your reverse proxy may.
 - Nobody outside the project has audited the code.
