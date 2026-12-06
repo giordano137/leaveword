@@ -46,7 +46,8 @@ All settings are in [self-hosting](docs/self-hosting.md) and `deploy/.env.exampl
 - The form as a Web Component (`<leave-word>`) for your pages, and a page of its own for each form,
   with a short address.
 - A dashboard: inbox with filters and search, design per form, settings, accounts.
-- Sign-in with password and passkey or security key, recovery codes, invitations by link.
+- Sign-in with password and passkey or security key, or with a passkey alone (one touch, no typing),
+  recovery codes, invitations by link.
   `leaveword account reset-password` and `reset-2fa` for when nobody can sign in.
 - An owner (the first account), admins and members. Members get a role on each form, editor or viewer.
   Everyone manages the level below, the owner hands over to an admin, and

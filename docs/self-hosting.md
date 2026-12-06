@@ -112,6 +112,11 @@ invitation links on yourself. `DASHBOARD=off`
 leaves it out, a path serves that directory instead. Whatever is there has to be trusted like the
 server itself.
 
+With `PUBLIC_URL` set, the sign-in page has a second way in below the form, "Sign in with a passkey":
+the browser offers the passkeys it holds for the site, and one touch signs in, without typing an email
+address or password. It works for a key that can hold its own identity (Touch ID and phone passkeys
+do, some security keys do not); the password stays for the others and for when a key is lost.
+
 Passkeys and security keys need `PUBLIC_URL`, the address of the server such as
 `https://feedback.example.org` (`deploy/` sets it from `SERVER_HOST`). Every key is bound to that
 host: after a change of the domain all keys have to be added again.
