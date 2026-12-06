@@ -289,3 +289,77 @@ func (a *API) recover(w http.ResponseWriter, r *http.Request, s storage.Session,
 		writeJSON(w, http.StatusOK, a.signedInState(storage.StageFull, account, true))
 	}
 }
+
+// beginConfirm starts proving who is there again, with a key. It is the same
+// challenge as for the second step of a sign-in. Whoever has no key confirms
+// with the password.
+func (a *API) beginConfirm(w http.ResponseWriter, r *http.Request, s storage.Session, account storage.Account) {
+	if a.Keys == nil {
+		reply(w, http.StatusConflict, "public_url_missing")
+		return
+	}
+	options, err := a.Keys.BeginUse(r.Context(), account, s)
+	if errors.Is(err, auth.ErrKey) {
+		reply(w, http.StatusConflict, "no_key")
+		return
+	}
+	if err != nil {
+		a.fail(w, "begin confirming", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, options)
+}
+
+// confirm renews the time of the last sign-in of this session, for the changes
+// that ask for a recent one, without signing in anew. It asks for what a
+// sign-in asks for last: the key of an account that has one, and only then. The
+// password of such an account would be less than the account has to give, and
+// someone who holds a stolen session must not be able to use it to get past the key.
+func (a *API) confirm(w http.ResponseWriter, r *http.Request, s storage.Session, account storage.Account) {
+	var in struct {
+		Credential json.RawMessage `json:"credential"`
+		Password   string          `json:"password"`
+	}
+	if !decode(w, r, maxKeyBody, &in) {
+		return
+	}
+	keys, err := a.Store.Keys(r.Context(), account.ID)
+	if err != nil {
+		a.fail(w, "list keys", err)
+		return
+	}
+	switch {
+	case len(keys) > 0 && in.Password != "":
+		reply(w, http.StatusConflict, "key_required")
+		return
+	case len(keys) > 0:
+		if a.Keys == nil {
+			reply(w, http.StatusConflict, "public_url_missing")
+			return
+		}
+		err = a.Keys.FinishUse(r.Context(), account, s, in.Credential, storage.Key{UsedAt: a.Auth.Now()})
+		if errors.Is(err, auth.ErrKey) {
+			reply(w, http.StatusUnauthorized, "key_not_accepted")
+			return
+		}
+	default:
+		// A secret to guess, so attempts are limited like at the sign-in.
+		if !a.Limiter.Allow(a.Clients.Client(r)) {
+			reply(w, http.StatusTooManyRequests, "too_many_requests")
+			return
+		}
+		_, err = a.Auth.Authenticate(r.Context(), account.Email, in.Password)
+		if errors.Is(err, auth.ErrSignIn) {
+			reply(w, http.StatusForbidden, "wrong_password")
+			return
+		}
+	}
+	if err == nil {
+		err = a.Store.ConfirmSession(r.Context(), s.TokenHash, a.Auth.Now())
+	}
+	if err != nil {
+		a.fail(w, "confirm", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

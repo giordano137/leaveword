@@ -86,6 +86,8 @@ func TestWhoMayCallWhat(t *testing.T) {
 		"DELETE sessions/{id}": {401, 403, 404, 404, 404, 404, 404},
 		"DELETE keys/{id}":     {401, 403, 404, 404, 404, 404, 404},
 		"POST recovery-codes":  {401, 403, 409, 409, 409, 409, 409},
+		"POST confirm/begin":   {401, 403, 409, 409, 409, 409, 409},
+		"POST confirm":         {401, 403, 415, 415, 415, 415, 415},
 
 		"POST link": {}, "POST link/accept": {},
 		"POST password":                  {401, 403, 415, 415, 415, 415, 415},

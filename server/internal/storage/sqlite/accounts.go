@@ -302,6 +302,15 @@ func (s *Store) TouchSession(ctx context.Context, tokenHash []byte, now time.Tim
 	return err
 }
 
+// ConfirmSession notes that the person proved who they are again.
+func (s *Store) ConfirmSession(ctx context.Context, tokenHash []byte, at time.Time) error {
+	res, err := s.db.ExecContext(ctx, "UPDATE sessions SET verified_at = ? WHERE token_hash = ? AND stage = 'full'", at.Unix(), tokenHash)
+	if err != nil {
+		return err
+	}
+	return changed(res, storage.ErrNotFound)
+}
+
 // DeleteSession ends one session of an account.
 func (s *Store) DeleteSession(ctx context.Context, accountID string, tokenHash []byte) error {
 	res, err := s.db.ExecContext(ctx, "DELETE FROM sessions WHERE account_id = ? AND token_hash = ?", accountID, tokenHash)

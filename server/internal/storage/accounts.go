@@ -100,6 +100,10 @@ type Accounts interface {
 	// Sessions of one account, last used first.
 	Sessions(ctx context.Context, accountID string) ([]Session, error)
 	TouchSession(ctx context.Context, tokenHash []byte, now time.Time) error
+	// ConfirmSession notes that the person proved who they are again, for the
+	// changes that ask for a recent sign-in. It returns ErrNotFound for a
+	// session that does not exist or is not a full one.
+	ConfirmSession(ctx context.Context, tokenHash []byte, at time.Time) error
 	// DeleteSession only ends a session of that account.
 	DeleteSession(ctx context.Context, accountID string, tokenHash []byte) error
 	// DeleteSessions ends all sessions except the one to keep, which may be nil.
