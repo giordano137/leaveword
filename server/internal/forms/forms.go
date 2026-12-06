@@ -5,6 +5,7 @@ package forms
 import (
 	"errors"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -63,6 +64,38 @@ func Name(v string) (string, error) {
 	v = strings.TrimSpace(v)
 	if v == "" || utf8.RuneCountInString(v) > maxName || strings.ContainsFunc(v, unicode.IsControl) {
 		return "", ErrName
+	}
+	return v, nil
+}
+
+var (
+	ErrSlug = errors.New("an address is 3 to 40 lower case letters, digits and hyphens")
+	ErrLink = errors.New("expected an address such as https://example.org/imprint")
+
+	slugPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$`)
+	// The shape of a form ID, which a chosen address must not imitate.
+	idPattern = regexp.MustCompile(`^[a-z2-7]{26}$`)
+)
+
+// Slug checks a chosen address of the form page. Empty means none.
+func Slug(v string) (string, error) {
+	v = strings.TrimSpace(strings.ToLower(v))
+	if v != "" && (!slugPattern.MatchString(v) || idPattern.MatchString(v)) {
+		return "", ErrSlug
+	}
+	return v, nil
+}
+
+// Link checks an address the form page links to. Empty means none.
+func Link(v string) (string, error) {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return "", nil
+	}
+	u, err := url.Parse(v)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil || len(v) > 500 ||
+		strings.ContainsFunc(v, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
+		return "", ErrLink
 	}
 	return v, nil
 }

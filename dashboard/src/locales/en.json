@@ -162,7 +162,7 @@
   "err_key_exists": "This key is already registered.",
   "err_last_key": "The last key of an admin cannot be removed. Add another one first.",
   "err_no_webauthn": "This browser cannot use passkeys or security keys.",
-  "err_public_url_missing": "The server has no PUBLIC_URL, so keys cannot be used. The operator has to set it.",
+  "err_public_url_missing": "The server has no PUBLIC_URL, so keys and the form page cannot be used. The operator has to set it.",
   "err_offline": "The server cannot be reached.",
   "err_internal": "Something went wrong. Try again.",
   "repeatPassword": "Repeat password",
@@ -256,5 +256,14 @@
   "layoutSplit": "Two columns",
   "layoutCentered": "Centred",
   "pageLead": "Introduction on the page",
-  "showTrust": "Show the three assurances (no account, optional email, no IP address)"
+  "showTrust": "Show the three assurances (no account, optional email, no IP address)",
+  "pageAddress": "Address",
+  "pageAddressHelp": "3 to 40 lower case letters, digits and hyphens. Empty: the long ID, which keeps working either way.",
+  "slugChanged": "Links with the earlier address stop working.",
+  "imprintLink": "Link to the imprint",
+  "privacyLink": "Link to the privacy notice",
+  "legalHelp": "Optional. Use the pages of whoever offers this form.",
+  "err_invalid_slug": "The address may hold 3 to 40 lower case letters, digits and hyphens.",
+  "err_slug_taken": "Another form uses this address.",
+  "err_invalid_link": "The links need to start with https:// or http://."
 }

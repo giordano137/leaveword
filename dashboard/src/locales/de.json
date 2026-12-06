@@ -162,7 +162,7 @@
   "err_key_exists": "Dieser Schlüssel ist schon registriert.",
   "err_last_key": "Den letzten Schlüssel eines Admins kann man nicht entfernen. Füge zuerst einen anderen hinzu.",
   "err_no_webauthn": "Dieser Browser kann keine Passkeys oder Sicherheitsschlüssel nutzen.",
-  "err_public_url_missing": "Dem Server fehlt PUBLIC_URL, Schlüssel gehen deshalb nicht. Der Betreiber muss sie setzen.",
+  "err_public_url_missing": "Dem Server fehlt PUBLIC_URL, Schlüssel und Formularseite gehen deshalb nicht. Der Betreiber muss sie setzen.",
   "err_offline": "Der Server ist nicht erreichbar.",
   "err_internal": "Etwas ist schiefgelaufen. Versuch es noch einmal.",
   "repeatPassword": "Passwort wiederholen",
@@ -256,5 +256,14 @@
   "layoutSplit": "Zweigeteilt",
   "layoutCentered": "Zentriert",
   "pageLead": "Einleitung auf der Seite",
-  "showTrust": "Die drei Zusagen zeigen (kein Konto, E-Mail freiwillig, keine IP-Adresse)"
+  "showTrust": "Die drei Zusagen zeigen (kein Konto, E-Mail freiwillig, keine IP-Adresse)",
+  "pageAddress": "Adresse",
+  "pageAddressHelp": "3 bis 40 Kleinbuchstaben, Ziffern und Bindestriche. Leer: die lange Kennung, die immer weiter funktioniert.",
+  "slugChanged": "Links mit der bisherigen Adresse funktionieren dann nicht mehr.",
+  "imprintLink": "Link zum Impressum",
+  "privacyLink": "Link zur Datenschutzerklärung",
+  "legalHelp": "Freiwillig. Nimm die Seiten dessen, der das Formular anbietet.",
+  "err_invalid_slug": "Die Adresse darf 3 bis 40 Kleinbuchstaben, Ziffern und Bindestriche enthalten.",
+  "err_slug_taken": "Ein anderes Formular benutzt diese Adresse.",
+  "err_invalid_link": "Die Links müssen mit https:// oder http:// beginnen."
 }

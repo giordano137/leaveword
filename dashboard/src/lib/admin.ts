@@ -13,10 +13,10 @@ export type State = {
 export type KeyInfo = { id: string; name: string; created: string; used?: string };
 export type FormInfo = {
   id: string; name: string; origins: string[]; retentionMonths: number; version: number;
-  page: boolean; pageUrl?: string;
+  page: boolean; pageUrl?: string; slug: string; imprintUrl: string; privacyUrl: string;
   open: number; unread: number; latest?: string; latestAt?: string;
 };
-export type FormChange = Pick<FormInfo, "name" | "origins" | "page" | "retentionMonths" | "version">;
+export type FormChange = Pick<FormInfo, "name" | "origins" | "page" | "slug" | "imprintUrl" | "privacyUrl" | "retentionMonths" | "version">;
 export type Box = "open" | "done" | "starred" | "spam";
 export type Filter = { box: Box; intent: string; page: string; search: string };
 /** Everything a sender wrote is text from a stranger: show it as text only. */

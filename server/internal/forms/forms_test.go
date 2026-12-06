@@ -53,3 +53,18 @@ func TestAllowed(t *testing.T) {
 		}
 	}
 }
+
+func TestSlugAndLink(t *testing.T) {
+	for in, ok := range map[string]bool{"": true, "mitmachen": true, " Grund-Schutz ": true, "ab": false, "-ab": false, "ab-": false,
+		"a b": false, "ä-b-c": false, "a/b": false, "..": false, strings.Repeat("a", 41): false, strings.Repeat("a", 26): false} {
+		if _, err := Slug(in); (err == nil) != ok {
+			t.Errorf("slug %q: %v", in, err)
+		}
+	}
+	for in, ok := range map[string]bool{"": true, "https://example.org/impressum#x": true, "javascript:alert(1)": false,
+		"data:text/html,x": false, "//example.org": false, "example.org": false, "https://u@example.org": false, "https://exa mple.org": false} {
+		if _, err := Link(in); (err == nil) != ok {
+			t.Errorf("link %q: %v", in, err)
+		}
+	}
+}

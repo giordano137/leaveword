@@ -2,6 +2,7 @@ package adminapi
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -261,5 +262,33 @@ func TestDesignDraftAndPublish(t *testing.T) {
 	if out["draft"] != nil || published["title"] != "Hi" || published["logoPosition"] != "side" || published["logo"] != logo ||
 		published["roles"].([]any)[0] != "Ops" {
 		t.Errorf("after publishing: %v", out)
+	}
+}
+
+func TestPageAddress(t *testing.T) {
+	api, c, _ := setup(t, false)
+	c.do("POST", "setup", admin)
+	_, made := c.do("POST", "forms", newForm)
+	id := made["id"].(string)
+	put := func(extra string, version int) map[string]any {
+		_, out := c.do("PUT", "forms/"+id, fmt.Sprintf(`{"name":"x","origins":["https://a.example"],"version":%d,%s}`, version, extra))
+		return out
+	}
+	if out := put(`"page":true`, 0); out["result"] != "public_url_missing" {
+		t.Errorf("page without address: %v", out)
+	}
+	api.Own = "https://q.example.org"
+	for extra, want := range map[string]string{`"slug":"A b"`: "invalid_slug", `"imprintUrl":"javascript:x"`: "invalid_link", `"privacyUrl":"x"`: "invalid_link"} {
+		if out := put(extra, 0); out["result"] != want {
+			t.Errorf("%s: %v", extra, out)
+		}
+	}
+	if out := put(`"page":true,"slug":"Mitmachen"`, 0); out["pageUrl"] != "https://q.example.org/f/mitmachen" {
+		t.Errorf("slug: %v", out)
+	}
+	_, other := c.do("POST", "forms", newForm)
+	id = other["id"].(string)
+	if out := put(`"slug":"mitmachen"`, 0); out["result"] != "slug_taken" {
+		t.Errorf("taken: %v", out)
 	}
 }

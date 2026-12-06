@@ -205,3 +205,5 @@ func TestRateLimitAndLogs(t *testing.T) {
 		}
 	}
 }
+
+func (panicking) FormBySlug(context.Context, string) (string, error) { return "", nil }
