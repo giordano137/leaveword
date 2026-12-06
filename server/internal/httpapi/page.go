@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 // The form page (ADR 0012): the widget alone on a page of this server, for a
@@ -49,7 +49,7 @@ var pageTemplate = template.Must(template.New("page").Parse(`<!doctype html>
 <script type="module" src="../v1/widget.js"></script>
 </head>
 <body>
-<main><quiet-form form="{{.ID}}" page></quiet-form></main>
+<main><leave-word form="{{.ID}}" page></leave-word></main>
 </body>
 </html>
 `))

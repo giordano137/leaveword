@@ -4,7 +4,7 @@ For the dashboard, under `/api/admin/v1/`. Same origin only, there is no CORS. C
 a browser marks as coming from another origin are refused. Bodies are JSON with
 `Content-Type: application/json`. Errors are `{"result": "..."}`.
 
-The session is the cookie `__Host-quietform` (`HttpOnly`, `Secure`, `SameSite=Lax`).
+The session is the cookie `__Host-leaveword` (`HttpOnly`, `Secure`, `SameSite=Lax`).
 
 | Request | Body | Answer |
 |---|---|---|

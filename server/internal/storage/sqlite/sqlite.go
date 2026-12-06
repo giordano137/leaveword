@@ -1,4 +1,4 @@
-// Package sqlite keeps the data of quietform in one SQLite file.
+// Package sqlite keeps the data of leaveword in one SQLite file.
 package sqlite
 
 import (
@@ -15,8 +15,8 @@ import (
 
 	sqlite3 "github.com/mattn/go-sqlite3" // also registers the "sqlite3" driver
 
-	"github.com/giordano137/quietform/server/internal/storage"
-	"github.com/giordano137/quietform/server/internal/submission"
+	"github.com/giordano137/leaveword/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/submission"
 )
 
 //go:embed schema.sql

@@ -17,7 +17,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/giordano137/quietform/server/internal/submission"
+	"github.com/giordano137/leaveword/server/internal/submission"
 )
 
 // MaxLogo is the largest logo in bytes, MaxInput the largest design document.

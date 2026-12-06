@@ -1,10 +1,10 @@
 services:
-  quietform:
+  leaveword:
     build: .
     restart: unless-stopped
     # Bound to this machine only. Put a reverse proxy with HTTPS in front.
     ports:
-      - "127.0.0.1:${QUIETFORM_PORT:-8080}:8080"
+      - "127.0.0.1:${LEAVEWORD_PORT:-8080}:8080"
     environment:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       PUBLIC_URL: ${PUBLIC_URL:-}

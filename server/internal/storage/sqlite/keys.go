@@ -8,7 +8,7 @@ import (
 
 	sqlite3 "github.com/mattn/go-sqlite3"
 
-	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 // AddKey is one statement, so that two requests cannot both add the first key.

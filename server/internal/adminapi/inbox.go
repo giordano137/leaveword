@@ -9,7 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 const (

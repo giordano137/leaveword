@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/design"
-	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/design"
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 func managingForms(t *testing.T, s storage.Store) {

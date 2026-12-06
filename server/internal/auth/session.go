@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 // How long a session after the password alone lasts, how recent a sign-in has

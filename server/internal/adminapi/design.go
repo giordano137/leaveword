@@ -6,8 +6,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/giordano137/quietform/server/internal/design"
-	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/design"
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 // design answers with what visitors see and, if there is one, the draft.

@@ -22,16 +22,16 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/giordano137/quietform/server/internal/auth"
-	"github.com/giordano137/quietform/server/internal/clientip"
-	"github.com/giordano137/quietform/server/internal/design"
-	"github.com/giordano137/quietform/server/internal/forms"
-	"github.com/giordano137/quietform/server/internal/ratelimit"
-	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/auth"
+	"github.com/giordano137/leaveword/server/internal/clientip"
+	"github.com/giordano137/leaveword/server/internal/design"
+	"github.com/giordano137/leaveword/server/internal/forms"
+	"github.com/giordano137/leaveword/server/internal/ratelimit"
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 // "__Host-" makes the browser insist on HTTPS, this host only and the whole path.
-const cookieName = "__Host-quietform"
+const cookieName = "__Host-leaveword"
 
 // API holds the dependencies of the handlers.
 type API struct {

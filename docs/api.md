@@ -27,7 +27,7 @@ Optional fields, from the published design. Without them the widget uses its own
 |---|---|
 | `title`, `lead` | greeting and the text below it |
 | `intents[].question` | question above the text field |
-| `accent` | six-digit hex colour, `--qf-accent` of the website still wins |
+| `accent` | six-digit hex colour, `--lw-accent` of the website still wins |
 | `logo` | `v1/logos/{form}/{hash}`, relative to the server. A new logo has a new address |
 | `beam` | `true` for the running light |
 

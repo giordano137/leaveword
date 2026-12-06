@@ -8,7 +8,7 @@ import (
 
 	sqlite3 "github.com/mattn/go-sqlite3"
 
-	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 const accountColumns = "a.id, a.email, a.name, a.password_hash, a.role, a.language, a.theme, a.created_at, a.disabled_at"

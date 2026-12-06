@@ -41,7 +41,7 @@
   "errorMessage": "Please check your message. It may be empty or too long.",
   "trust.account": "No account, no sign-up",
   "trust.email": "Email only if you want an answer",
-  "trust.ip": "quietform does not store your IP address",
+  "trust.ip": "leaveword does not store your IP address",
   "about.feedback": "What you noticed",
   "about.idea": "What could be new",
   "about.wish": "What is still missing",

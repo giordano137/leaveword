@@ -1,4 +1,4 @@
-// <quiet-form form="…">. All texts and labels are set as text, never as HTML.
+// <leave-word form="…">. All texts and labels are set as text, never as HTML.
 import { cleanMessage, cleanPage, isAnchor, length } from "./clean.ts";
 import { texts } from "./i18n.ts";
 import { onDark, softBlack, tint } from "./colour.ts";
@@ -67,7 +67,7 @@ function luminance(color: string): number | undefined {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-class QuietForm extends HTMLElement {
+class LeaveWord extends HTMLElement {
   #root = this.attachShadow({ mode: "open" });
   #view?: IntersectionObserver;
   #theme?: MutationObserver;
@@ -170,18 +170,18 @@ class QuietForm extends HTMLElement {
       header.prepend(image);
     }
 
-    // Set as its own pair, so that --qf-accent of the website still wins.
+    // Set as its own pair, so that --lw-accent of the website still wins.
     const colour = accent(settings.accent);
     if (colour) {
-      this.style.setProperty("--qf-form-accent", colour);
-      this.style.setProperty("--qf-form-on-accent", textOn(colour));
+      this.style.setProperty("--lw-form-accent", colour);
+      this.style.setProperty("--lw-form-on-accent", textOn(colour));
       const dark = onDark(colour);
-      this.style.setProperty("--qf-form-accent-dark", dark);
-      this.style.setProperty("--qf-form-on-accent-dark", textOn(dark) === "#fff" ? "#fff" : softBlack(dark));
-      this.style.setProperty("--qf-form-tint", tint(colour));
+      this.style.setProperty("--lw-form-accent-dark", dark);
+      this.style.setProperty("--lw-form-on-accent-dark", textOn(dark) === "#fff" ? "#fff" : softBlack(dark));
+      this.style.setProperty("--lw-form-tint", tint(colour));
     } else {
       for (const name of ["accent", "on-accent", "accent-dark", "on-accent-dark", "tint"]) {
-        this.style.removeProperty(`--qf-form-${name}`);
+        this.style.removeProperty(`--lw-form-${name}`);
       }
     }
     card.classList.toggle("beam", settings.beam === true);
@@ -410,4 +410,4 @@ function decodeURIComponentSafe(s: string): string {
   }
 }
 
-if (!customElements.get("quiet-form")) customElements.define("quiet-form", QuietForm);
+if (!customElements.get("leave-word")) customElements.define("leave-word", LeaveWord);

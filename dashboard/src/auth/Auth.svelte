@@ -91,7 +91,7 @@
 
 <!-- The pointer glow is decoration only. -->
 <main class="auth" onpointermove={glow}>
-  <div class="brand"><Logo light />quietform</div>
+  <div class="brand"><Logo light />leaveword</div>
 
   <section class="stage" aria-hidden="true">
     <p class="headline">{t("headline")}</p>

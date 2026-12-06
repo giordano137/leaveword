@@ -7,7 +7,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/giordano137/quietform/server/internal/storage"
+	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
 // People lists all accounts by name.
