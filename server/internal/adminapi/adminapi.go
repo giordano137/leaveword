@@ -46,6 +46,7 @@ type API struct {
 	SetupToken          string // only used while there is no owner
 	Own                 string // origin of the server, empty without PUBLIC_URL
 	RequireSecondFactor bool   // for owners and admins
+	Version             string // of the program, shown to whoever is signed in
 }
 
 // Store is what the handlers need from the database.
@@ -196,6 +197,9 @@ type state struct {
 	MinPassword     int  `json:"minPassword,omitempty"` // during setup
 	// A key can sign in on its own: shown to those who are not signed in.
 	Passkey bool `json:"passkey,omitempty"`
+	// Of the program, only for someone who is signed in. A version that anybody can read tells
+	// attackers which weaknesses to try.
+	Version string `json:"version,omitempty"`
 }
 
 func (a *API) signedInState(stage string, account storage.Account, hasKey bool) state {
@@ -206,6 +210,7 @@ func (a *API) signedInState(stage string, account storage.Account, hasKey bool) 
 		return state{Next: "add_key"}
 	}
 	return state{
+		Version:         a.Version,
 		Account:         &accountInfo{account.Email, account.Name, account.Role, hasKey, account.Language, account.Theme},
 		SecondFactorOff: forms.Staff(account.Role) && !a.RequireSecondFactor && !hasKey,
 	}

@@ -9,7 +9,7 @@ body:
     attributes: {label: "How can it be reproduced?"}
     validations: {required: true}
   - type: input
-    attributes: {label: "Commit or version, browser and device"}
+    attributes: {label: "Version (leaveword version, or the footer of the dashboard), browser and device"}
   - type: textarea
     attributes:
       label: Logs

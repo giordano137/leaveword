@@ -22,6 +22,8 @@ RUN pnpm run build
 # much faster than emulating it.
 FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS server
 ARG TARGETARCH
+# The version of the program, "dev" without one. The image workflow passes the tag.
+ARG VERSION=dev
 RUN set -eu; \
     if [ "$TARGETARCH" != "$(go env GOHOSTARCH)" ]; then \
       case "$TARGETARCH" in \
@@ -41,7 +43,7 @@ RUN set -eu; \
     if [ "$TARGETARCH" != "$(go env GOHOSTARCH)" ]; then \
       case "$TARGETARCH" in arm64) export CC=aarch64-linux-gnu-gcc ;; amd64) export CC=x86_64-linux-gnu-gcc ;; esac; \
     fi; \
-    CGO_ENABLED=1 GOARCH="$TARGETARCH" go build -trimpath -ldflags="-s -w" -o /out/leaveword ./cmd/leaveword; \
+    CGO_ENABLED=1 GOARCH="$TARGETARCH" go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/leaveword ./cmd/leaveword; \
     mkdir /out/data
 
 FROM gcr.io/distroless/base-debian13:nonroot@sha256:b829eafe301110cc1d4e506c54a34d3bec972934911e26c10cbd2900f85ab252

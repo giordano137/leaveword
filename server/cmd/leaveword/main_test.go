@@ -112,3 +112,25 @@ func TestMakeOwner(t *testing.T) {
 		t.Errorf("output = %q", out)
 	}
 }
+
+func TestVersion(t *testing.T) {
+	// It needs no database: the path leads nowhere.
+	env := func(name string) string { return map[string]string{"DATABASE_PATH": "/nonexistent/dir/q.db"}[name] }
+	out := &bytes.Buffer{}
+	if err := run(context.Background(), []string{"version"}, env, out); err != nil {
+		t.Fatal(err)
+	}
+	if out.String() != "leaveword dev\n" {
+		t.Errorf("output = %q", out)
+	}
+	old := version
+	defer func() { version = old }()
+	version = "0.1.0"
+	out.Reset()
+	if err := run(context.Background(), []string{"version"}, env, out); err != nil || out.String() != "leaveword 0.1.0\n" {
+		t.Errorf("output = %q, %v", out, err)
+	}
+	if err := run(context.Background(), []string{"version", "extra"}, env, out); err == nil {
+		t.Error("accepted more words")
+	}
+}

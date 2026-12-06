@@ -17,6 +17,8 @@ export type State = {
   secondFactorOff?: boolean;
   /** A key can sign in on its own, for those who are not signed in. */
   passkey?: boolean;
+  /** Of the program, only for someone who is signed in. */
+  version?: string;
 };
 export type KeyInfo = { id: string; name: string; created: string; used?: string };
 export type FormInfo = {

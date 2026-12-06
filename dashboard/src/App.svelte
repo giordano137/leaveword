@@ -119,6 +119,7 @@
       <Forms {api} staff={isStaff(session.account?.role)} open={(id) => go(`form/${id}`)} />
     {/if}
     {#if preview}<p class="dim note">{t("mockData")}</p>{/if}
+    {#if session.version}<p class="dim note version">leaveword {session.version}</p>{/if}
   </main>
 {/if}
 
@@ -135,6 +136,7 @@
   .brand { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; border-radius: 8px; background: none; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
   header + main { padding-bottom: 80px; }
   .note { margin-top: 48px; font-size: 14px; }
+  .version { margin-top: 28px; font-size: 13px; }
   .message { display: grid; place-content: center; justify-items: center; gap: 12px; min-height: 100dvh; padding: 24px; }
   .warning { margin-top: 24px; padding: 10px 14px; border: 1px solid var(--new); border-radius: 12px; font-size: 15px; }
 </style>

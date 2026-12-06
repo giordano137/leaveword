@@ -58,7 +58,8 @@ All settings are in [self-hosting](docs/self-hosting.md) and `deploy/.env.exampl
 - Retention per form, with automatic deletion.
 - Notification of new messages by webhook, as signed JSON or as plain text for ntfy. It says that
   there is news, never what it is ([webhooks](docs/webhooks.md)).
-- `GET /health` for uptime monitoring.
+- `GET /health` for uptime monitoring, and `leaveword version` for the version, which the dashboard shows
+  to whoever is signed in.
 - One container and one SQLite file. A published image will be at `ghcr.io/giordano137/leaveword`.
 
 ### Good to know

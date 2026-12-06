@@ -76,7 +76,7 @@ export const demo: Admin = {
     return { ...asItem(all.items.find((s) => s.id === id) ?? all.items[0]!), ...change, noteVersion: (change.noteVersion ?? 0) + (change.note === undefined ? 0 : 1) };
   },
   deleteItem: async (_, id) => { await deleteSubmission(id); },
-  state: async () => ({ account: { name: "Demo Person", email: "demo@example.org", role: "owner" }, minPassword: 12 }),
+  state: async () => ({ account: { name: "Demo Person", email: "demo@example.org", role: "owner" }, minPassword: 12, version: "dev" }),
   setup: async () => ({}),
   signIn: async () => ({}),
   signOut: async () => {},
