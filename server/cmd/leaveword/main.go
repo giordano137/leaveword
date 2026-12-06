@@ -31,6 +31,7 @@ import (
 	"github.com/giordano137/leaveword/server/internal/storage"
 	"github.com/giordano137/leaveword/server/internal/storage/sqlite"
 	"github.com/giordano137/leaveword/server/internal/submission"
+	"github.com/giordano137/leaveword/server/internal/webhook"
 	"github.com/giordano137/leaveword/server/internal/widgetjs"
 )
 
@@ -54,6 +55,8 @@ environment:
   REQUIRE_ADMIN_2FA  default true
   DASHBOARD          "off", or a directory instead of the built-in dashboard
   PUBLIC_URL         address of the server, needed for passkeys and security keys
+  WEBHOOK_URL        where to tell that there are new messages (docs/webhooks.md)
+  WEBHOOK_SECRET     signs those messages, "whsec_" and base64 of 24 to 64 bytes
   SESSION_IDLE_DAYS  default 7
   SESSION_MAX_DAYS   default 30, at most 90`
 
@@ -136,6 +139,10 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 		return fmt.Errorf("load key: %w", err)
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	sender, err := webhook.New(webhook.Config{URL: get("WEBHOOK_URL", ""), Secret: get("WEBHOOK_SECRET", ""), Public: get("PUBLIC_URL", "")})
+	if err != nil {
+		return err
+	}
 	api := &httpapi.API{Store: s, Key: key, Widget: widgetjs.Script(), Limiter: ratelimit.New(max, window), Clients: clients, Log: logger}
 	if api.Widget == nil {
 		logger.Warn("built without the widget, /v1/widget.js is not served")
@@ -209,6 +216,9 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 			if err := s.PurgeExpired(ctx, time.Now()); err != nil && ctx.Err() == nil {
 				logger.Error("purge expired", "error", err)
 			}
+			if err := s.PurgeOutbox(ctx, time.Now().Add(-webhook.KeepEvents)); err != nil && ctx.Err() == nil {
+				logger.Error("purge outbox", "error", err)
+			}
 			select {
 			case <-ctx.Done():
 				return
@@ -216,6 +226,11 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 			}
 		}
 	}()
+
+	if sender != nil {
+		go (&webhook.Dispatcher{Store: s, Sender: sender, Log: logger}).Run(ctx)
+		logger.Info("webhook on")
+	}
 
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()
