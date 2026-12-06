@@ -84,6 +84,8 @@ func (a *API) routes() []route {
 		{"POST keys", a.partly(a.finishAdd)},
 		{"DELETE keys/{id}", a.full(a.deleteKey)},
 		{"POST recovery-codes", a.full(a.newCodes)},
+		{"POST confirm/begin", a.full(a.beginConfirm)},
+		{"POST confirm", a.full(a.confirm)},
 		{"POST second/begin", a.partly(a.beginUse)},
 		{"POST second", a.partly(a.finishUse)},
 		{"POST second/recovery", a.partly(a.recover)},
@@ -176,6 +178,7 @@ type accountInfo struct {
 	Email    string `json:"email"`
 	Name     string `json:"name"`
 	Role     string `json:"role"`
+	HasKey   bool   `json:"hasKey,omitempty"` // a confirmation then asks for the key, else the password
 	Language string `json:"language,omitempty"`
 	Theme    string `json:"theme,omitempty"`
 }
@@ -198,7 +201,7 @@ func (a *API) signedInState(stage string, account storage.Account, hasKey bool) 
 		return state{Next: "add_key"}
 	}
 	return state{
-		Account:         &accountInfo{account.Email, account.Name, account.Role, account.Language, account.Theme},
+		Account:         &accountInfo{account.Email, account.Name, account.Role, hasKey, account.Language, account.Theme},
 		SecondFactorOff: forms.Staff(account.Role) && !a.RequireSecondFactor && !hasKey,
 	}
 }

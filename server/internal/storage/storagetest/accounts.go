@@ -171,6 +171,20 @@ func sessions(t *testing.T, s storage.Store) {
 		t.Fatalf("session = %+v, %+v, %v", got, owner, err)
 	}
 	must(t, s.TouchSession(ctx, []byte("e2"), start.Add(time.Minute)))
+
+	// Proving who one is again renews the time of that one session, and nothing else.
+	must(t, s.ConfirmSession(ctx, []byte("e3"), start.Add(5*time.Minute)))
+	for token, verified := range map[string]time.Time{"e1": start, "e2": start, "e3": start.Add(5 * time.Minute)} {
+		if x, _, err := s.Session(ctx, []byte(token)); err != nil || !x.VerifiedAt.Equal(verified) {
+			t.Errorf("verified at of %s: %v, %v, want %v", token, x.VerifiedAt, err, verified)
+		}
+	}
+	want(t, "confirm an unknown session", s.ConfirmSession(ctx, []byte("none"), start), storage.ErrNotFound)
+	partial := session("p", "eve")
+	partial.Stage = storage.StagePassword
+	must(t, s.CreateSession(ctx, partial))
+	want(t, "confirm a session after the password alone", s.ConfirmSession(ctx, []byte("p"), start.Add(time.Hour)), storage.ErrNotFound)
+	must(t, s.DeleteSession(ctx, "eve", []byte("p")))
 	if list, err := s.Sessions(ctx, "eve"); err != nil || string(list[0].TokenHash) != "e2" {
 		t.Errorf("last used is not first: %+v, %v", list, err)
 	}
