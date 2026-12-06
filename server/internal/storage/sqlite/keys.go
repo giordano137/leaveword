@@ -178,3 +178,33 @@ func (s *Store) TakeChallenge(ctx context.Context, tokenHash []byte) ([]byte, er
 	}
 	return challenge, changed(res, storage.ErrNotFound)
 }
+
+// SetLoginChallenge keeps a challenge for a sign-in without a session.
+func (s *Store) SetLoginChallenge(ctx context.Context, idHash, challenge []byte, now, expires time.Time) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	// What was never answered goes with the next one, so the table stays as small as the time allows.
+	if _, err := tx.ExecContext(ctx, "DELETE FROM login_challenges WHERE expires_at <= ?", now.Unix()); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "INSERT INTO login_challenges (id_hash, data, expires_at) VALUES (?, ?, ?)",
+		idHash, challenge, expires.Unix()); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// TakeLoginChallenge hands out a challenge once.
+func (s *Store) TakeLoginChallenge(ctx context.Context, idHash []byte, now time.Time) ([]byte, error) {
+	var challenge []byte
+	// One statement: of two parallel requests only one gets a row back.
+	err := s.db.QueryRowContext(ctx,
+		"DELETE FROM login_challenges WHERE id_hash = ? AND expires_at > ? RETURNING data", idHash, now.Unix()).Scan(&challenge)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, storage.ErrNotFound
+	}
+	return challenge, err
+}

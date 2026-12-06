@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
@@ -20,15 +21,22 @@ const recoveryCodes = 10
 // ErrKey is the answer to anything a key sends that does not check out.
 var ErrKey = errors.New("the key was not accepted")
 
+// KeyStore is what keys need from the database: the keys, and the account a key
+// names when it signs in alone.
+type KeyStore interface {
+	storage.Keys
+	Account(ctx context.Context, id string) (storage.Account, error)
+}
+
 // Keys handles passkeys and security keys.
 type Keys struct {
-	Store storage.Keys
+	Store KeyStore
 	web   *webauthn.WebAuthn
 }
 
 // NewKeys binds keys to the address the dashboard is reached at, such as
 // https://feedback.example.org. Keys registered for one host work nowhere else.
-func NewKeys(store storage.Keys, publicURL string) (*Keys, error) {
+func NewKeys(store KeyStore, publicURL string) (*Keys, error) {
 	u, err := url.Parse(strings.TrimSuffix(publicURL, "/"))
 	if err != nil || u.Hostname() == "" || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil ||
 		(u.Scheme != "https" && !(u.Scheme == "http" && u.Hostname() == "localhost")) {
@@ -214,4 +222,62 @@ func UseRecoveryCode(ctx context.Context, store storage.Keys, accountID, code st
 		return ErrKey
 	}
 	return err
+}
+
+// BeginSignIn starts a sign-in with a key alone, before anyone is known. The browser
+// offers the passkeys it holds for this site and the person chooses one. The answer
+// has to prove the person was there (touch, face, PIN): that is what makes a key
+// alone as much as a password and a key together. The value returned goes back with
+// the answer, only a hash of it is kept.
+func (k *Keys) BeginSignIn(ctx context.Context, now time.Time) (options any, ceremony string, err error) {
+	options, data, err := k.web.BeginDiscoverableLogin(webauthn.WithUserVerification(protocol.VerificationRequired))
+	if err != nil {
+		return nil, "", err
+	}
+	b, err := json.Marshal(data)
+	if err != nil {
+		return nil, "", err
+	}
+	ceremony = rand.Text() + rand.Text()
+	return options, ceremony, k.Store.SetLoginChallenge(ctx, TokenHash(ceremony), b, now, now.Add(passwordStageFor))
+}
+
+// FinishSignIn checks the answer and returns the account whose key it was. Anything
+// that does not check out is ErrKey, whatever the reason: no such ceremony or one
+// that was answered or has expired, a key nobody knows, an answer that does not show
+// the person was there, a disabled account.
+func (k *Keys) FinishSignIn(ctx context.Context, ceremony string, response []byte, now time.Time) (storage.Account, error) {
+	b, err := k.Store.TakeLoginChallenge(ctx, TokenHash(ceremony), now)
+	if errors.Is(err, storage.ErrNotFound) {
+		return storage.Account{}, ErrKey
+	}
+	if err != nil {
+		return storage.Account{}, err
+	}
+	var data webauthn.SessionData
+	if err := json.Unmarshal(b, &data); err != nil {
+		return storage.Account{}, ErrKey
+	}
+	parsed, err := protocol.ParseCredentialRequestResponseBytes(response)
+	if err != nil {
+		return storage.Account{}, ErrKey
+	}
+	var account storage.Account
+	who, credential, err := k.web.ValidatePasskeyLogin(func(_, handle []byte) (webauthn.User, error) {
+		a, err := k.Store.Account(ctx, string(handle))
+		if err != nil {
+			return nil, err
+		}
+		account = a
+		return k.user(ctx, a)
+	}, data, parsed)
+	// A counter that went backwards means there may be a copy of the key.
+	if err != nil || who == nil || credential == nil || credential.Authenticator.CloneWarning || !account.DisabledAt.IsZero() {
+		return storage.Account{}, ErrKey
+	}
+	raw, err := json.Marshal(credential)
+	if err != nil {
+		return storage.Account{}, err
+	}
+	return account, k.Store.UseKey(ctx, account.ID, credential.ID, raw, now)
 }

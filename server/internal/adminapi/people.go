@@ -414,7 +414,7 @@ func (a *API) acceptLink(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, state{})
 	default:
 		account.Email, account.Name, account.Role = l.Email, l.Name, l.Role
-		a.start(w, r, account, http.StatusCreated)
+		a.start(w, r, account, http.StatusCreated, false)
 	}
 }
 

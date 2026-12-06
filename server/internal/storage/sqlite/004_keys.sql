@@ -1,4 +1,4 @@
--- Schema 4: second factors (ADR 0003, 0015).
+-- Schema 4: second factors and signing in with a key (ADR 0015).
 CREATE TABLE keys (
     id         BLOB PRIMARY KEY,
     account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
@@ -17,3 +17,11 @@ CREATE TABLE recovery_codes (
 ) STRICT;
 
 ALTER TABLE sessions ADD COLUMN challenge BLOB;  -- NULL: nothing to answer
+
+-- What a sign-in with a key alone asked for until it is answered. There is no session yet, so it
+-- cannot sit with one. Only a hash of the value the browser holds is kept.
+CREATE TABLE login_challenges (
+    id_hash    BLOB PRIMARY KEY,
+    data       BLOB NOT NULL,
+    expires_at INTEGER NOT NULL
+) STRICT;

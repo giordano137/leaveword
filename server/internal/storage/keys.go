@@ -49,4 +49,11 @@ type Keys interface {
 	// TakeChallenge returns and removes it, so it is answered once. ErrNotFound
 	// if there is none.
 	TakeChallenge(ctx context.Context, tokenHash []byte) ([]byte, error)
+
+	// SetLoginChallenge keeps what a key was asked to sign for a sign-in without a
+	// session, until it expires. It also removes those that have expired.
+	SetLoginChallenge(ctx context.Context, idHash, challenge []byte, now, expires time.Time) error
+	// TakeLoginChallenge returns and removes it, so it is answered once. ErrNotFound
+	// if there is none or it has expired.
+	TakeLoginChallenge(ctx context.Context, idHash []byte, now time.Time) ([]byte, error)
 }

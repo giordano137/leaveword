@@ -3,6 +3,7 @@ package storagetest
 import (
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/giordano137/leaveword/server/internal/storage"
 )
@@ -66,5 +67,26 @@ func keys(t *testing.T, s storage.Store) {
 	n, err2 := s.RecoveryCodesLeft(ctx, "ada")
 	if err != nil || err2 != nil || len(list) != 0 || n != 0 || count(t, s, "ada") != 0 {
 		t.Errorf("after removing: %d keys, %d codes", len(list), n)
+	}
+
+	// A sign-in with a key alone has no session to keep its challenge with.
+	later := start.Add(time.Minute)
+	must(t, s.SetLoginChallenge(ctx, []byte("one"), []byte("sign this"), start, later))
+	if got, err := s.TakeLoginChallenge(ctx, []byte("one"), start); err != nil || string(got) != "sign this" {
+		t.Errorf("login challenge = %q, %v", got, err)
+	}
+	_, err = s.TakeLoginChallenge(ctx, []byte("one"), start)
+	want(t, "answered twice", err, storage.ErrNotFound)
+	_, err = s.TakeLoginChallenge(ctx, []byte("none"), start)
+	want(t, "unknown", err, storage.ErrNotFound)
+	must(t, s.SetLoginChallenge(ctx, []byte("old"), []byte("x"), start, later))
+	_, err = s.TakeLoginChallenge(ctx, []byte("old"), later)
+	want(t, "expired", err, storage.ErrNotFound)
+	// Setting the next one removes what expired and was never answered.
+	must(t, s.SetLoginChallenge(ctx, []byte("old2"), []byte("x"), start, later), s.SetLoginChallenge(ctx, []byte("new"), []byte("y"), later, later.Add(time.Minute)))
+	_, err = s.TakeLoginChallenge(ctx, []byte("old2"), start)
+	want(t, "removed with the next one", err, storage.ErrNotFound)
+	if got, err := s.TakeLoginChallenge(ctx, []byte("new"), later); err != nil || string(got) != "y" {
+		t.Errorf("the next one = %q, %v", got, err)
 	}
 }
