@@ -181,9 +181,20 @@
 </main>
 
 <style>
-  /* Always dark: light-dark() follows the color-scheme of the element. */
+  /* Always dark. The colours are fixed values, the dark side of each pair in app.css. Orion
+     resolved light-dark() with the light side here although color-scheme says dark: dark text
+     on a dark background. Nothing is left to resolve this way. */
   .auth {
     color-scheme: dark;
+    --paper: oklch(0.19 0.022 225);
+    --sheet: oklch(0.24 0.024 225);
+    --ink: oklch(0.94 0.01 215);
+    --dim: oklch(0.74 0.022 215);
+    --raised: oklch(0.285 0.028 222);
+    --line: oklch(0.36 0.028 222);
+    --petrol: oklch(0.8 0.1 195);
+    --on-petrol: oklch(0.2 0.04 220);
+    --wash: oklch(0.3 0.042 210);
     position: relative;
     isolation: isolate;
     display: grid;
@@ -192,7 +203,7 @@
     align-content: center;
     align-items: center;
     min-height: 100dvh;
-    padding: 96px max(32px, 50% - 560px);
+    padding: clamp(64px, 10dvh, 96px) max(32px, 50% - 560px) clamp(24px, 6dvh, 96px);
     color: var(--ink);
     background:
       radial-gradient(75% 90% at 12% -5%, oklch(0.52 0.105 192 / 0.75), transparent 70%),
@@ -265,6 +276,19 @@
   @keyframes settle { from { translate: 0 -28px; opacity: 0; } }
   @keyframes float { 50% { transform: translateY(-6px); } }
   @keyframes rise { from { opacity: 0; translate: 0 10px; } }
+
+  /* A low window: tighter, so that the form fits without scrolling where it can. The brand is on
+     the left and the card on the right, so the card may start near the top. */
+  @media (min-width: 781px) and (max-height: 760px) {
+    .auth { padding-block: 20px; }
+    .card { padding: 22px 28px 20px; }
+    h1 { margin-bottom: 8px; font-size: 28px; }
+    .card p { margin-bottom: 12px; font-size: 14px; line-height: 1.4; }
+    label { margin-bottom: 8px; font-size: 14px; }
+    input:not([type="checkbox"]) { min-height: 40px; margin-top: 3px; padding-block: 8px; }
+    .primary, .second { min-height: 42px; }
+    .headline { margin-bottom: 28px; }
+  }
 
   @media (max-width: 780px) {
     .auth { display: block; padding: 88px 16px 32px; }
