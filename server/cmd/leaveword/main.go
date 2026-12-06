@@ -43,6 +43,7 @@ const usage = `usage:
   leaveword list FORM_ID
   leaveword account reset-password EMAIL    prints a link to set a new password
   leaveword account reset-2fa EMAIL         removes keys, codes and sessions
+  leaveword account make-owner EMAIL        names the owner, for when that account is lost
 
 environment:
   DATABASE_PATH      default leaveword.db
@@ -98,6 +99,8 @@ func run(ctx context.Context, args []string, env func(string) string, out io.Wri
 		command = func(s storage.Store) error { return setRetention(ctx, s, args[2], args[3]) }
 	case len(args) == 3 && args[0] == "account" && args[1] == "reset-2fa":
 		command = func(s storage.Store) error { return resetSecondFactor(ctx, s, args[2]) }
+	case len(args) == 3 && args[0] == "account" && args[1] == "make-owner":
+		command = func(s storage.Store) error { return makeOwner(ctx, s, args[2], out) }
 	case len(args) == 3 && args[0] == "account" && args[1] == "reset-password":
 		command = func(s storage.Store) error {
 			return resetPassword(ctx, s, args[2], get("PUBLIC_URL", ""), time.Now(), out)
@@ -378,5 +381,23 @@ func resetPassword(ctx context.Context, s storage.Store, email, public string, n
 		address = "https://YOUR-SERVER"
 	}
 	_, err = fmt.Fprintf(out, "Open this within 24 hours, it works once:\n%s/#invite/%s\n", address, token)
+	return err
+}
+
+// makeOwner names the owner without asking who it is now. It is for the case
+// that the account of the owner is lost, and it needs access to the server like
+// every command here. The previous owner becomes an admin.
+func makeOwner(ctx context.Context, s storage.Store, email string, out io.Writer) error {
+	account, err := s.AccountByEmail(ctx, auth.NormalizeEmail(email))
+	if err != nil {
+		return fmt.Errorf("account %q: %w", email, err)
+	}
+	if err := s.MakeOwner(ctx, account.ID); err != nil {
+		if errors.Is(err, storage.ErrHandOver) {
+			return fmt.Errorf("account %q is disabled, enable it in the dashboard first", email)
+		}
+		return fmt.Errorf("account %q: %w", email, err)
+	}
+	_, err = fmt.Fprintf(out, "%s is the owner now. The earlier owner is an admin, everyone whose role changed has to sign in again.\n", account.Email)
 	return err
 }

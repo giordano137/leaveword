@@ -10,10 +10,11 @@ import (
 
 func people(t *testing.T, s storage.Store) {
 	create(t, s, "f", "g")
-	must(t, s.CreateFirstAdmin(ctx, account("ada", "")))
+	must(t, s.CreateFirstOwner(ctx, account("ada", "")))
 	link := func(token, purpose, email string) storage.Link {
-		return storage.Link{TokenHash: []byte(token), Purpose: purpose, Email: email, Name: "Eve", Role: storage.RoleEditor,
-			FormIDs: []string{"f", "gone"}, CreatedBy: "ada", ExpiresAt: start.Add(time.Hour)}
+		return storage.Link{TokenHash: []byte(token), Purpose: purpose, Email: email, Name: "Eve", Role: storage.RoleMember,
+			Access:    []storage.FormAccess{{FormID: "f", Role: storage.FormEditor}, {FormID: "gone", Role: storage.FormViewer}},
+			CreatedBy: "ada", ExpiresAt: start.Add(time.Hour)}
 	}
 	want(t, "invite a taken address", s.CreateLink(ctx, link("x", storage.LinkInvite, "ada@example.org")), storage.ErrExists)
 	must(t, s.CreateLink(ctx, link("old", storage.LinkInvite, "eve@example.org")), s.CreateLink(ctx, link("new", storage.LinkInvite, "eve@example.org")))
@@ -35,25 +36,44 @@ func people(t *testing.T, s storage.Store) {
 		t.Fatalf("people = %+v, %v", list, err)
 	}
 	eve := list[1]
-	if eve.ID != "eve" || eve.Email != "eve@example.org" || eve.Role != storage.RoleEditor || !slices.Equal(eve.FormIDs, []string{"f"}) {
+	if eve.ID != "eve" || eve.Email != "eve@example.org" || eve.Role != storage.RoleMember ||
+		!slices.Equal(eve.Access, []storage.FormAccess{{FormID: "f", Role: storage.FormEditor}}) {
 		t.Errorf("eve = %+v", eve)
 	}
 
-	must(t, s.CreateSession(ctx, session("e", "eve")), s.SetAccess(ctx, "eve", storage.RoleEditor, []string{"g"}))
+	// Another role on the forms of a member is no new role: the sessions stay.
+	must(t, s.CreateSession(ctx, session("e", "eve")),
+		s.SetAccess(ctx, "eve", storage.RoleMember, []storage.FormAccess{{FormID: "g", Role: storage.FormViewer}}))
 	if count(t, s, "eve") != 1 {
 		t.Error("same role, but signed out")
 	}
-	must(t, s.SetAccess(ctx, "eve", storage.RoleViewer, []string{"f", "g"}))
+	if list, _ := s.People(ctx); !slices.Equal(list[1].Access, []storage.FormAccess{{FormID: "g", Role: storage.FormViewer}}) {
+		t.Errorf("access after a change: %+v", list[1].Access)
+	}
+	// An admin sees every form, what was given before is dropped.
+	must(t, s.SetAccess(ctx, "eve", storage.RoleAdmin, []storage.FormAccess{{FormID: "f", Role: storage.FormEditor}}))
 	if count(t, s, "eve") != 0 {
 		t.Error("a new role kept the sessions")
 	}
+	if list, _ := s.People(ctx); list[1].Role != storage.RoleAdmin || len(list[1].Access) != 0 {
+		t.Errorf("an admin: %+v", list[1])
+	}
+	must(t, s.SetAccess(ctx, "eve", storage.RoleMember, []storage.FormAccess{{FormID: "f", Role: storage.FormViewer}, {FormID: "g", Role: storage.FormEditor}}))
+
+	// Nobody touches the owner, and nobody becomes owner this way.
 	must(t, s.CreateSession(ctx, session("a", "ada")))
-	want(t, "demote the last admin", s.SetAccess(ctx, "ada", storage.RoleViewer, nil), storage.ErrLastAdmin)
+	want(t, "demote the owner", s.SetAccess(ctx, "ada", storage.RoleMember, nil), storage.ErrOwner)
+	want(t, "make an owner", s.SetAccess(ctx, "eve", storage.RoleOwner, nil), storage.ErrOwner)
 	if count(t, s, "ada") != 1 {
 		t.Error("a refused change signed out")
 	}
-	want(t, "unknown", s.SetAccess(ctx, "none", storage.RoleViewer, nil), storage.ErrNotFound)
-	want(t, "delete the last admin", s.DeleteAccount(ctx, "ada"), storage.ErrLastAdmin)
+	want(t, "unknown", s.SetAccess(ctx, "none", storage.RoleMember, nil), storage.ErrNotFound)
+	want(t, "delete the owner", s.DeleteAccount(ctx, "ada"), storage.ErrOwner)
+	owner := link("o", storage.LinkInvite, "owner@example.org")
+	owner.Role = storage.RoleOwner
+	must(t, s.CreateLink(ctx, owner))
+	want(t, "invited as owner", s.AcceptInvitation(ctx, []byte("o"), storage.Account{ID: "mallory", PasswordHash: "h", CreatedAt: start}, start), storage.ErrOwner)
+	must(t, s.DeleteLink(ctx, []byte("o")))
 
 	reset := link("r", storage.LinkReset, "eve@example.org")
 	reset.AccountID = "eve"

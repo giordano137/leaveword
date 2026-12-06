@@ -13,9 +13,6 @@ import (
 
 const accountColumns = "a.id, a.email, a.name, a.password_hash, a.role, a.language, a.theme, a.created_at, a.disabled_at"
 
-// Another admin who can still sign in, for the statements that must not remove the last one.
-const otherAdmin = "EXISTS (SELECT 1 FROM accounts o WHERE o.id != accounts.id AND o.role = 'admin' AND o.disabled_at IS NULL)"
-
 const insertAccount = `INSERT INTO accounts (id, email, name, password_hash, role, language, theme, created_at)
 	SELECT ?, ?, ?, ?, ?, ?, ?, ?`
 
@@ -31,21 +28,21 @@ func taken(err error) error {
 	return err
 }
 
-// CreateFirstAdmin is one statement, so that two setups cannot both succeed.
-func (s *Store) CreateFirstAdmin(ctx context.Context, a storage.Account) error {
-	a.Role = storage.RoleAdmin
+// CreateFirstOwner is one statement, so that two setups cannot both succeed.
+func (s *Store) CreateFirstOwner(ctx context.Context, a storage.Account) error {
+	a.Role = storage.RoleOwner
 	res, err := s.db.ExecContext(ctx,
-		insertAccount+" WHERE NOT EXISTS (SELECT 1 FROM accounts WHERE role = 'admin')", accountValues(a)...)
+		insertAccount+" WHERE NOT EXISTS (SELECT 1 FROM accounts WHERE role = 'owner')", accountValues(a)...)
 	if err != nil {
 		return taken(err)
 	}
 	return changed(res, storage.ErrExists)
 }
 
-// HasAdmin reports whether an admin exists.
-func (s *Store) HasAdmin(ctx context.Context) (bool, error) {
+// HasOwner reports whether the owner exists.
+func (s *Store) HasOwner(ctx context.Context) (bool, error) {
 	var found bool
-	err := s.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM accounts WHERE role = 'admin')").Scan(&found)
+	err := s.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM accounts WHERE role = 'owner')").Scan(&found)
 	return found, err
 }
 
@@ -93,10 +90,11 @@ func (s *Store) AccountByEmail(ctx context.Context, email string) (storage.Accou
 	return scanAccount(s.db.QueryRowContext(ctx, "SELECT "+accountColumns+" FROM accounts a WHERE a.email = ?", email))
 }
 
-// guarded explains why a statement on one account changed nothing.
+// guarded explains why a statement on one account changed nothing: there is no
+// such account, or it is the owner.
 func (s *Store) guarded(ctx context.Context, id string, res sql.Result) error {
-	err := changed(res, storage.ErrLastAdmin)
-	if errors.Is(err, storage.ErrLastAdmin) {
+	err := changed(res, storage.ErrOwner)
+	if errors.Is(err, storage.ErrOwner) {
 		if _, missing := s.Account(ctx, id); missing != nil {
 			return missing
 		}
@@ -107,12 +105,80 @@ func (s *Store) guarded(ctx context.Context, id string, res sql.Result) error {
 // SetRole changes what an account may do.
 func (s *Store) SetRole(ctx context.Context, id, role string) error {
 	res, err := s.db.ExecContext(ctx,
-		`UPDATE accounts SET role = ?1 WHERE id = ?2
-		 AND (?1 = 'admin' OR role != 'admin' OR disabled_at IS NOT NULL OR `+otherAdmin+")", role, id)
+		"UPDATE accounts SET role = ?1 WHERE id = ?2 AND role != 'owner' AND ?1 != 'owner'", role, id)
 	if err != nil {
 		return err
 	}
 	return s.guarded(ctx, id, res)
+}
+
+// HandOver makes an active admin the owner and the owner an admin.
+func (s *Store) HandOver(ctx context.Context, from, to string, keep []byte) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	// The owner first, so that there is room for the next one: one index allows only one.
+	res, err := tx.ExecContext(ctx,
+		`UPDATE accounts SET role = 'admin' WHERE id = ?1 AND role = 'owner'
+		 AND EXISTS (SELECT 1 FROM accounts t WHERE t.id = ?2 AND t.role = 'admin' AND t.disabled_at IS NULL)`, from, to)
+	if err != nil {
+		return err
+	}
+	if err := changed(res, storage.ErrHandOver); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "UPDATE accounts SET role = 'owner' WHERE id = ?", to); err != nil {
+		return err
+	}
+	// A new role ends the sessions of whoever has it.
+	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE account_id = ? AND token_hash IS NOT ?", from, keep); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE account_id = ?", to); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// MakeOwner names the owner. The previous one becomes an admin.
+func (s *Store) MakeOwner(ctx context.Context, id string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	// Writing first takes the lock before anything is read.
+	if _, err := tx.ExecContext(ctx,
+		"DELETE FROM sessions WHERE account_id IN (SELECT id FROM accounts WHERE role = 'owner' AND id != ?)", id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "UPDATE accounts SET role = 'admin' WHERE role = 'owner' AND id != ?", id); err != nil {
+		return err
+	}
+	var disabled sql.NullInt64
+	var role string
+	if err := tx.QueryRowContext(ctx, "SELECT role, disabled_at FROM accounts WHERE id = ?", id).Scan(&role, &disabled); errors.Is(err, sql.ErrNoRows) {
+		return storage.ErrNotFound
+	} else if err != nil {
+		return err
+	}
+	if disabled.Valid {
+		return storage.ErrHandOver
+	}
+	if role != storage.RoleOwner {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE account_id = ?", id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM form_access WHERE account_id = ?", id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE accounts SET role = 'owner' WHERE id = ?", id); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 // Disable stops an account from signing in and ends its sessions.
@@ -123,8 +189,7 @@ func (s *Store) Disable(ctx context.Context, id string, at time.Time) error {
 	}
 	defer tx.Rollback()
 	res, err := tx.ExecContext(ctx,
-		`UPDATE accounts SET disabled_at = COALESCE(disabled_at, ?) WHERE id = ?
-		 AND (role != 'admin' OR disabled_at IS NOT NULL OR `+otherAdmin+")", at.Unix(), id)
+		"UPDATE accounts SET disabled_at = COALESCE(disabled_at, ?) WHERE id = ? AND role != 'owner'", at.Unix(), id)
 	if err != nil {
 		return err
 	}

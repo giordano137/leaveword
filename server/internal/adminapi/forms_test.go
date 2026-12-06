@@ -73,46 +73,49 @@ func TestForms(t *testing.T) {
 // Every route is listed here with what each kind of caller gets. A new route
 // fails this test until somebody decides who may call it.
 func TestWhoMayCallWhat(t *testing.T) {
-	// anonymous, password only, viewer, editor with the form, editor without, admin
-	signIn := [6]int{401, 403, 200, 200, 200, 200}
-	rules := map[string][6]int{
+	// anonymous, password only (the owner before the second step), viewer, editor with the form,
+	// member without the form, admin, owner
+	signIn := [7]int{401, 403, 200, 200, 200, 200, 200}
+	rules := map[string][7]int{
 		// Their own checks are tested with the flows they belong to.
 		"GET state": {}, "POST setup": {}, "POST session": {}, "DELETE session": {},
 		"POST keys/begin": {}, "POST keys": {}, "POST second/begin": {}, "POST second": {}, "POST second/recovery": {},
 
 		"GET sessions": signIn, "GET keys": signIn, "GET forms": signIn,
-		"DELETE sessions":      {401, 403, 204, 204, 204, 204},
-		"DELETE sessions/{id}": {401, 403, 404, 404, 404, 404},
-		"DELETE keys/{id}":     {401, 403, 404, 404, 404, 404},
-		"POST recovery-codes":  {401, 403, 409, 409, 409, 409},
+		"DELETE sessions":      {401, 403, 204, 204, 204, 204, 204},
+		"DELETE sessions/{id}": {401, 403, 404, 404, 404, 404, 404},
+		"DELETE keys/{id}":     {401, 403, 404, 404, 404, 404, 404},
+		"POST recovery-codes":  {401, 403, 409, 409, 409, 409, 409},
 
 		"POST link": {}, "POST link/accept": {},
-		"POST password":                  {401, 403, 415, 415, 415, 415},
-		"GET accounts":                   {401, 403, 403, 403, 403, 200},
-		"POST invitations":               {401, 403, 403, 403, 403, 415},
-		"DELETE invitations/{lid}":       {401, 403, 403, 403, 403, 404},
-		"PUT accounts/{aid}":             {401, 403, 403, 403, 403, 415},
-		"DELETE accounts/{aid}":          {401, 403, 403, 403, 403, 404},
-		"POST accounts/{aid}/disable":    {401, 403, 403, 403, 403, 404},
-		"POST accounts/{aid}/enable":     {401, 403, 403, 403, 403, 404},
-		"DELETE accounts/{aid}/sessions": {401, 403, 403, 403, 403, 404},
-		"POST accounts/{aid}/reset":      {401, 403, 403, 403, 403, 404},
+		"POST password":                  {401, 403, 415, 415, 415, 415, 415},
+		"GET accounts":                   {401, 403, 403, 403, 403, 200, 200},
+		"POST invitations":               {401, 403, 403, 403, 403, 415, 415},
+		"DELETE invitations/{lid}":       {401, 403, 403, 403, 403, 404, 404},
+		"PUT accounts/{aid}":             {401, 403, 403, 403, 403, 415, 415},
+		"DELETE accounts/{aid}":          {401, 403, 403, 403, 403, 404, 404},
+		"POST accounts/{aid}/disable":    {401, 403, 403, 403, 403, 404, 404},
+		"POST accounts/{aid}/enable":     {401, 403, 403, 403, 403, 404, 404},
+		"DELETE accounts/{aid}/sessions": {401, 403, 403, 403, 403, 404, 404},
+		"POST accounts/{aid}/reset":      {401, 403, 403, 403, 403, 404, 404},
+		// Only the owner hands over.
+		"POST accounts/{aid}/owner": {401, 403, 403, 403, 403, 403, 404},
 
-		"POST forms":              {401, 403, 403, 403, 403, 415},
-		"PUT forms/{id}":          {401, 403, 403, 403, 404, 415},
-		"DELETE forms/{id}":       {401, 403, 403, 403, 404, 204},
-		"GET forms/{id}/expiring": {401, 403, 403, 403, 404, 422},
+		"POST forms":              {401, 403, 403, 403, 403, 415, 415},
+		"PUT forms/{id}":          {401, 403, 403, 403, 404, 415, 415},
+		"DELETE forms/{id}":       {401, 403, 403, 403, 404, 204, 204},
+		"GET forms/{id}/expiring": {401, 403, 403, 403, 404, 422, 422},
 
-		"GET forms/{id}/design":          {401, 403, 403, 403, 404, 200},
-		"PUT forms/{id}/design/draft":    {401, 403, 403, 403, 404, 415},
-		"DELETE forms/{id}/design/draft": {401, 403, 403, 403, 404, 204},
-		"POST forms/{id}/design/publish": {401, 403, 403, 403, 404, 415},
+		"GET forms/{id}/design":          {401, 403, 403, 403, 404, 200, 200},
+		"PUT forms/{id}/design/draft":    {401, 403, 403, 403, 404, 415, 415},
+		"DELETE forms/{id}/design/draft": {401, 403, 403, 403, 404, 204, 204},
+		"POST forms/{id}/design/publish": {401, 403, 403, 403, 404, 415, 415},
 
-		"GET forms/{id}/submissions":             {401, 403, 200, 200, 404, 200},
-		"GET forms/{id}/pages":                   {401, 403, 200, 200, 404, 200},
-		"POST forms/{id}/submissions/{sid}/read": {401, 403, 404, 404, 404, 404},
-		"PATCH forms/{id}/submissions/{sid}":     {401, 403, 403, 415, 404, 415},
-		"DELETE forms/{id}/submissions/{sid}":    {401, 403, 403, 403, 404, 404},
+		"GET forms/{id}/submissions":             {401, 403, 200, 200, 404, 200, 200},
+		"GET forms/{id}/pages":                   {401, 403, 200, 200, 404, 200, 200},
+		"POST forms/{id}/submissions/{sid}/read": {401, 403, 404, 404, 404, 404, 404},
+		"PATCH forms/{id}/submissions/{sid}":     {401, 403, 403, 415, 404, 415, 415},
+		"DELETE forms/{id}/submissions/{sid}":    {401, 403, 403, 403, 404, 404, 404},
 	}
 	api, c, _ := setup(t, false)
 	api.Limiter = ratelimit.New(1000, time.Hour)
@@ -128,7 +131,7 @@ func TestWhoMayCallWhat(t *testing.T) {
 	ctx := context.Background()
 	c.do("POST", "setup", admin)
 	hash, _ := auth.HashPassword(ctx, password)
-	for name, role := range map[string]string{"viewer": storage.RoleViewer, "editor": storage.RoleEditor, "other": storage.RoleEditor} {
+	for name, role := range map[string]string{"viewer": storage.RoleMember, "editor": storage.RoleMember, "other": storage.RoleMember, "admin": storage.RoleAdmin} {
 		if err := api.Store.(interface {
 			CreateAccount(context.Context, storage.Account) error
 		}).CreateAccount(ctx, storage.Account{ID: name, Email: name + "@example.org", Name: name, PasswordHash: hash, Role: role, CreatedAt: time.Now()}); err != nil {
@@ -136,7 +139,7 @@ func TestWhoMayCallWhat(t *testing.T) {
 		}
 	}
 	clients := []*client{{t: t, h: c.h}, {t: t, h: c.h}}
-	for _, name := range []string{"viewer", "editor", "other"} {
+	for _, name := range []string{"viewer", "editor", "other", "admin"} {
 		x := &client{t: t, h: c.h}
 		x.do("POST", "session", strings.Replace(login, "ada@", name+"@", 1))
 		clients = append(clients, x)
@@ -144,28 +147,29 @@ func TestWhoMayCallWhat(t *testing.T) {
 	clients = append(clients, c)
 
 	for pattern, want := range rules {
-		if want == ([6]int{}) {
+		if want == ([7]int{}) {
 			continue
 		}
-		_, made := c.do("POST", "forms", newForm)
-		formID := made["id"].(string)
-		for _, name := range []string{"viewer", "editor"} {
-			if err := api.Store.GrantForm(ctx, name, formID); err != nil {
-				t.Fatal(err)
-			}
-		}
-		method, path, _ := strings.Cut(pattern, " ")
-		if strings.HasPrefix(path, "forms/") {
-			path = strings.Replace(path, "{id}", formID, 1)
-		}
-		path = strings.Replace(path, "{id}", "abcd", 1)
-		path = strings.Replace(strings.Replace(path, "{aid}", "nobody", 1), "{lid}", "abcd", 1)
-		path = strings.Replace(path, "{sid}", "999999", 1)
-		// Anew each time: an admin signing out elsewhere would end it.
+		// Anew each time: an owner signing out elsewhere would end it.
 		api.RequireSecondFactor = true
-		clients[1].do("POST", "session", login) // an admin after the password alone
+		clients[1].do("POST", "session", login) // the owner after the password alone
 		api.RequireSecondFactor = false
 		for i, x := range clients {
+			// A form of its own for each caller, so that one deleting it changes nothing for the next.
+			_, made := c.do("POST", "forms", newForm)
+			formID := made["id"].(string)
+			for name, role := range map[string]string{"viewer": storage.FormViewer, "editor": storage.FormEditor} {
+				if err := api.Store.GrantForm(ctx, name, formID, role); err != nil {
+					t.Fatal(err)
+				}
+			}
+			method, path, _ := strings.Cut(pattern, " ")
+			if strings.HasPrefix(path, "forms/") {
+				path = strings.Replace(path, "{id}", formID, 1)
+			}
+			path = strings.Replace(path, "{id}", "abcd", 1)
+			path = strings.Replace(strings.Replace(path, "{aid}", "nobody", 1), "{lid}", "abcd", 1)
+			path = strings.Replace(path, "{sid}", "999999", 1)
 			// Bodies are left out: the answer to that shows the check let the caller through.
 			var headers []string
 			if method != "GET" && method != "DELETE" {

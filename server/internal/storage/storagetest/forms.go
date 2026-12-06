@@ -11,7 +11,7 @@ import (
 
 func managingForms(t *testing.T, s storage.Store) {
 	create(t, s, "b", "a")
-	must(t, s.CreateFirstAdmin(ctx, account("ada", "")), s.CreateAccount(ctx, account("eve", storage.RoleViewer)))
+	must(t, s.CreateFirstOwner(ctx, account("ada", "")), s.CreateAccount(ctx, account("eve", storage.RoleMember)))
 	add(t, s, "a", "older", start.Add(-time.Hour), false)
 	add(t, s, "a", "newest", start, false)
 	add(t, s, "a", "spam", start, true)
@@ -24,12 +24,24 @@ func managingForms(t *testing.T, s storage.Store) {
 	if list, err := s.Overview(ctx, "eve"); err != nil || len(list) != 0 {
 		t.Errorf("without access: %+v, %v", list, err)
 	}
-	must(t, s.GrantForm(ctx, "eve", "b"), s.GrantForm(ctx, "eve", "b"))
-	if list, err := s.Overview(ctx, "eve"); err != nil || len(list) != 1 || list[0].ID != "b" {
+	must(t, s.GrantForm(ctx, "eve", "b", storage.FormViewer), s.GrantForm(ctx, "eve", "b", storage.FormViewer))
+	if list, err := s.Overview(ctx, "eve"); err != nil || len(list) != 1 || list[0].ID != "b" || list[0].Role != storage.FormViewer {
 		t.Errorf("with access: %+v, %v", list, err)
 	}
-	if has, err := s.HasForm(ctx, "eve", "a"); err != nil || has {
-		t.Errorf("has a: %v, %v", has, err)
+	// The role on a form can change.
+	must(t, s.GrantForm(ctx, "eve", "b", storage.FormEditor))
+	if role, err := s.FormRole(ctx, "eve", "b"); err != nil || role != storage.FormEditor {
+		t.Errorf("role on b after a change: %q, %v", role, err)
+	}
+	if role, err := s.FormRole(ctx, "eve", "a"); err != nil || role != "" {
+		t.Errorf("role on a: %q, %v", role, err)
+	}
+	// Everyone sees every form when asked for all, with no role on it.
+	if list, err := s.Overview(ctx, ""); err != nil || len(list) != 2 || list[0].Role != "" || list[1].Role != "" {
+		t.Errorf("all forms: %+v, %v", list, err)
+	}
+	if err := s.GrantForm(ctx, "eve", "a", "root"); err == nil {
+		t.Error("accepted a role on a form that does not exist")
 	}
 
 	change := storage.Form{ID: "a", Name: "Z", Origins: []string{"https://new.example"}, PageEnabled: true, Slug: "hello",
@@ -64,7 +76,7 @@ func managingForms(t *testing.T, s storage.Store) {
 	want(t, "deleted twice", s.DeleteForm(ctx, "b"), storage.ErrNotFound)
 	_, err = s.Logo(ctx, "b", "aa")
 	want(t, "logo of a deleted form", err, storage.ErrNotFound)
-	if has, _ := s.HasForm(ctx, "eve", "b"); has {
+	if role, _ := s.FormRole(ctx, "eve", "b"); role != "" {
 		t.Error("access to a deleted form remains")
 	}
 }

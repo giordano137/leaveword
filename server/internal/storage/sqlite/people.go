@@ -13,7 +13,7 @@ import (
 // People lists all accounts by name.
 func (s *Store) People(ctx context.Context) ([]storage.Person, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT "+accountColumns+`,
-		(SELECT COALESCE(json_group_array(form_id), '[]') FROM form_access f WHERE f.account_id = a.id),
+		(SELECT COALESCE(json_group_array(json_object('f', form_id, 'r', role)), '[]') FROM form_access f WHERE f.account_id = a.id),
 		(SELECT COUNT(*) FROM keys k WHERE k.account_id = a.id),
 		(SELECT MAX(last_seen_at) FROM sessions s WHERE s.account_id = a.id)
 		FROM accounts a ORDER BY a.name COLLATE NOCASE, a.id`)
@@ -24,12 +24,12 @@ func (s *Store) People(ctx context.Context) ([]storage.Person, error) {
 	var out []storage.Person
 	for rows.Next() {
 		var p storage.Person
-		var formIDs []byte
+		var access []byte
 		var seen sql.NullInt64
-		if p.Account, err = scanAccount(rows, &formIDs, &p.Keys, &seen); err != nil {
+		if p.Account, err = scanAccount(rows, &access, &p.Keys, &seen); err != nil {
 			return nil, err
 		}
-		if err := json.Unmarshal(formIDs, &p.FormIDs); err != nil {
+		if p.Access, err = unmarshalAccess(access); err != nil {
 			return nil, err
 		}
 		if seen.Valid {
@@ -40,12 +40,40 @@ func (s *Store) People(ctx context.Context) ([]storage.Person, error) {
 	return out, rows.Err()
 }
 
-// grant gives forms that exist, others are left out.
-func grant(ctx context.Context, tx *sql.Tx, accountID string, formIDs []string) error {
-	for _, id := range formIDs {
+// accessJSON is how access is kept inside an invitation and read from a list.
+type accessJSON struct {
+	Form string `json:"f"`
+	Role string `json:"r"`
+}
+
+func marshalAccess(access []storage.FormAccess) (string, error) {
+	list := make([]accessJSON, 0, len(access))
+	for _, a := range access {
+		list = append(list, accessJSON{a.FormID, a.Role})
+	}
+	b, err := json.Marshal(list)
+	return string(b), err
+}
+
+func unmarshalAccess(b []byte) ([]storage.FormAccess, error) {
+	var list []accessJSON
+	if err := json.Unmarshal(b, &list); err != nil {
+		return nil, err
+	}
+	out := make([]storage.FormAccess, 0, len(list))
+	for _, a := range list {
+		out = append(out, storage.FormAccess{FormID: a.Form, Role: a.Role})
+	}
+	return out, nil
+}
+
+// grant gives roles on forms that exist, others are left out.
+func grant(ctx context.Context, tx *sql.Tx, accountID string, access []storage.FormAccess) error {
+	for _, a := range access {
 		if _, err := tx.ExecContext(ctx,
-			"INSERT INTO form_access (account_id, form_id) SELECT ?, id FROM forms WHERE id = ? ON CONFLICT DO NOTHING",
-			accountID, id); err != nil {
+			`INSERT INTO form_access (account_id, form_id, role) SELECT ?, id, ? FROM forms WHERE id = ?
+			 ON CONFLICT DO UPDATE SET role = excluded.role`,
+			accountID, a.Role, a.FormID); err != nil {
 			return err
 		}
 	}
@@ -53,7 +81,7 @@ func grant(ctx context.Context, tx *sql.Tx, accountID string, formIDs []string) 
 }
 
 // SetAccess changes what an account may do.
-func (s *Store) SetAccess(ctx context.Context, id, role string, formIDs []string) error {
+func (s *Store) SetAccess(ctx context.Context, id, role string, access []storage.FormAccess) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -66,8 +94,7 @@ func (s *Store) SetAccess(ctx context.Context, id, role string, formIDs []string
 		return err
 	}
 	res, err := tx.ExecContext(ctx,
-		`UPDATE accounts SET role = ?1 WHERE id = ?2
-		 AND (?1 = 'admin' OR role != 'admin' OR disabled_at IS NOT NULL OR `+otherAdmin+")", role, id)
+		"UPDATE accounts SET role = ?1 WHERE id = ?2 AND role != 'owner' AND ?1 != 'owner'", role, id)
 	if err != nil {
 		return err
 	}
@@ -81,8 +108,11 @@ func (s *Store) SetAccess(ctx context.Context, id, role string, formIDs []string
 	if _, err := tx.ExecContext(ctx, "DELETE FROM form_access WHERE account_id = ?", id); err != nil {
 		return err
 	}
-	if err := grant(ctx, tx, id, formIDs); err != nil {
-		return err
+	// Admins see every form, so what they were given before is of no use.
+	if role == storage.RoleMember {
+		if err := grant(ctx, tx, id, access); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }
@@ -90,7 +120,7 @@ func (s *Store) SetAccess(ctx context.Context, id, role string, formIDs []string
 // DeleteAccount removes an account and erases its traces from the log.
 func (s *Store) DeleteAccount(ctx context.Context, id string) error {
 	res, err := s.db.ExecContext(ctx,
-		"DELETE FROM accounts WHERE id = ? AND (role != 'admin' OR disabled_at IS NOT NULL OR "+otherAdmin+")", id)
+		"DELETE FROM accounts WHERE id = ? AND role != 'owner'", id)
 	if err != nil {
 		return err
 	}
@@ -105,7 +135,7 @@ func (s *Store) DeleteAccount(ctx context.Context, id string) error {
 
 // CreateLink stores an invitation or a reset.
 func (s *Store) CreateLink(ctx context.Context, l storage.Link) error {
-	forms, err := json.Marshal(append([]string{}, l.FormIDs...))
+	access, err := marshalAccess(l.Access)
 	if err != nil {
 		return err
 	}
@@ -128,21 +158,21 @@ func (s *Store) CreateLink(ctx context.Context, l storage.Link) error {
 	}
 	account := sql.NullString{String: l.AccountID, Valid: l.AccountID != ""}
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO links (token_hash, purpose, account_id, email, name, role, form_ids, created_by, expires_at)
+		`INSERT INTO links (token_hash, purpose, account_id, email, name, role, access, created_by, expires_at)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		l.TokenHash, l.Purpose, account, l.Email, l.Name, l.Role, string(forms), l.CreatedBy, l.ExpiresAt.Unix()); err != nil {
+		l.TokenHash, l.Purpose, account, l.Email, l.Name, l.Role, access, l.CreatedBy, l.ExpiresAt.Unix()); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
-const linkColumns = "token_hash, purpose, COALESCE(account_id, ''), email, name, role, form_ids, created_by, expires_at"
+const linkColumns = "token_hash, purpose, COALESCE(account_id, ''), email, name, role, access, created_by, expires_at"
 
 func scanLink(r row) (storage.Link, error) {
 	var l storage.Link
-	var forms []byte
+	var access []byte
 	var expires int64
-	err := r.Scan(&l.TokenHash, &l.Purpose, &l.AccountID, &l.Email, &l.Name, &l.Role, &forms, &l.CreatedBy, &expires)
+	err := r.Scan(&l.TokenHash, &l.Purpose, &l.AccountID, &l.Email, &l.Name, &l.Role, &access, &l.CreatedBy, &expires)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storage.Link{}, storage.ErrNotFound
 	}
@@ -150,7 +180,8 @@ func scanLink(r row) (storage.Link, error) {
 		return storage.Link{}, err
 	}
 	l.ExpiresAt = unix(expires)
-	return l, json.Unmarshal(forms, &l.FormIDs)
+	l.Access, err = unmarshalAccess(access)
+	return l, err
 }
 
 // Links lists valid links by address.
@@ -190,7 +221,7 @@ func (s *Store) DeleteLink(ctx context.Context, tokenHash []byte) error {
 func take(ctx context.Context, tx *sql.Tx, tokenHash []byte, purpose string, now time.Time) (storage.Link, error) {
 	return scanLink(tx.QueryRowContext(ctx,
 		"DELETE FROM links WHERE token_hash = ? AND purpose = ? AND expires_at > ? RETURNING "+
-			"token_hash, purpose, COALESCE(account_id, ''), email, name, role, form_ids, created_by, expires_at",
+			"token_hash, purpose, COALESCE(account_id, ''), email, name, role, access, created_by, expires_at",
 		tokenHash, purpose, now.Unix()))
 }
 
@@ -207,11 +238,16 @@ func (s *Store) AcceptInvitation(ctx context.Context, tokenHash []byte, a storag
 	}
 	// Who may do what comes from the invitation, never from the caller.
 	a.Email, a.Name, a.Role = l.Email, l.Name, l.Role
+	if a.Role == storage.RoleOwner {
+		return storage.ErrOwner
+	}
 	if _, err := tx.ExecContext(ctx, insertAccount, accountValues(a)...); err != nil {
 		return taken(err)
 	}
-	if err := grant(ctx, tx, a.ID, l.FormIDs); err != nil {
-		return err
+	if a.Role == storage.RoleMember {
+		if err := grant(ctx, tx, a.ID, l.Access); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

@@ -1,15 +1,18 @@
--- Schema 3: accounts and their sessions (ADR 0003, 0015).
+-- Schema 3: accounts and their sessions (ADR 0015, 0022).
 CREATE TABLE accounts (
     id            TEXT PRIMARY KEY,
     email         TEXT NOT NULL UNIQUE,
     name          TEXT NOT NULL,
     password_hash TEXT NOT NULL,   -- empty: no password, for a later OIDC
-    role          TEXT NOT NULL CHECK (role IN ('admin', 'editor', 'viewer')),
+    role          TEXT NOT NULL CHECK (role IN ('owner', 'admin', 'member')),
     language      TEXT NOT NULL DEFAULT '',
     theme         TEXT NOT NULL DEFAULT '' CHECK (theme IN ('', 'light', 'dark')),
     created_at    INTEGER NOT NULL,
     disabled_at   INTEGER          -- NULL means active
 ) STRICT;
+
+-- At most one owner.
+CREATE UNIQUE INDEX one_owner ON accounts (role) WHERE role = 'owner';
 
 CREATE TABLE sessions (
     token_hash   BLOB PRIMARY KEY,

@@ -25,6 +25,7 @@ var ErrNotErased = errors.New("deleted data is still in the log, the database is
 // Overview is a form with what the list of forms shows.
 type Overview struct {
 	Form
+	Role     string    // what the account asked for was given on it, empty for all forms
 	Open     int       // neither done nor suspected spam
 	Latest   string    // the newest open message
 	LatestAt time.Time // zero without one
@@ -45,9 +46,10 @@ type Forms interface {
 	// Expiring counts the submissions a retention would delete now.
 	Expiring(ctx context.Context, id string, months int, now time.Time) (int, error)
 
-	// GrantForm gives an account access to a form.
-	GrantForm(ctx context.Context, accountID, formID string) error
-	HasForm(ctx context.Context, accountID, formID string) (bool, error)
+	// GrantForm gives an account a role on a form, or changes it.
+	GrantForm(ctx context.Context, accountID, formID, role string) error
+	// FormRole returns what an account was given on a form, empty if nothing.
+	FormRole(ctx context.Context, accountID, formID string) (string, error)
 }
 
 // ErrNotFound is returned when a form or logo does not exist.

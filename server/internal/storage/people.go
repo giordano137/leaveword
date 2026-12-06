@@ -18,17 +18,23 @@ type Link struct {
 	Purpose   string
 	AccountID string // of a reset
 	Email     string
-	Name      string   // of an invitation
-	Role      string   // of an invitation
-	FormIDs   []string // of an invitation
+	Name      string       // of an invitation
+	Role      string       // of an invitation
+	Access    []FormAccess // of an invitation, for a member
 	CreatedBy string
 	ExpiresAt time.Time
 }
 
-// Person is an account as admins see it.
+// FormAccess is what a member was given on one form.
+type FormAccess struct {
+	FormID string
+	Role   string // FormEditor or FormViewer
+}
+
+// Person is an account as the owner and admins see it.
 type Person struct {
 	Account
-	FormIDs  []string
+	Access   []FormAccess
 	Keys     int
 	LastSeen time.Time // zero without a session
 }
@@ -36,10 +42,11 @@ type Person struct {
 // People is the part of Store about managing other accounts.
 type People interface {
 	People(ctx context.Context) ([]Person, error)
-	// SetAccess changes role and forms together and ends the sessions if the
-	// role changes. ErrLastAdmin rather than leaving no active admin.
-	SetAccess(ctx context.Context, id, role string, formIDs []string) error
-	// DeleteAccount removes an account and what belongs to it.
+	// SetAccess changes role and access together and ends the sessions if the
+	// role changes. The access of an admin is dropped, they see everything.
+	// ErrOwner for the owner, and for making someone owner.
+	SetAccess(ctx context.Context, id, role string, access []FormAccess) error
+	// DeleteAccount removes an account and what belongs to it. ErrOwner for the owner.
 	DeleteAccount(ctx context.Context, id string) error
 
 	// CreateLink replaces an earlier link of the same purpose for the address.

@@ -8,7 +8,7 @@ import (
 )
 
 func keys(t *testing.T, s storage.Store) {
-	must(t, s.CreateFirstAdmin(ctx, account("ada", "")), s.CreateAccount(ctx, account("eve", storage.RoleViewer)))
+	must(t, s.CreateFirstOwner(ctx, account("ada", "")), s.CreateAccount(ctx, account("eve", storage.RoleMember)))
 	key := func(id, accountID string) storage.Key {
 		return storage.Key{ID: []byte(id), AccountID: accountID, Name: id, Data: []byte("{}"), CreatedAt: start}
 	}
@@ -50,7 +50,7 @@ func keys(t *testing.T, s storage.Store) {
 	_, err = s.TakeChallenge(ctx, []byte("t"))
 	want(t, "answered twice", err, storage.ErrNotFound)
 
-	// Only admins without a key are signed out.
+	// Only owners and admins without a key are signed out.
 	must(t, s.CreateSession(ctx, session("v", "eve")), s.EndSessionsOfUnprotectedAdmins(ctx))
 	if count(t, s, "ada") != 0 || count(t, s, "eve") != 1 {
 		t.Error("wrong sessions ended")
