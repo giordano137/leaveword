@@ -1,9 +1,81 @@
+![leaveword: what your readers want to tell you](docs/images/preview.png)
+
 # leaveword
 
-A self-hosted, embeddable form for feedback, ideas, requirements and general
-contact about the content of a website. No account is needed and the email
-address is optional.
+A self-hosted form for feedback, ideas, wishes and questions about the content of a website.
+Readers need no account, and the email address is optional.
 
-**State:** early development, not usable yet. Decisions are in `docs/adr/`.
+**State:** early development, no release yet. It runs, but expect changes.
 
-To try it with Docker, see [self-hosting](docs/self-hosting.md).
+## What it does
+
+**For readers**
+
+- Four ways in: give feedback, share an idea, wish for something, ask a question.
+- Embedded in a page as a Web Component (about 11 KB compressed, no runtime dependencies), or on a
+  page of its own with a short address.
+- German and English, light and dark, following the page around it.
+- Shows what will be sent before it is sent.
+
+**For you**
+
+- A dashboard: inbox with filters and search, done, spam, highlight and notes.
+- Each form with its own texts, colour, logo and roles, with the real form as preview.
+- Accounts with three roles, access per form, invitations by link.
+- Sign-in with password and passkey or security key.
+- Automatic deletion after a retention you choose.
+
+## Privacy and security
+
+- leaveword stores no IP addresses. Other parts of your setup, such as a reverse proxy, may log them.
+- No cookies for readers, no third-party requests, no analytics. The page that embeds the form does
+  load the script from your server.
+- Spam protection without CAPTCHA: rate limit, trap field and a signed time stamp.
+- Passwords are hashed with Argon2id, the dashboard runs under a strict Content Security Policy.
+- Deleted text is also removed from the log of the database. Backups are yours to handle.
+
+Nobody outside the project has audited the code.
+
+## Run it
+
+You need Docker with Compose and, for anything but a quick look, a domain with HTTPS. There is no
+published image yet, so it is built from the source.
+
+With [Traefik](https://traefik.io) already running:
+
+```sh
+cd deploy
+cp .env.example .env     # set SERVER_HOST and TRAEFIK_NETWORK
+docker compose up -d --build
+docker compose logs leaveword | grep token=     # the setup token
+```
+
+Open `https://SERVER_HOST/`, create the first admin with the token, then your first form. The
+dashboard gives you the code for your page:
+
+```html
+<script type="module" src="https://feedback.example.org/v1/widget.js"></script>
+<leave-word form="FORM_ID"></leave-word>
+```
+
+With another reverse proxy, or without Docker's help from Traefik, see
+[self-hosting](docs/self-hosting.md).
+
+## How it is built
+
+| Part | |
+|---|---|
+| `server/` | Go, SQLite. Delivers the widget, the dashboard and both APIs. One instance. |
+| `widget/` | TypeScript, one custom element |
+| `dashboard/` | Svelte. Static files that only use the admin API, and can be replaced |
+
+- [Public API](docs/api.md) and [admin API](docs/admin-api.md)
+- [Decisions and their reasons](docs/adr/)
+
+## Not there yet
+
+Email notifications, sign-in through an OIDC provider, a published image and a first release.
+
+## Licence
+
+Not decided yet. Until a licence is added, no rights to use, change or share the code are granted.
