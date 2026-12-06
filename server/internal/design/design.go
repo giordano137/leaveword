@@ -38,12 +38,12 @@ type Design struct {
 	Title  string `json:"title,omitempty"`
 	Lead   string `json:"lead,omitempty"`
 	Accent string `json:"accent,omitempty"`
-	// The form page (ADR 0012): "centered" or empty for two columns, a longer
+	// The form page (decision 0012): "centered" or empty for two columns, a longer
 	// introduction, and whether the three assurances are left out.
 	PageLayout string `json:"pageLayout,omitempty"`
 	PageLead   string `json:"pageLead,omitempty"`
 	HideTrust  bool   `json:"hideTrust,omitempty"`
-	// Whether the embedded form shows the logo (ADR 0012).
+	// Whether the embedded form shows the logo (decision 0012).
 	WidgetLogo bool `json:"widgetLogo,omitempty"`
 	// "top", "side", or empty: the widget decides by room and shape.
 	LogoPosition string            `json:"logoPosition,omitempty"`

@@ -208,7 +208,7 @@ func (a *API) settings(w http.ResponseWriter, r *http.Request) {
 		MaxMessage: form.Options.MessageLimit(), Token: formtoken.Sign(a.Key, form.ID, time.Now()),
 		Title: form.Design.Title, Lead: form.Design.Lead, Accent: form.Design.Accent, Beam: form.Design.Beam,
 		LogoPosition: form.Design.LogoPosition}
-	// The website usually shows already who it belongs to (ADR 0012).
+	// The website usually shows already who it belongs to (decision 0012).
 	if onPage {
 		out.Page = &pageSettings{Layout: form.Design.PageLayout, Lead: form.Design.PageLead, Trust: !form.Design.HideTrust,
 			Imprint: form.ImprintURL, Privacy: form.PrivacyURL}

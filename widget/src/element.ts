@@ -123,7 +123,7 @@ class LeaveWord extends HTMLElement {
       return;
     }
 
-    // Ask the server only once the form is about to be seen (ADR 0009).
+    // Ask the server only once the form is about to be seen (decision 0009).
     this.#view = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
       this.#view?.disconnect();

@@ -61,7 +61,7 @@ type Form struct {
 	Options submission.Options
 	// Set by Form, ignored by CreateForm.
 	RetentionMonths int    // 0 keeps
-	PageEnabled     bool   // the form page of the server (ADR 0012)
+	PageEnabled     bool   // the form page of the server (ADR 0020)
 	Slug            string // a chosen address of the page, empty for the ID
 	ImprintURL      string // linked on the page, empty for none
 	PrivacyURL      string

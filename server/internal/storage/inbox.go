@@ -26,7 +26,7 @@ type Filter struct {
 // Reader is the account that looks, for what counts as unread.
 type Reader struct {
 	AccountID string
-	Since     time.Time // earlier submissions are never unread (ADR 0016)
+	Since     time.Time // earlier submissions are never unread (decision 0016)
 }
 
 // Item is a submission in the inbox. Suspect means it counts as spam.

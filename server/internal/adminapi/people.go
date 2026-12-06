@@ -15,7 +15,7 @@ import (
 	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
-// How long links work (ADR 0018).
+// How long links work (ADR 0020).
 const (
 	inviteFor = 7 * 24 * time.Hour
 	resetFor  = 24 * time.Hour
