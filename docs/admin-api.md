@@ -23,6 +23,8 @@ The session is the cookie `__Host-leaveword` (`HttpOnly`, `Secure`, `SameSite=La
 | `POST second/begin` | | options for `navigator.credentials.get` |
 | `POST second` | `credential` | state |
 | `POST second/recovery` | `code` | state |
+| `POST confirm/begin` | | options for `navigator.credentials.get`, 409 `no_key` without a key |
+| `POST confirm` | `credential` or `password` | 204, renews the time of the last sign-in of this session |
 
 `credential` is the JSON of the browser's `PublicKeyCredential` (`toJSON()`). Options are in the same
 form, below `publicKey`.
@@ -30,6 +32,14 @@ form, below `publicKey`.
 After the password alone a session may use `second…`, and `keys/begin` and `keys` while the account
 has no key. Adding a key then completes the sign-in. After a full sign-in, adding and deleting keys
 and new codes need one from the last 10 minutes.
+
+A change that needs a recent sign-in answers `sign_in_again` (403) when the last one is older, and has
+changed nothing then. The client can ask the person to confirm, with `confirm/begin` and `confirm` or
+with `confirm` and the password, and send the same request again. The session stays, nothing is signed
+in anew. An account that has a key confirms with the key and only with it, `key_required` (409) for a
+password. An account without a key confirms with the password, and guessing is limited like at the
+sign-in (`wrong_password` 403, `too_many_requests` 429). `account.hasKey` in the state says which of the
+two applies.
 
 ### Forms
 

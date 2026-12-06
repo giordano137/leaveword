@@ -37,6 +37,13 @@ the WebAuthn library and the session storage open.
 - A session stores a rough device name such as "Safari, macOS" and when it was last used, no IP
   address (ADR 0002).
 - Changing keys or password and inviting need a sign-in within the last 10 minutes.
+- **Confirming again instead of signing in again.** When that time has passed, the person confirms in
+  place and the request is repeated, so that nothing typed is lost. An account with a key confirms with
+  the key and only with it: the password alone would be less than a sign-in asks for, and a stolen
+  session could then get past the key. An account without a key confirms with the password, with the
+  same limit on attempts. This only renews the time of the last sign-in of the session, it does not
+  create a session. The server checks the time before it changes anything, so a refused request has
+  changed nothing and can be repeated; a test holds that.
 - The role is read from the account on every request, never kept in the session.
 - Accounts can be disabled without deleting them. There is always an active admin.
 - The first admin is created in one atomic step, so two setups cannot both succeed.
