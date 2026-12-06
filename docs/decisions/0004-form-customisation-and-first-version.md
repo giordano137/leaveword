@@ -34,8 +34,11 @@ In: widget, server, spam protection, dashboard with website and form selection, 
 archive and delete, optional retention period, and an optional email notification over SMTP that
 contains a link but no content of the submission.
 
+Amended 2026-12-06: the first version notifies by webhook ([ADR 0021](../adr/0021-webhook.md)), not by
+email. Email comes later, as another way on the same outbox.
+
 Later: OIDC, reply by secret link without an email address (kept possible in the data model),
-feedback per page section, webhooks.
+feedback per page section.
 
 ### Quality floor
 

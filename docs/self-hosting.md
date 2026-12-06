@@ -205,4 +205,6 @@ git pull
 docker compose up -d --build
 ```
 
-Make a backup first.
+Make a backup first. The database is migrated when the server starts, an older version refuses a
+newer database, and there is no way back. The [changelog](../CHANGELOG.md) lists what you have to do
+when updating.
