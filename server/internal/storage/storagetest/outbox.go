@@ -44,6 +44,21 @@ func outbox(t *testing.T, s storage.Store) {
 		t.Errorf("after the purge: %+v", got)
 	}
 
+	// An ID is never used twice, not even once everything has been sent. The
+	// webhook names a message by it and receivers drop what they have seen.
+	all := pending()
+	var last int64
+	for _, b := range all {
+		last = max(last, b.LastID)
+		must(t, s.Sent(ctx, b))
+	}
+	add(t, s, "b", "later", start.Add(5*time.Minute), false)
+	if got := pending(); len(got) != 1 || got[0].LastID <= last {
+		t.Errorf("after sending everything: %+v, the last ID before was %d", got, last)
+	}
+	must(t, s.Sent(ctx, pending()[0]))
+	add(t, s, "a", "again", start.Add(6*time.Minute), false)
+
 	must(t, s.DeleteForm(ctx, "a"))
 	if got := pending(); len(got) != 0 {
 		t.Errorf("a deleted form leaves events: %+v", got)
