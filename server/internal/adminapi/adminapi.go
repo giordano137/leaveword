@@ -39,6 +39,7 @@ type API struct {
 	Keys    *auth.Keys // nil without PUBLIC_URL
 	Auth    *auth.Service
 	Limiter *ratelimit.Limiter // attempts to set up or sign in
+	Starts  *ratelimit.Limiter // challenges handed out to someone who is not signed in
 	Clients clientip.Resolver
 	Log     *slog.Logger
 
@@ -75,6 +76,8 @@ func (a *API) routes() []route {
 		{"GET state", a.state},
 		{"POST setup", a.setup},
 		{"POST session", a.signIn},
+		{"POST session/passkey/begin", a.beginPasskey},
+		{"POST session/passkey", a.passkey},
 		{"DELETE session", a.signOut},
 		{"GET sessions", a.full(a.sessions)},
 		{"DELETE sessions", a.full(a.endOthers)},
@@ -191,6 +194,8 @@ type state struct {
 	// Owners and admins run without a second factor, the dashboard says so.
 	SecondFactorOff bool `json:"secondFactorOff,omitempty"`
 	MinPassword     int  `json:"minPassword,omitempty"` // during setup
+	// A key can sign in on its own: shown to those who are not signed in.
+	Passkey bool `json:"passkey,omitempty"`
 }
 
 func (a *API) signedInState(stage string, account storage.Account, hasKey bool) state {
@@ -226,7 +231,7 @@ func (a *API) state(w http.ResponseWriter, r *http.Request) {
 	s, account, err := a.current(r)
 	switch {
 	case errors.Is(err, auth.ErrSignIn):
-		writeJSON(w, http.StatusOK, state{})
+		writeJSON(w, http.StatusOK, state{Passkey: a.Keys != nil})
 	case err != nil:
 		a.fail(w, "resume session", err)
 	default:
@@ -318,7 +323,7 @@ func (a *API) setup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.Log.Info("the owner was created, SETUP_TOKEN has no effect any more and can be removed")
-	a.start(w, r, account, http.StatusCreated)
+	a.start(w, r, account, http.StatusCreated, false)
 }
 
 func validEmail(email string) bool {
@@ -343,11 +348,13 @@ func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, "authenticate", err)
 		return
 	}
-	a.start(w, r, account, http.StatusOK)
+	a.start(w, r, account, http.StatusOK, false)
 }
 
-// start replaces whatever session the browser had with a new one.
-func (a *API) start(w http.ResponseWriter, r *http.Request, account storage.Account, status int) {
+// start replaces whatever session the browser had with a new one. After the password
+// that is one that still has to show the key, if the account has one or needs one.
+// alone says the person came with a key and nothing else: that was the proof.
+func (a *API) start(w http.ResponseWriter, r *http.Request, account storage.Account, status int, alone bool) {
 	keys, err := a.Store.Keys(r.Context(), account.ID)
 	if err != nil {
 		a.fail(w, "list keys", err)
@@ -355,7 +362,7 @@ func (a *API) start(w http.ResponseWriter, r *http.Request, account storage.Acco
 	}
 	// Whoever has a key needs it, also where owners and admins may do without one.
 	stage := storage.StageFull
-	if len(keys) > 0 || forms.Staff(account.Role) && a.RequireSecondFactor {
+	if !alone && (len(keys) > 0 || forms.Staff(account.Role) && a.RequireSecondFactor) {
 		stage = storage.StagePassword
 	}
 	if err := a.end(r); err != nil {

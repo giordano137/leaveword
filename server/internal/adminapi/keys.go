@@ -363,3 +363,53 @@ func (a *API) confirm(w http.ResponseWriter, r *http.Request, s storage.Session,
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+// beginPasskey hands a challenge to someone who is not signed in. Anyone may ask, so
+// it is limited per client, and each one lives only a few minutes.
+func (a *API) beginPasskey(w http.ResponseWriter, r *http.Request) {
+	if a.Keys == nil {
+		reply(w, http.StatusConflict, "public_url_missing")
+		return
+	}
+	if a.Starts != nil && !a.Starts.Allow(a.Clients.Client(r)) {
+		reply(w, http.StatusTooManyRequests, "too_many_requests")
+		return
+	}
+	options, ceremony, err := a.Keys.BeginSignIn(r.Context(), a.Auth.Now())
+	if err != nil {
+		a.fail(w, "begin a sign-in with a key", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"options": options, "ceremony": ceremony})
+}
+
+// passkey signs in with a key alone. The key has to show that the person was there
+// (touch, face, PIN), which is why it counts as the password and the key together.
+func (a *API) passkey(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Ceremony   string          `json:"ceremony"`
+		Credential json.RawMessage `json:"credential"`
+	}
+	if a.Keys == nil {
+		reply(w, http.StatusConflict, "public_url_missing")
+		return
+	}
+	// Answers are guessed at like a password, so they are limited like one.
+	if !a.Limiter.Allow(a.Clients.Client(r)) {
+		reply(w, http.StatusTooManyRequests, "too_many_requests")
+		return
+	}
+	if !decode(w, r, maxKeyBody, &in) {
+		return
+	}
+	account, err := a.Keys.FinishSignIn(r.Context(), in.Ceremony, in.Credential, a.Auth.Now())
+	if errors.Is(err, auth.ErrKey) {
+		reply(w, http.StatusUnauthorized, "key_not_accepted")
+		return
+	}
+	if err != nil {
+		a.fail(w, "sign in with a key", err)
+		return
+	}
+	a.start(w, r, account, http.StatusOK, true)
+}

@@ -166,6 +166,7 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 	admin := &adminapi.API{Store: s, Clients: clients, Log: logger,
 		Auth:       &auth.Service{Store: s, Lifetimes: lifetimes, Now: time.Now, Wait: auth.Sleep},
 		Limiter:    ratelimit.New(signInAttempts, signInWindow),
+		Starts:     ratelimit.New(3*signInAttempts, signInWindow),
 		SetupToken: setupToken, RequireSecondFactor: secondFactor == "true"}
 	if public := get("PUBLIC_URL", ""); public != "" {
 		if admin.Keys, err = auth.NewKeys(s, public); err != nil {

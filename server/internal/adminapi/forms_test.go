@@ -79,6 +79,7 @@ func TestWhoMayCallWhat(t *testing.T) {
 	rules := map[string][7]int{
 		// Their own checks are tested with the flows they belong to.
 		"GET state": {}, "POST setup": {}, "POST session": {}, "DELETE session": {},
+		"POST session/passkey/begin": {}, "POST session/passkey": {},
 		"POST keys/begin": {}, "POST keys": {}, "POST second/begin": {}, "POST second": {}, "POST second/recovery": {},
 
 		"GET sessions": signIn, "GET keys": signIn, "GET forms": signIn,
