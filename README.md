@@ -22,7 +22,7 @@ Readers need no account, and the email address is optional.
 - A dashboard: inbox with filters and search, done, spam, highlight and notes.
 - Each form with its own texts, colour, logo and roles, with the real form as preview.
 - An owner, admins and members. Members get a role on each form, editor or viewer. Invitations by link.
-- Sign-in with a password and a passkey or security key, or with a passkey alone.
+- Sign-in with a password and a passkey or security key. A passkey alone is possible per account, once its person turns it on.
 - Automatic deletion after a retention you choose.
 - A webhook that tells you when there is news, as signed JSON or as a notification for ntfy. It never
   contains what a reader wrote.

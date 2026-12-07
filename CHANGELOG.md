@@ -50,8 +50,8 @@ All settings are in [self-hosting](docs/self-hosting.md) and `deploy/.env.exampl
 - The attribute `server` of the element, for a copy of `widget.js` that is not served by leaveword itself.
 - On the form page of its own, the greeting is the `h1` of the page. Embedded in your page it stays an `h2`.
 - A dashboard: inbox with filters and search, design per form, settings, accounts.
-- Sign-in with password and passkey or security key, or with a passkey alone (one touch, no typing),
-  recovery codes, invitations by link.
+- Sign-in with password and passkey or security key, recovery codes, invitations by link. Each account
+  can also allow a passkey alone (one touch, no typing). It is off until the person turns it on.
   `leaveword account reset-password` and `reset-2fa` for when nobody can sign in.
 - An owner (the first account), admins and members. Members get a role on each form, editor or viewer.
   Everyone manages the level below, the owner hands over to an admin, and
