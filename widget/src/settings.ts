@@ -76,3 +76,21 @@ export function logo(value: string | undefined, base: URL): string | undefined {
     return undefined;
   }
 }
+
+/**
+ * The server a `server` attribute names: https (http only for localhost), the
+ * address of a host and nothing else. Anything else is undefined, so a wrong
+ * value never sends messages somewhere other than where the script is from.
+ */
+export function serverAddress(value: string | null): URL | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "localhost")) return undefined;
+    // The only href of a bare host is its origin and a slash: no path, query,
+    // fragment or credentials survive this comparison.
+    return url.href === `${url.origin}/` ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}

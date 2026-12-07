@@ -20,9 +20,13 @@ pnpm run build      # writes ../server/internal/widgetjs/dist/widget.js
 | Attribute | Effect |
 |---|---|
 | `form` | ID of the form |
+| `server` | address of the leaveword server, such as `https://feedback.example.org`. Without it, the server the script came from. Only a bare `https` address counts (`http` for `localhost`); anything else is ignored with a warning in the console |
 | `lang` | language, otherwise the language of the page; English if unknown |
 | `formal` | formal address where the language has one |
 | `beam` | light running around the border |
+
+If you serve a copy of `widget.js` yourself, set `server`, otherwise the widget talks to the host of the
+copy. The address of your page still has to be among the websites of the form.
 
 Colours: `--lw-accent`, `--lw-on-accent`, `--lw-bg`, `--lw-text`. Check the contrast of your choice,
 it is not enforced yet.

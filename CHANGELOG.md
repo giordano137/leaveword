@@ -47,6 +47,7 @@ All settings are in [self-hosting](docs/self-hosting.md) and `deploy/.env.exampl
 
 - The form as a Web Component (`<leave-word>`) for your pages, and a page of its own for each form,
   with a short address.
+- The attribute `server` of the element, for a copy of `widget.js` that is not served by leaveword itself.
 - A dashboard: inbox with filters and search, design per form, settings, accounts.
 - Sign-in with password and passkey or security key, or with a passkey alone (one touch, no typing),
   recovery codes, invitations by link.

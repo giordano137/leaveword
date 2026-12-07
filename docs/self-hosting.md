@@ -78,7 +78,15 @@ docker compose exec leaveword leaveword form retention FORM_ID 12
 <leave-word form="FORM_ID"></leave-word>
 ```
 
-The browser requests `widget.js` from your server on every view of a page that includes it.
+The browser requests `widget.js` from your server on every view of a page that includes it. To serve a
+copy of the script from your own site instead, name the server in the element:
+
+```html
+<leave-word form="FORM_ID" server="https://feedback.example.org"></leave-word>
+```
+
+The address of the page that embeds it must still be among the websites of the form, the server checks
+that on every request.
 
 ## Settings
 
