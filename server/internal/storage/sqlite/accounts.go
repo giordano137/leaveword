@@ -11,7 +11,7 @@ import (
 	"github.com/giordano137/leaveword/server/internal/storage"
 )
 
-const accountColumns = "a.id, a.email, a.name, a.password_hash, a.role, a.language, a.theme, a.created_at, a.disabled_at"
+const accountColumns = "a.id, a.email, a.name, a.password_hash, a.role, a.language, a.theme, a.passkey_login, a.created_at, a.disabled_at"
 
 const insertAccount = `INSERT INTO accounts (id, email, name, password_hash, role, language, theme, created_at)
 	SELECT ?, ?, ?, ?, ?, ?, ?, ?`
@@ -67,10 +67,12 @@ func scanAccount(r row, more ...any) (storage.Account, error) {
 	var a storage.Account
 	var created int64
 	var disabled sql.NullInt64
-	err := r.Scan(append([]any{&a.ID, &a.Email, &a.Name, &a.PasswordHash, &a.Role, &a.Language, &a.Theme, &created, &disabled}, more...)...)
+	var login int
+	err := r.Scan(append([]any{&a.ID, &a.Email, &a.Name, &a.PasswordHash, &a.Role, &a.Language, &a.Theme, &login, &created, &disabled}, more...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storage.Account{}, storage.ErrNotFound
 	}
+	a.PasskeyLogin = login == 1
 	a.CreatedAt = unix(created)
 	if disabled.Valid {
 		a.DisabledAt = unix(disabled.Int64)
@@ -330,4 +332,13 @@ func (s *Store) DeleteSessions(ctx context.Context, accountID string, keep []byt
 func (s *Store) PurgeSessions(ctx context.Context, now, idleSince time.Time) error {
 	_, err := s.db.ExecContext(ctx, "DELETE FROM sessions WHERE expires_at <= ? OR last_seen_at < ?", now.Unix(), idleSince.Unix())
 	return err
+}
+
+// SetPasskeyLogin switches the sign-in with a key alone for one account.
+func (s *Store) SetPasskeyLogin(ctx context.Context, id string, on bool) error {
+	res, err := s.db.ExecContext(ctx, "UPDATE accounts SET passkey_login = ? WHERE id = ?", on, id)
+	if err != nil {
+		return err
+	}
+	return changed(res, storage.ErrNotFound)
 }

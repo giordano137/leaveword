@@ -413,3 +413,34 @@ func (a *API) passkey(w http.ResponseWriter, r *http.Request) {
 	}
 	a.start(w, r, account, http.StatusOK, true)
 }
+
+// setPasskeyLogin switches whether a key of this account signs in without the
+// password. Turning it on makes the account easier to enter, so it needs a recent
+// sign-in. Turning it off never does, and is always allowed.
+func (a *API) setPasskeyLogin(w http.ResponseWriter, r *http.Request, s storage.Session, account storage.Account) {
+	var in struct {
+		Enabled bool `json:"enabled"`
+	}
+	if !decode(w, r, 1<<10, &in) {
+		return
+	}
+	if in.Enabled {
+		if !a.fresh(w, s) {
+			return
+		}
+		keys, err := a.Store.Keys(r.Context(), account.ID)
+		if err != nil {
+			a.fail(w, "list keys", err)
+			return
+		}
+		if len(keys) == 0 {
+			reply(w, http.StatusConflict, "no_key")
+			return
+		}
+	}
+	if err := a.Store.SetPasskeyLogin(r.Context(), account.ID, in.Enabled); err != nil {
+		a.fail(w, "switch the sign-in with a key", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

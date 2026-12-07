@@ -7,6 +7,8 @@ CREATE TABLE accounts (
     role          TEXT NOT NULL CHECK (role IN ('owner', 'admin', 'member')),
     language      TEXT NOT NULL DEFAULT '',
     theme         TEXT NOT NULL DEFAULT '' CHECK (theme IN ('', 'light', 'dark')),
+    -- 1: a key may sign in without the password. Off unless the person turns it on.
+    passkey_login INTEGER NOT NULL DEFAULT 0 CHECK (passkey_login IN (0, 1)),
     created_at    INTEGER NOT NULL,
     disabled_at   INTEGER          -- NULL means active
 ) STRICT;

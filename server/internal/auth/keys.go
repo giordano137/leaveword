@@ -272,7 +272,10 @@ func (k *Keys) FinishSignIn(ctx context.Context, ceremony string, response []byt
 		return k.user(ctx, a)
 	}, data, parsed)
 	// A counter that went backwards means there may be a copy of the key.
-	if err != nil || who == nil || credential == nil || credential.Authenticator.CloneWarning || !account.DisabledAt.IsZero() {
+	// A key is a second factor until its person says it may sign in alone. The answer
+	// is the same as for any other failure.
+	if err != nil || who == nil || credential == nil || credential.Authenticator.CloneWarning || !account.DisabledAt.IsZero() ||
+		!account.PasskeyLogin {
 		return storage.Account{}, ErrKey
 	}
 	raw, err := json.Marshal(credential)
