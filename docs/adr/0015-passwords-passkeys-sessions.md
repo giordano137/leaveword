@@ -15,15 +15,14 @@ the WebAuthn library and the session storage open.
 - **Length:** at least 12 characters, at least 15 for an account without a second factor. No rules
   about the kinds of characters.
 - **WebAuthn:** `github.com/go-webauthn/webauthn`. Passkeys and security keys are the second factor,
-  they do not replace the password.
+  they are a second factor by default. A key replaces the password only for an account whose person turned
+  that on (see below).
 - **Sessions:** our own. A random 32 byte value in a `__Host-` cookie (`HttpOnly`, `Secure`,
   `SameSite=Lax`), only its hash in the database. A session can be ended on the server.
 - **CSRF:** `http.CrossOriginProtection` of the standard library.
 - **Second factor:** as in ADR 0003. Admins need it unless the operator sets
   `REQUIRE_ADMIN_2FA=false`, then the dashboard shows a notice. Editors and viewers may skip it. The
   setup screen says what to do without a key.
-- The table for keys is made so that signing in with a passkey alone could be offered per account
-  later. That is not decided.
 
 ### Accounts and sessions
 
@@ -44,7 +43,14 @@ the WebAuthn library and the session storage open.
   same limit on attempts. This only renews the time of the last sign-in of the session, it does not
   create a session. The server checks the time before it changes anything, so a refused request has
   changed nothing and can be repeated; a test holds that.
-- **A key alone can sign in.** The dashboard offers it below the form, "Sign in with a passkey". The
+- **A key alone can sign in, if its person allows it.** The setting is per account, off by default, and
+  turned on under My account, which needs a sign-in from the last 10 minutes. Turning it off needs
+  nothing, it is the safer direction. It switches itself off when the last key goes. The reason: a key
+  that was added as a second factor must not become the only factor without anyone saying so, and
+  `REQUIRE_ADMIN_2FA` would lose its meaning, because a synced passkey is only as safe as the cloud
+  account behind it. Whoever turns it on is told that. For an account that has not, a key is refused at
+  the sign-in with the same `key_not_accepted` as any other failure, and stays the second step after
+  the password. The dashboard offers it below the form, "Sign in with a passkey". The
   browser lists the passkeys it holds for the site and the person picks one, no email address or
   password is typed. The answer has to show that the person was there (touch, face or PIN): that is
   what makes a key alone as much as a password and a key together, so the session is a full one at

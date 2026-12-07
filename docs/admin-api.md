@@ -21,7 +21,9 @@ The session is the cookie `__Host-leaveword` (`HttpOnly`, `Secure`, `SameSite=La
 | `POST keys/begin` | | options for `navigator.credentials.create` |
 | `POST keys` | `name`, `credential` | 201, `recoveryCodes` with the first key |
 | `DELETE keys/{id}` | | 204 |
+| `PUT passkey-login` | `enabled` | 204. Whether a key of this account signs in without the password (off by default). Turning on needs a recent sign-in, 409 `no_key` without a key; turning off always works |
 | `POST recovery-codes` | | `recoveryCodes`, the earlier ones stop working |
+| `PUT passkey-login` | `enabled` | 204. Whether a key of this account signs in without the password, off by default. Turning on needs a recent sign-in and a key (409 `no_key`), turning off always works. `account.passkeyLogin` in the state tells where it stands |
 | `POST second/begin` | | options for `navigator.credentials.get` |
 | `POST second` | `credential` | state |
 | `POST second/recovery` | `code` | state |

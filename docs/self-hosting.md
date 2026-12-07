@@ -127,6 +127,11 @@ the browser offers the passkeys it holds for the site, and one touch signs in, w
 address or password. It works for a key that can hold its own identity (Touch ID and phone passkeys
 do, some security keys do not); the password stays for the others and for when a key is lost.
 
+It is **off for every account** until its person turns on "Sign in with a passkey alone" under My
+account. Until then a key is the second step after the password. Think before you turn it on for an
+owner or an admin: a passkey that syncs through a cloud account is only as safe as that account, and
+`REQUIRE_ADMIN_2FA` then no longer asks for a second factor in addition to the password.
+
 Changes that can do harm, such as deleting a form or an account, changing roles, shortening a
 retention or inviting someone, need a sign-in from the **last 10 minutes**. When yours is older, the
 dashboard asks in place: with the key if your account has one, with the password if not. It then goes on
