@@ -168,7 +168,7 @@ class LeaveWord extends HTMLElement {
   /** Texts, colour, logo and light as the form is set up. */
   #dress(card: HTMLElement, settings: Settings) {
     const header = card.querySelector("header")!;
-    header.querySelector("h2")!.textContent = settings.title || this.#t("title");
+    header.querySelector("h1, h2")!.textContent = settings.title || this.#t("title");
     header.querySelector("p")!.textContent = settings.lead || this.#t("lead");
     card.setAttribute("aria-label", settings.title || this.#t("title"));
 
@@ -209,6 +209,12 @@ class LeaveWord extends HTMLElement {
     const page = this.hasAttribute("page") ? settings.page : undefined;
     header.querySelector(".trust")?.remove();
     header.querySelector("nav")?.remove();
+    // The page has no other heading, so the greeting is its h1. Embedded in the
+    // page of somebody else it stays an h2 under whatever heading is there.
+    const heading = header.querySelector("h1, h2")!;
+    if (heading.localName !== (page ? "h1" : "h2")) {
+      heading.replaceWith(h(page ? "h1" : "h2", {}, heading.textContent ?? ""));
+    }
     if (!page) {
       this.removeAttribute("data-page");
       return;
