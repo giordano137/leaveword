@@ -9,7 +9,7 @@ export type Form = { id: string; name: string; origin: string; pages: string[] }
 export type Filter = { box: Box; intent: Intent | ""; page: string; search: string };
 
 export const forms: Form[] = [
-  { id: "doku", name: "Grundschutz++ Doku", origin: "https://doku.example.org", pages: ["/anforderungen", "/einstieg", "/methodik", "/glossar"] },
+  { id: "doku", name: "Handbuch", origin: "https://doku.example.org", pages: ["/anforderungen", "/einstieg", "/methodik", "/glossar"] },
   { id: "projekt", name: "Projektdoku", origin: "https://projekt.example.org", pages: ["/install", "/api", "/changelog"] },
 ];
 
