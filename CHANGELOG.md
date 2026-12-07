@@ -21,10 +21,10 @@ a step you have to do by hand, a change of behaviour that affects stored data, a
 to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
 under *Before you update*. A release without that heading needs nothing from you.
 
-## Unreleased: 0.1.0
+## 0.1.0 (2026-12-07)
 
-The first release, under the Apache License 2.0. This entry is completed when the version is tagged. Until then the API `v1` may
-still change, from the tag on the rules above bind. Database schema: 11.
+The first release, under the Apache License 2.0. From this version on the rules above bind, including
+for the API `v1`. Database schema: 11.
 
 ### Before you use it
 
