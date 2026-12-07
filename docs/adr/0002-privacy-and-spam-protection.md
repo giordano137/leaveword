@@ -21,7 +21,7 @@ resist spam.
   off per form. Its entries cannot be hidden individually. A test keeps it complete.
 - The product says "without a name", not "anonymous": text and role can identify a person.
 - No analytics and no tracking, also not to measure conversion.
-- Documentation sentence: "quietform does not store IP addresses. Other components of your setup,
+- Documentation sentence: "leaveword does not store IP addresses. Other components of your setup,
   such as a reverse proxy, may log them."
 
 ## Alternatives

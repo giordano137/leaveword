@@ -1,6 +1,6 @@
 # Self-hosting
 
-leaveword is in early development and has no release yet. The image is built from the source.
+leaveword is in early development, `0.1.0` is the first release. The image is built from the source.
 
 ## Start
 
@@ -41,7 +41,7 @@ docker compose exec leaveword leaveword list FORM_ID
 
 ## Design and retention
 
-There is no dashboard on the server yet. Publish a design from a file:
+The dashboard does both in the browser. On the server, a design can also be published from a file:
 
 ```sh
 docker compose exec -T leaveword leaveword form design FORM_ID < design.json
