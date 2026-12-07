@@ -25,6 +25,8 @@ pnpm run build      # writes ../server/internal/widgetjs/dist/widget.js
 | `formal` | formal address where the language has one |
 | `beam` | light running around the border |
 
+`widget.js` starts with a comment that names the licence. Keep it if you serve a copy.
+
 If you serve a copy of `widget.js` yourself, set `server`, otherwise the widget talks to the host of the
 copy. The address of your page still has to be among the websites of the form.
 

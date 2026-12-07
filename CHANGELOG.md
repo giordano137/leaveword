@@ -66,6 +66,7 @@ All settings are in [self-hosting](docs/self-hosting.md) and `deploy/.env.exampl
   to whoever is signed in.
 - The licences of the software built in are in the image at `/usr/share/doc/leaveword/THIRD_PARTY_NOTICES.md`
   and in the repository.
+- `widget.js` starts with a licence notice, so a copy on your own site carries it.
 - One container and one SQLite file. A published image will be at `ghcr.io/giordano137/leaveword`.
 
 ### Good to know
