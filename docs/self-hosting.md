@@ -188,6 +188,9 @@ Switch it on per form under Settings. The address is `PUBLIC_URL/f/FORM_ID`, or 
 short name you choose there. It needs `PUBLIC_URL`. Your own domain is `PUBLIC_URL` (`SERVER_HOST` in
 `deploy/`); decide on it early, because security keys are bound to it.
 
+The page is German for browsers that ask for German, otherwise English. `?lang=de` or `?lang=en` at the end
+of the address decides instead, for a link from a page in a known language. Other values are ignored.
+
 Under Settings you can link an imprint and a privacy notice of whoever offers the page. The logo is the
 icon of the browser tab. A preview image in chats appears only for a PNG or WebP logo, not for SVG.
 

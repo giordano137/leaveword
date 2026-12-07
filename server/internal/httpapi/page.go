@@ -57,6 +57,22 @@ var pageTemplate = template.Must(template.New("page").Parse(`<!doctype html>
 const pagePolicy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; " +
 	"connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
+// pageLanguage is "de" or "en". ?lang= decides, so that a link from a page in one
+// language opens the form in it. Without a valid value the browser's language
+// counts. Other values are ignored, nothing of the query reaches the page.
+func pageLanguage(r *http.Request) string {
+	switch r.URL.Query().Get("lang") {
+	case "de":
+		return "de"
+	case "en":
+		return "en"
+	}
+	if strings.HasPrefix(strings.ToLower(r.Header.Get("Accept-Language")), "de") {
+		return "de"
+	}
+	return "en"
+}
+
 func (a *API) page(w http.ResponseWriter, r *http.Request) {
 	form, err := a.Store.Form(r.Context(), r.PathValue("id"))
 	if errors.Is(err, storage.ErrNotFound) {
@@ -75,10 +91,7 @@ func (a *API) page(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	lang, title := "en", "Feedback"
-	if strings.HasPrefix(strings.ToLower(r.Header.Get("Accept-Language")), "de") {
-		lang = "de"
-	}
+	lang, title := pageLanguage(r), "Feedback"
 	// The greeting, not the name: that one was chosen for the dashboard.
 	if form.Design.Title != "" {
 		title = form.Design.Title

@@ -61,6 +61,23 @@ func TestFormPage(t *testing.T) {
 		!strings.Contains(w.Body.String(), `og:image" content="`+own+`/v1/logos/f1/aa"`) {
 		t.Errorf("by slug: %d %s", w.Code, w.Body)
 	}
+	// ?lang= decides over the browser; anything else falls back to the browser.
+	for _, c := range []struct{ path, accept, want string }{
+		{"/f/f1?lang=en", "de-DE,de;q=0.9", "en"},
+		{"/f/f1?lang=de", "en-US", "de"},
+		{"/f/f1?lang=de", "", "de"},
+		{"/f/f1?lang=fr", "de-DE", "de"},
+		{"/f/f1?lang=fr", "en-US", "en"},
+		{"/f/f1?lang=", "de", "de"},
+		{"/f/f1?lang=DE", "en", "en"},
+		{`/f/f1?lang="><script>`, "en", "en"},
+		{"/f/f1", "", "en"},
+	} {
+		w := get(c.path, "Accept-Language", c.accept)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `<html lang="`+c.want+`">`) || w.Header().Get("Vary") != "Accept-Language" {
+			t.Errorf("%s with %q: want %s, got %d %s", c.path, c.accept, c.want, w.Code, w.Body.String()[:60])
+		}
+	}
 	if w := get("/f/none"); w.Code != http.StatusNotFound {
 		t.Errorf("unknown form: %d", w.Code)
 	}
