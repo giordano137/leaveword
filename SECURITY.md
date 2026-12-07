@@ -13,7 +13,7 @@ about time.
 
 ## Versions
 
-There is no release yet. Only the latest state of `main` is fixed.
+Until `1.0.0` only the latest release (`0.1.x`) and `main` get fixes.
 
 ## What matters most
 

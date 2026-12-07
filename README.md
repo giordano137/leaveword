@@ -5,7 +5,7 @@
 A self-hosted form for feedback, ideas, wishes and questions about the content of a website.
 Readers need no account, and the email address is optional.
 
-**State:** early development, no release yet. It runs, but expect changes.
+**State:** early development, first release `0.1.0`. It runs, but expect changes before `1.0.0`.
 
 ## What it does
 
@@ -78,8 +78,7 @@ Without Traefik, use the `compose.yaml` in the root and your own reverse proxy, 
 
 ## Not there yet
 
-Notification by email, sign-in through an OIDC provider, an activity log, a published image and a
-first release.
+Notification by email, sign-in through an OIDC provider, an activity log and a published image.
 See the [changelog](CHANGELOG.md).
 
 ## Contributing
