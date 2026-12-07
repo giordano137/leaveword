@@ -12,7 +12,7 @@ export type Access = "manage" | "edit" | "read";
 export type State = {
   setup?: boolean;
   minPassword?: number;
-  account?: { email: string; name: string; role: Role; hasKey?: boolean };
+  account?: { email: string; name: string; role: Role; hasKey?: boolean; passkeyLogin?: boolean };
   next?: "add_key" | "use_key";
   secondFactorOff?: boolean;
   /** A key can sign in on its own, for those who are not signed in. */
@@ -142,6 +142,8 @@ export const admin = {
   },
   recover: (code: string) => call("POST", "second/recovery", { code }),
   keys: () => call<{ keys: KeyInfo[]; recoveryCodesLeft: number }>("GET", "keys"),
+  /** Whether a key of this account signs in without the password. Turning it on asks for a recent sign-in. */
+  setPasskeyLogin: (enabled: boolean) => call("PUT", "passkey-login", { enabled }),
   deleteKey: (id: string) => call("DELETE", "keys/" + encodeURIComponent(id)),
   newCodes: async () => (await call<{ recoveryCodes: string[] }>("POST", "recovery-codes")).recoveryCodes,
   sessions: async () => (await call<{ sessions: SessionInfo[] }>("GET", "sessions")).sessions,

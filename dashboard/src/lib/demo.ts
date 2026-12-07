@@ -84,6 +84,7 @@ export const demo: Admin = {
   useKey: async () => {},
   recover: async () => {},
   keys: async () => ({ keys: [{ id: "a", name: "MacBook", created: now, used: now }], recoveryCodesLeft: 8 }),
+  setPasskeyLogin: async () => {},
   deleteKey: async () => {},
   newCodes: async () => codes(),
   sessions: async () => [{ id: "a", device: "Safari, macOS", created: now, lastSeen: now, current: true }, { id: "b", device: "Chrome, Android", created: now, lastSeen: now }],
