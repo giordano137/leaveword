@@ -2,7 +2,7 @@
 import { cleanMessage, cleanPage, isAnchor, length } from "./clean.ts";
 import { texts } from "./i18n.ts";
 import { onDark, softBlack, tint } from "./colour.ts";
-import { accent, logo, textOn, transport, type Preview, type Settings, webLink } from "./settings.ts";
+import { accent, logo, serverAddress, textOn, transport, type Preview, type Settings, webLink } from "./settings.ts";
 import css from "./styles.css";
 
 // A constructed style sheet: a <style> element would need 'unsafe-inline' in the
@@ -16,8 +16,9 @@ function styles(): CSSStyleSheet {
   return sheet;
 }
 
-// The server that delivered this script is the one that receives the messages.
-const base = new URL("../", import.meta.url);
+// Without a `server` attribute, the server that delivered this script is the one
+// that receives the messages.
+const scriptBase = new URL("../", import.meta.url);
 
 const icons: Record<string, string> = {
   feedback: "M4 5h16v11H9l-5 4z",
@@ -68,12 +69,14 @@ function luminance(color: string): number | undefined {
 }
 
 class LeaveWord extends HTMLElement {
+  static observedAttributes = ["server"];
   #root = this.attachShadow({ mode: "open" });
   #view?: IntersectionObserver;
   #theme?: MutationObserver;
   #t = texts("en", false);
   #preview?: Preview;
   #picked = "";
+  #rendered = false;
 
   get preview(): Preview | undefined {
     return this.#preview;
@@ -85,8 +88,20 @@ class LeaveWord extends HTMLElement {
     if (this.isConnected) this.#render();
   }
 
+  /** The `server` attribute if it is valid, otherwise where the script came from. */
+  #base(): URL {
+    const value = this.getAttribute("server");
+    const named = serverAddress(value);
+    if (value !== null && !named) console.warn("leave-word: ignoring server, it has to look like https://feedback.example.org");
+    return named ?? scriptBase;
+  }
+
+  attributeChangedCallback(_name: string, before: string | null, after: string | null) {
+    if (this.#rendered && before !== after) this.#render();
+  }
+
   #server() {
-    return transport(base, this.getAttribute("form") ?? "", () => this.#preview, (url, init) => fetch(url, init));
+    return transport(this.#base(), this.getAttribute("form") ?? "", () => this.#preview, (url, init) => fetch(url, init));
   }
 
   connectedCallback() {
@@ -100,6 +115,7 @@ class LeaveWord extends HTMLElement {
   }
 
   #render() {
+    this.#rendered = true;
     this.#view?.disconnect();
     this.#theme?.disconnect();
     const lang = this.getAttribute("lang") || this.closest("[lang]")?.getAttribute("lang") || "en";
@@ -157,7 +173,7 @@ class LeaveWord extends HTMLElement {
     card.setAttribute("aria-label", settings.title || this.#t("title"));
 
     header.querySelector(".logo")?.remove();
-    const source = logo(settings.logo, base);
+    const source = logo(settings.logo, this.#base());
     const position = settings.logoPosition;
     header.className = source ? (position === "top" || position === "side" ? position : "auto") : "";
     if (source) {
