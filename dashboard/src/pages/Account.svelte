@@ -7,6 +7,7 @@
   let { api, email, signOut }: { api: Admin; email: string; signOut: () => void } = $props();
 
   let keys = $state<KeyInfo[]>([]);
+  let alone = $state(false);
   let codesLeft = $state(0);
   let codes = $state<string[]>([]);
   let sessions = $state<SessionInfo[]>([]);
@@ -17,8 +18,8 @@
   const day = (iso: string) => new Intl.DateTimeFormat(settings.language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 
   async function load() {
-    const [k, s] = await Promise.all([api.keys(), api.sessions()]);
-    [keys, codesLeft, sessions] = [k.keys, k.recoveryCodesLeft, s];
+    const [k, s, st] = await Promise.all([api.keys(), api.sessions(), api.state()]);
+    [keys, codesLeft, sessions, alone] = [k.keys, k.recoveryCodesLeft, s, st.account?.passkeyLogin === true];
   }
 
   async function run(action: () => Promise<unknown>) {
@@ -96,6 +97,11 @@
     <Codes {codes} {email} />
   {/if}
   {#if keys.length}
+    <label class="check">
+      <input type="checkbox" checked={alone} disabled={busy} onchange={(e) => run(() => api.setPasskeyLogin(e.currentTarget.checked))} />
+      {t("passkeyAlone")}
+    </label>
+    <p class="dim hint">{t("passkeyAloneHelp")}</p>
     <p class="dim">{codesLeft} {t("codesLeft")}</p>
     <button disabled={busy} onclick={() => run(api.newCodes)}>{t("newCodes")}</button>
   {/if}
@@ -138,5 +144,8 @@
   input { min-height: 40px; padding: 8px 10px; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
   button { min-height: 40px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
   button:disabled { cursor: progress; opacity: 0.65; }
+  label.check { display: flex; flex: none; align-items: center; gap: 8px; margin-block: 14px 4px; font-size: 15px; }
+  label.check input { min-height: 0; }
+  .hint { margin: 0 0 14px; font-size: 14px; }
   .error { padding: 10px 12px; border: 1px solid var(--new); border-radius: 10px; }
 </style>
