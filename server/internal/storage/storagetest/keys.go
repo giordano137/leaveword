@@ -36,7 +36,19 @@ func keys(t *testing.T, s storage.Store) {
 	if n, err := s.RecoveryCodesLeft(ctx, "ada"); err != nil || n != 1 {
 		t.Errorf("codes left = %d, %v", n, err)
 	}
+	// A key may sign in alone only when its person said so, and not without a key.
+	if got, _ := s.Account(ctx, "ada"); got.PasskeyLogin {
+		t.Error("a new account signs in with a key alone")
+	}
+	must(t, s.SetPasskeyLogin(ctx, "ada", true))
+	if got, _ := s.Account(ctx, "ada"); !got.PasskeyLogin {
+		t.Error("the switch was not kept")
+	}
+	want(t, "switch of an unknown account", s.SetPasskeyLogin(ctx, "none", true), storage.ErrNotFound)
 	must(t, s.DeleteKey(ctx, "ada", []byte("two"), false))
+	if got, _ := s.Account(ctx, "ada"); got.PasskeyLogin {
+		t.Error("the switch stays on without a key")
+	}
 	if n, err := s.RecoveryCodesLeft(ctx, "ada"); err != nil || n != 0 {
 		t.Errorf("codes without keys = %d, %v", n, err)
 	}
@@ -62,7 +74,11 @@ func keys(t *testing.T, s storage.Store) {
 	}
 	must(t, s.DeleteKey(ctx, "ada", []byte("keeps"), false))
 
-	must(t, s.AddKey(ctx, key("three", "ada"), true), s.ReplaceRecoveryCodes(ctx, "ada", codes), s.RemoveSecondFactor(ctx, "ada"))
+	must(t, s.AddKey(ctx, key("three", "ada"), true), s.ReplaceRecoveryCodes(ctx, "ada", codes), s.SetPasskeyLogin(ctx, "ada", true),
+		s.RemoveSecondFactor(ctx, "ada"))
+	if got, _ := s.Account(ctx, "ada"); got.PasskeyLogin {
+		t.Error("removing the second factor left the switch on")
+	}
 	list, err = s.Keys(ctx, "ada")
 	n, err2 := s.RecoveryCodesLeft(ctx, "ada")
 	if err != nil || err2 != nil || len(list) != 0 || n != 0 || count(t, s, "ada") != 0 {

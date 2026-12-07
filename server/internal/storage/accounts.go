@@ -48,6 +48,8 @@ type Account struct {
 	Role         string
 	Language     string // empty follows the browser
 	Theme        string // empty follows the system
+	// PasskeyLogin lets a key sign in without the password. Off unless the person turned it on.
+	PasskeyLogin bool
 	CreatedAt    time.Time
 	DisabledAt   time.Time // zero means active
 }
@@ -90,6 +92,9 @@ type Accounts interface {
 	// Disable also ends all sessions of the account.
 	Disable(ctx context.Context, id string, at time.Time) error
 	Enable(ctx context.Context, id string) error
+	// SetPasskeyLogin switches whether a key signs in without the password. It is
+	// switched off again when the last key of the account goes.
+	SetPasskeyLogin(ctx context.Context, id string, on bool) error
 	// SetPassword also ends all sessions except the one to keep, which may be nil.
 	SetPassword(ctx context.Context, id, hash string, keep []byte) error
 

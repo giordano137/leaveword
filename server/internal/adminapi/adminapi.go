@@ -88,6 +88,7 @@ func (a *API) routes() []route {
 		{"POST keys", a.partly(a.finishAdd)},
 		{"DELETE keys/{id}", a.full(a.deleteKey)},
 		{"POST recovery-codes", a.full(a.newCodes)},
+		{"PUT passkey-login", a.full(a.setPasskeyLogin)},
 		{"POST confirm/begin", a.full(a.beginConfirm)},
 		{"POST confirm", a.full(a.confirm)},
 		{"POST second/begin", a.partly(a.beginUse)},
@@ -185,6 +186,8 @@ type accountInfo struct {
 	HasKey   bool   `json:"hasKey,omitempty"` // a confirmation then asks for the key, else the password
 	Language string `json:"language,omitempty"`
 	Theme    string `json:"theme,omitempty"`
+	// A key of this account may sign in without the password.
+	PasskeyLogin bool `json:"passkeyLogin,omitempty"`
 }
 
 // state tells the dashboard which screen to show.
@@ -211,7 +214,7 @@ func (a *API) signedInState(stage string, account storage.Account, hasKey bool) 
 	}
 	return state{
 		Version:         a.Version,
-		Account:         &accountInfo{account.Email, account.Name, account.Role, hasKey, account.Language, account.Theme},
+		Account:         &accountInfo{account.Email, account.Name, account.Role, hasKey, account.Language, account.Theme, account.PasskeyLogin},
 		SecondFactorOff: forms.Staff(account.Role) && !a.RequireSecondFactor && !hasKey,
 	}
 }

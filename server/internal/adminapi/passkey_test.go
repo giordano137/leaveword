@@ -62,7 +62,69 @@ func withPasskey(t *testing.T) (*API, *client, *time.Time, *authenticator, strin
 		t.Fatal(err)
 	}
 	api.Starts = ratelimit.New(1000, time.Hour)
+	// The person turned it on: without that a key does not sign in alone.
+	if err := api.Store.SetPasskeyLogin(context.Background(), ada.ID, true); err != nil {
+		t.Fatal(err)
+	}
 	return api, c, now, stick, ada.ID
+}
+
+func TestAKeyDoesNotSignInAloneUnlessItsPersonSaidSo(t *testing.T) {
+	api, c, _, stick, id := withPasskey(t)
+	if err := api.Store.SetPasskeyLogin(context.Background(), id, false); err != nil {
+		t.Fatal(err)
+	}
+	x := &client{t: t, h: c.h}
+	options, ceremony := x.begin()
+	// The same answer as for a key that is not accepted at all.
+	if code, out := x.answer(ceremony, stick.signIn(options, id, present|verified)); code != 401 || out["result"] != "key_not_accepted" {
+		t.Errorf("a key with the switch off: %d %v", code, out)
+	}
+	if code, _ := x.do("GET", "forms", ""); code != 401 {
+		t.Error("signed in with a key that may not sign in alone")
+	}
+	// It is still the second step after the password.
+	y := &client{t: t, h: c.h}
+	if _, out := y.do("POST", "session", login); out["next"] != "use_key" {
+		t.Errorf("password: %v", out)
+	}
+}
+
+func TestTurningOnTheSignInWithAKeyNeedsARecentSignIn(t *testing.T) {
+	api, c, now, stick, id := withPasskey(t)
+	ctx := context.Background()
+	off := func() { api.Store.SetPasskeyLogin(ctx, id, false) }
+	on := func() bool { a, _ := api.Store.Account(ctx, id); return a.PasskeyLogin }
+	off()
+	*now = now.Add(stale)
+	if _, out := c.do("PUT", "passkey-login", `{"enabled":true}`); out["result"] != "sign_in_again" || on() {
+		t.Fatalf("stale: %v, on: %v", out, on())
+	}
+	// Turning it off never asks.
+	api.Store.SetPasskeyLogin(ctx, id, true)
+	if code, _ := c.do("PUT", "passkey-login", `{"enabled":false}`); code != 204 || on() {
+		t.Errorf("turn off while stale: %d, on: %v", code, on())
+	}
+	// Fresh again, it can be turned on, and the state tells it.
+	_, options := c.do("POST", "confirm/begin", "")
+	if code, out := c.do("POST", "confirm", `{"credential":`+stick.get(options)+`}`); code != 204 {
+		t.Fatalf("confirm: %d %v", code, out)
+	}
+	off()
+	if code, out := c.do("PUT", "passkey-login", `{"enabled":true}`); code != 204 || !on() {
+		t.Fatalf("turn on while fresh: %d %v, on: %v", code, out, on())
+	}
+	if _, out := c.do("GET", "state", ""); out["account"].(map[string]any)["passkeyLogin"] != true {
+		t.Errorf("the state does not tell: %v", out)
+	}
+}
+
+func TestTheSignInWithAKeyNeedsAKey(t *testing.T) {
+	_, c, _ := withKeys(t, false)
+	c.do("POST", "setup", admin)
+	if code, out := c.do("PUT", "passkey-login", `{"enabled":true}`); code != 409 || out["result"] != "no_key" {
+		t.Errorf("without a key: %d %v", code, out)
+	}
 }
 
 func TestSignInWithAPasskeyAlone(t *testing.T) {
@@ -171,6 +233,9 @@ func TestADisabledAccountDoesNotSignInWithAPasskey(t *testing.T) {
 	mine := newAuthenticator(t)
 	if code, out := eve.add(mine); code != 201 && code != 200 {
 		t.Fatalf("eve adds a key: %d %v", code, out)
+	}
+	if err := api.Store.SetPasskeyLogin(ctx, "eve", true); err != nil {
+		t.Fatal(err)
 	}
 	x := &client{t: t, h: c.h}
 	options, ceremony := x.begin()
