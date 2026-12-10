@@ -1,6 +1,7 @@
 # Self-hosting
 
-leaveword is in early development, `0.1.0` is the first release. The image is built from the source.
+leaveword is in early development, expect changes before `1.0.0`. The image is built from the source.
+Read the [changelog](../CHANGELOG.md) before you update.
 
 ## Start
 
