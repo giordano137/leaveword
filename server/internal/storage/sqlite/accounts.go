@@ -61,6 +61,18 @@ func changed(res sql.Result, otherwise error) error {
 	return err
 }
 
+// A link must not outlive what it was made for: when an account changes what it is, or what
+// protects it, the links for it and those it made go in the same transaction (ADR 0018).
+const (
+	// Every link for the account ?1 or made by it.
+	dropLinks = "DELETE FROM links WHERE (account_id = ?1 OR created_by = ?1)"
+	// The same, but only if ?2 is a new role. It has to run before the role is changed.
+	dropLinksOfNewRole = dropLinks + " AND (SELECT role FROM accounts WHERE id = ?1) != ?2"
+	// The server command makes a link that names the account as its own maker. It stays, so
+	// that the order of two commands does not matter.
+	keepsOwnLink = " AND account_id IS NOT created_by"
+)
+
 type row interface{ Scan(...any) error }
 
 func scanAccount(r row, more ...any) (storage.Account, error) {
@@ -106,12 +118,27 @@ func (s *Store) guarded(ctx context.Context, id string, res sql.Result) error {
 
 // SetRole changes what an account may do.
 func (s *Store) SetRole(ctx context.Context, id, role string) error {
-	res, err := s.db.ExecContext(ctx,
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, dropLinksOfNewRole, id, role); err != nil {
+		return err
+	}
+	res, err := tx.ExecContext(ctx,
 		"UPDATE accounts SET role = ?1 WHERE id = ?2 AND role != 'owner' AND ?1 != 'owner'", role, id)
 	if err != nil {
 		return err
 	}
-	return s.guarded(ctx, id, res)
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		if err != nil {
+			return err
+		}
+		tx.Rollback()
+		return s.guarded(ctx, id, res)
+	}
+	return tx.Commit()
 }
 
 // HandOver makes an active admin the owner and the owner an admin.
@@ -141,6 +168,11 @@ func (s *Store) HandOver(ctx context.Context, from, to string, keep []byte) erro
 	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE account_id = ?", to); err != nil {
 		return err
 	}
+	for _, id := range []string{from, to} {
+		if _, err := tx.ExecContext(ctx, dropLinks, id); err != nil {
+			return err
+		}
+	}
 	return tx.Commit()
 }
 
@@ -154,6 +186,10 @@ func (s *Store) MakeOwner(ctx context.Context, id string) error {
 	// Writing first takes the lock before anything is read.
 	if _, err := tx.ExecContext(ctx,
 		"DELETE FROM sessions WHERE account_id IN (SELECT id FROM accounts WHERE role = 'owner' AND id != ?)", id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM links WHERE (account_id IN (SELECT id FROM accounts WHERE role = 'owner' AND id != ?1)
+		OR created_by IN (SELECT id FROM accounts WHERE role = 'owner' AND id != ?1))`+keepsOwnLink, id); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, "UPDATE accounts SET role = 'admin' WHERE role = 'owner' AND id != ?", id); err != nil {
@@ -171,6 +207,9 @@ func (s *Store) MakeOwner(ctx context.Context, id string) error {
 	}
 	if role != storage.RoleOwner {
 		if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE account_id = ?", id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, dropLinks+keepsOwnLink, id); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM form_access WHERE account_id = ?", id); err != nil {
@@ -205,6 +244,9 @@ func (s *Store) Disable(ctx context.Context, id string, at time.Time) error {
 	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE account_id = ?", id); err != nil {
 		return err
 	}
+	if _, err := tx.ExecContext(ctx, dropLinks, id); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
@@ -229,6 +271,9 @@ func (s *Store) SetPassword(ctx context.Context, id, hash string, keep []byte) e
 		return err
 	}
 	if err := changed(res, storage.ErrNotFound); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM links WHERE account_id = ? AND purpose = 'reset'", id); err != nil {
 		return err
 	}
 	// IS NOT, because "!=" is never true against a nil value to keep.

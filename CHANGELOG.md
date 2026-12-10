@@ -21,6 +21,16 @@ a step you have to do by hand, a change of behaviour that affects stored data, a
 to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
 under *Before you update*. A release without that heading needs nothing from you.
 
+## Unreleased
+
+### Fixed
+
+- **Security:** invitation and reset links stayed valid after the account behind them had changed.
+  An admin who had made a reset link for a member could still use it after that member became an
+  admin. Links are now removed with a change of role, with disabling, with `account reset-2fa`, and
+  reset links with a new password or the removal of the last key. After a hand-over of ownership,
+  make the open invitations anew.
+
 ## 0.1.0 (2026-12-07)
 
 The first release, under the Apache License 2.0. From this version on the rules above bind, including

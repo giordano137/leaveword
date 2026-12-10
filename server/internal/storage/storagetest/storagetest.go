@@ -37,6 +37,7 @@ func Run(t *testing.T, empty New) {
 		"forms":       managingForms,
 		"inbox":       inbox,
 		"people":      people,
+		"stale links": staleLinks,
 		"outbox":      outbox,
 	} {
 		t.Run(name, func(t *testing.T) {
