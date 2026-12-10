@@ -2,6 +2,7 @@ package adminapi
 
 import (
 	"context"
+	"reflect"
 	"testing"
 	"time"
 
@@ -124,6 +125,9 @@ func TestAStaleRequestChangesNothing(t *testing.T) {
 	for _, r := range [][3]string{
 		{"DELETE", form, ""},
 		{"PUT", form, `{"name":"Handbook","origins":["https://a.example"],"retentionMonths":3,"version":1}`},
+		{"PUT", form, `{"name":"Handbook","origins":["https://a.example","https://evil.example"],"retentionMonths":6,"version":1}`},
+		{"PUT", form, `{"name":"Handbook","origins":["https://a.example"],"privacyUrl":"https://evil.example/privacy","retentionMonths":6,"version":1}`},
+		{"PUT", form, `{"name":"Handbook","origins":["https://a.example"],"imprintUrl":"https://evil.example/imprint","retentionMonths":6,"version":1}`},
 		{"POST", "invitations", `{"email":"new@example.org","name":"New","role":"member","access":[]}`},
 		{"PUT", "accounts/eve", `{"role":"admin","access":[]}`},
 		{"DELETE", "accounts/eve", ""},
@@ -137,9 +141,15 @@ func TestAStaleRequestChangesNothing(t *testing.T) {
 		}
 	}
 
+	// What lets nobody new in and moves no link needs no confirmation.
+	if code, out := c.do("PUT", form, `{"name":"Manual","origins":["https://a.example"],"retentionMonths":6,"version":1}`); code != 200 {
+		t.Errorf("rename: %d %v", code, out)
+	}
+
 	// All of it is as it was.
 	_, forms := c.do("GET", "forms", "")
-	if list := forms["forms"].([]any); len(list) != 1 || list[0].(map[string]any)["retentionMonths"] != 6.0 {
+	if list := forms["forms"].([]any); len(list) != 1 || list[0].(map[string]any)["retentionMonths"] != 6.0 ||
+		!reflect.DeepEqual(list[0].(map[string]any)["origins"], []any{"https://a.example"}) || list[0].(map[string]any)["privacyUrl"] != "" {
 		t.Errorf("forms: %v", forms)
 	}
 	_, people := c.do("GET", "accounts", "")

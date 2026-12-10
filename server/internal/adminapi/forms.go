@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -188,7 +189,11 @@ func (a *API) updateForm(w http.ResponseWriter, r *http.Request, s storage.Sessi
 		reply(w, http.StatusUnprocessableEntity, "invalid_link")
 		return
 	}
-	if forms.Shortens(f.RetentionMonths, in.RetentionMonths) && !a.fresh(w, s) {
+	// What deletes messages, lets another website in or sends readers somewhere
+	// else needs a recent sign-in. Taking a website away does not.
+	added := slices.ContainsFunc(origins, func(o string) bool { return !slices.Contains(f.Origins, o) })
+	moved := imprint != f.ImprintURL || privacy != f.PrivacyURL
+	if (added || moved || forms.Shortens(f.RetentionMonths, in.RetentionMonths)) && !a.fresh(w, s) {
 		return
 	}
 	next := f

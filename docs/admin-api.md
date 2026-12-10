@@ -61,7 +61,8 @@ admins ("staff") may do everything with every form. A member has a role on each 
 
 A form is `id`, `name`, `origins`, `retentionMonths`, `version`, `access` (`manage`, `edit` or `read`:
 what the caller may do with it), `open`, `unread`, and in the list `latest` and `latestAt`. Send back the `version` you read: if someone else changed the form, the answer is
-`changed_meanwhile` (409). Deleting and a shorter retention need a sign-in from the last 10 minutes.
+`changed_meanwhile` (409). Deleting, a shorter retention, an added origin and another `imprintUrl` or
+`privacyUrl` need a sign-in from the last 10 minutes.
 
 Errors: `unknown_form` (404), `not_allowed` (403), `invalid_origin`, `invalid_retention` (422).
 
