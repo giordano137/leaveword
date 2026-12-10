@@ -93,6 +93,9 @@ func (s *Store) SetAccess(ctx context.Context, id, role string, access []storage
 		"DELETE FROM sessions WHERE account_id = ?1 AND (SELECT role FROM accounts WHERE id = ?1) != ?2", id, role); err != nil {
 		return err
 	}
+	if _, err := tx.ExecContext(ctx, dropLinksOfNewRole, id, role); err != nil {
+		return err
+	}
 	res, err := tx.ExecContext(ctx,
 		"UPDATE accounts SET role = ?1 WHERE id = ?2 AND role != 'owner' AND ?1 != 'owner'", role, id)
 	if err != nil {

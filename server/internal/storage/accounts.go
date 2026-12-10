@@ -68,6 +68,12 @@ type Session struct {
 
 // Accounts is the part of Store about people and their sessions. Every check
 // that guards a change happens atomically with it.
+//
+// Links die with what they were made for (ADR 0018). A new role, Disable and
+// RemoveSecondFactor remove the links for the account and those it made,
+// SetPassword and the loss of the last key its reset links. A link that names
+// the account as its own maker comes from the server command and survives
+// MakeOwner, RemoveSecondFactor and DeleteKey.
 type Accounts interface {
 	// CreateFirstOwner saves the owner only while there is none, else ErrExists.
 	CreateFirstOwner(ctx context.Context, a Account) error

@@ -1,6 +1,8 @@
 package storagetest
 
 import (
+	"errors"
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -89,4 +91,98 @@ func people(t *testing.T, s storage.Store) {
 	if list, err := s.Links(ctx, start); err != nil || len(list) != 0 {
 		t.Errorf("links of a deleted account: %+v, %v", list, err)
 	}
+}
+
+// A link dies when what the account is, or what protects it, changes (ADR 0018).
+func staleLinks(t *testing.T, s storage.Store) {
+	create(t, s, "f")
+	must(t, s.CreateFirstOwner(ctx, account("ada", "")), s.CreateAccount(ctx, account("ben", storage.RoleAdmin)),
+		s.CreateAccount(ctx, account("di", storage.RoleAdmin)))
+	n := 0
+	// reset makes a link for the password of target, invite one that creator hands out.
+	add := func(purpose, target, creator string) []byte {
+		t.Helper()
+		n++
+		l := storage.Link{TokenHash: []byte{byte(n)}, Purpose: purpose, Email: fmt.Sprintf("new%d@example.org", n), Name: "N",
+			Role: storage.RoleMember, CreatedBy: creator, ExpiresAt: start.Add(time.Hour)}
+		if purpose == storage.LinkReset {
+			l.AccountID, l.Email = target, target+"@example.org"
+		}
+		must(t, s.CreateLink(ctx, l))
+		return l.TokenHash
+	}
+	live := func(hash []byte) bool {
+		t.Helper()
+		_, err := s.Link(ctx, hash, start)
+		if err != nil && !errors.Is(err, storage.ErrNotFound) {
+			t.Fatal(err)
+		}
+		return err == nil
+	}
+	expect := func(what string, alive bool, hashes ...[]byte) {
+		t.Helper()
+		for i, h := range hashes {
+			if live(h) != alive {
+				t.Errorf("%s: link %d alive = %v, want %v", what, i, !alive, alive)
+			}
+		}
+	}
+	member := func(id string) {
+		t.Helper()
+		must(t, s.CreateAccount(ctx, account(id, storage.RoleMember)))
+	}
+
+	other := add(storage.LinkInvite, "", "di") // of someone nothing happens to
+
+	member("eve")
+	r, i := add(storage.LinkReset, "eve", "ben"), add(storage.LinkInvite, "", "eve")
+	must(t, s.SetAccess(ctx, "eve", storage.RoleMember, nil))
+	expect("same role", true, r, i)
+	must(t, s.SetAccess(ctx, "eve", storage.RoleAdmin, nil))
+	expect("new role", false, r, i)
+
+	r, i = add(storage.LinkReset, "eve", "ada"), add(storage.LinkInvite, "", "eve")
+	must(t, s.SetRole(ctx, "eve", storage.RoleMember))
+	expect("SetRole", false, r, i)
+
+	r, i = add(storage.LinkReset, "eve", "ben"), add(storage.LinkInvite, "", "eve")
+	must(t, s.Disable(ctx, "eve", start), s.Enable(ctx, "eve"))
+	expect("disabled", false, r, i)
+
+	r, i = add(storage.LinkReset, "eve", "ben"), add(storage.LinkInvite, "", "eve")
+	must(t, s.SetPassword(ctx, "eve", "new", nil))
+	expect("new password", false, r)
+	expect("new password, invitation", true, i)
+
+	// The server command makes a link for the account itself. It stays, so that the
+	// order of the two commands does not matter.
+	r = add(storage.LinkReset, "eve", "eve")
+	i = add(storage.LinkInvite, "", "eve")
+	must(t, s.RemoveSecondFactor(ctx, "eve"))
+	expect("second factor removed, own link", true, r)
+	expect("second factor removed", false, i)
+	r = add(storage.LinkReset, "eve", "ben")
+	must(t, s.RemoveSecondFactor(ctx, "eve"))
+	expect("second factor removed, link of an admin", false, r)
+
+	must(t, s.AddKey(ctx, storage.Key{ID: []byte("1"), AccountID: "eve", Name: "k", Data: []byte("{}"), CreatedAt: start}, false),
+		s.AddKey(ctx, storage.Key{ID: []byte("2"), AccountID: "eve", Name: "k", Data: []byte("{}"), CreatedAt: start}, false))
+	r = add(storage.LinkReset, "eve", "ben")
+	must(t, s.DeleteKey(ctx, "eve", []byte("1"), false))
+	expect("one key of two gone", true, r)
+	must(t, s.DeleteKey(ctx, "eve", []byte("2"), false))
+	expect("last key gone", false, r)
+
+	r, i = add(storage.LinkReset, "ben", "ada"), add(storage.LinkInvite, "", "ada")
+	i2 := add(storage.LinkInvite, "", "ben")
+	must(t, s.HandOver(ctx, "ada", "ben", nil))
+	expect("handed over", false, r, i, i2)
+
+	r, i = add(storage.LinkReset, "ada", "ben"), add(storage.LinkInvite, "", "ben")
+	own := add(storage.LinkReset, "eve", "eve")
+	must(t, s.MakeOwner(ctx, "eve"))
+	expect("owner named", false, r, i)
+	expect("owner named, own link", true, own)
+
+	expect("someone else", true, other)
 }

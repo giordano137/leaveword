@@ -88,6 +88,10 @@ func (s *Store) DeleteKey(ctx context.Context, accountID string, id []byte, keep
 		if _, err := tx.ExecContext(ctx, "DELETE FROM recovery_codes WHERE account_id = ?", accountID); err != nil {
 			return err
 		}
+		// A reset link of an admin was harmless as long as a key was asked for too.
+		if _, err := tx.ExecContext(ctx, "DELETE FROM links WHERE account_id = ?"+keepsOwnLink, accountID); err != nil {
+			return err
+		}
 		// Without a key the switch means nothing, and a key added later starts off.
 		if _, err := tx.ExecContext(ctx, "UPDATE accounts SET passkey_login = 0 WHERE id = ?", accountID); err != nil {
 			return err
@@ -109,6 +113,9 @@ func (s *Store) RemoveSecondFactor(ctx context.Context, accountID string) error 
 		}
 	}
 	if _, err := tx.ExecContext(ctx, "UPDATE accounts SET passkey_login = 0 WHERE id = ?", accountID); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, dropLinks+keepsOwnLink, accountID); err != nil {
 		return err
 	}
 	return tx.Commit()
