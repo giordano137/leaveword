@@ -265,7 +265,7 @@
   "roleOwner": "Owner",
   "roleMember": "Mitglied",
   "mayOwner": "Alles. Es gibt einen Owner, der zum Gehen an einen Admin übergibt.",
-  "mayMember": "Nur die Formulare, die ihm gegeben werden, als Bearbeiter oder Leser.",
+  "mayMember": "Nur die Formulare, die ihm gegeben werden, als Bearbeiter oder Leser. Bearbeiter können Meldungen als Spam markieren, diese werden nach 30 Tagen gelöscht.",
   "formRoleEditor": "Liest und bearbeitet Meldungen.",
   "formRoleViewer": "Liest Meldungen.",
   "noAccess": "Kein Zugriff",
