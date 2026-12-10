@@ -1,5 +1,5 @@
 // <leave-word form="…">. All texts and labels are set as text, never as HTML.
-import { cleanMessage, cleanPage, isAnchor, length } from "./clean.ts";
+import { cleanMessage, cleanPage, isSection, length } from "./clean.ts";
 import { texts } from "./i18n.ts";
 import { onDark, softBlack, tint } from "./colour.ts";
 import { accent, logo, serverAddress, textOn, transport, type Preview, type Settings, webLink } from "./settings.ts";
@@ -278,7 +278,7 @@ class LeaveWord extends HTMLElement {
     const sectionBox = h("div", { class: "block" }, h("label", { class: "label", for: "section" }, t("section")), h("div", { class: "select" }, section));
     // Read again on every choice: single page applications swap the content.
     const readSections = () => {
-      const headings = [...document.querySelectorAll<HTMLElement>("h2[id], h3[id]")].filter((el) => isAnchor(el.id));
+      const headings = [...document.querySelectorAll<HTMLElement>("h2[id], h3[id]")].filter(isSection);
       const current = section.value || decodeURIComponentSafe(location.hash.slice(1));
       section.replaceChildren(h("option", { value: "" }, t("sectionNone")),
         ...headings.map((el) => h("option", { value: el.id }, (el.tagName === "H3" ? "– " : "") + (el.textContent ?? "").trim())));

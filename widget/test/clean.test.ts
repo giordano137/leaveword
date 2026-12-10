@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { cleanMessage, cleanPage, isAnchor, length } from "../src/clean.ts";
+import { cleanMessage, cleanPage, isAnchor, isSection, length } from "../src/clean.ts";
 
 // The same cases as the server, so that both stay in step.
 const cases: { in: string; want: string }[] = JSON.parse(
@@ -27,4 +27,18 @@ test("anchors", () => {
   assert.ok(!isAnchor("a=b"));
   assert.ok(!isAnchor("x".repeat(101)));
   assert.ok(!isAnchor(""));
+});
+
+test("a heading of the navigation is no section", () => {
+  // Stands for an element inside the given ancestors.
+  const heading = (id: string, ...inside: string[]) => ({
+    id,
+    closest: (selectors: string) => inside.find((tag) => selectors.split(", ").includes(tag)) ?? null,
+  });
+  assert.ok(isSection(heading("installation", "main", "article")));
+  assert.ok(isSection(heading("installation", "header", "main")));
+  // The table of contents of Starlight.
+  assert.ok(!isSection(heading("starlight__on-this-page", "nav", "aside")));
+  assert.ok(!isSection(heading("links", "footer")));
+  assert.ok(!isSection(heading("a=b", "main")));
 });

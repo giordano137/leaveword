@@ -21,6 +21,13 @@ a step you have to do by hand, a change of behaviour that affects stored data, a
 to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
 under *Before you update*. A release without that heading needs nothing from you.
 
+## Unreleased
+
+### Fixed
+
+- The choice of a section no longer offers the heading of a table of contents ("On this page") or
+  other headings of navigation, sidebar and footer.
+
 ## 0.2.0 (2026-12-10)
 
 Database schema: 11, as in 0.1.0.
