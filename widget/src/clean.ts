@@ -17,6 +17,15 @@ export function isAnchor(id: string): boolean {
   return anchor.test(id);
 }
 
+// A table of contents or a sidebar has headings too, but they are no section of
+// the page. "header" is left out on purpose: some sites put real headings in one.
+const around = "nav, aside, footer, [role=navigation], [role=complementary], [role=contentinfo]";
+
+/** Whether a heading names a section of the content, to be offered to the reader. */
+export function isSection(heading: { id: string; closest(selectors: string): unknown }): boolean {
+  return isAnchor(heading.id) && !heading.closest(around);
+}
+
 /** Scheme, host, path and a fragment that looks like a heading anchor. */
 export function cleanPage(address: string): string {
   const url = new URL(address);
