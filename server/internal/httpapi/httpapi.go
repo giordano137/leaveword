@@ -38,7 +38,7 @@ const (
 // Store is what the handlers need from the database.
 type Store interface {
 	Form(ctx context.Context, id string) (storage.Form, error)
-	Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool) error
+	Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool, daily int) error
 	Logo(ctx context.Context, formID, hash string) (design.Logo, error)
 	FormBySlug(ctx context.Context, slug string) (string, error)
 	Ping(ctx context.Context) error
@@ -55,8 +55,13 @@ type API struct {
 	// Own is the origin of this server, such as https://feedback.example.org.
 	// Without it there is no form page.
 	Own string
+	// Daily is how many messages a form takes in 24 hours, 0 means no limit. The
+	// limit per client does not stop someone with many addresses.
+	Daily int
 
 	warnProxy sync.Once
+	fullMu    sync.Mutex
+	fullSaid  time.Time // the last warning about a full form
 }
 
 // request is the JSON a widget sends.
@@ -299,12 +304,29 @@ func (a *API) submit(w http.ResponseWriter, r *http.Request) {
 	}
 	// Suspects get the same answer, so that a bot learns nothing.
 	suspect := in.Website != "" || !signed || age < MinFillTime
-	if err := a.Store.Add(r.Context(), form.ID, clean, time.Now(), suspect); err != nil {
+	err = a.Store.Add(r.Context(), form.ID, clean, time.Now(), suspect, a.Daily)
+	if errors.Is(err, storage.ErrFull) {
+		a.warnFull(form.ID)
+		reply(w, http.StatusTooManyRequests, "form_full")
+		return
+	}
+	if err != nil {
 		a.Log.Error("save submission", "error", err)
 		reply(w, http.StatusInternalServerError, "internal")
 		return
 	}
 	reply(w, http.StatusCreated, "received")
+}
+
+// warnFull tells the operator, at most once an hour: a flood must not flood the log.
+func (a *API) warnFull(formID string) {
+	a.fullMu.Lock()
+	defer a.fullMu.Unlock()
+	if time.Since(a.fullSaid) < time.Hour {
+		return
+	}
+	a.fullSaid = time.Now()
+	a.Log.Warn("a form reached SUBMISSIONS_PER_DAY and refuses messages", "form", formID)
 }
 
 // checkProxy warns once if a proxy seems to be missing from the configuration.

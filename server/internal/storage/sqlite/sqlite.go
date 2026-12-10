@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	sqlite3 "github.com/mattn/go-sqlite3" // also registers the "sqlite3" driver
@@ -193,26 +194,48 @@ func (s *Store) Form(ctx context.Context, id string) (storage.Form, error) {
 }
 
 // Add saves a submission that has already been validated. Suspected spam is
-// dropped once a form holds storage.MaxSuspects of it. What is kept and not
+// dropped once a form holds storage.MaxSuspects of it. A form that got daily
+// messages in the last 24 hours takes nothing more and returns storage.ErrFull,
+// suspected or not, so that the answer does not tell the two apart. Zero means no
+// limit. What is kept and not
 // suspected also leaves an event for the webhook, in the same transaction, so
 // that neither exists without the other.
-func (s *Store) Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool) error {
+func (s *Store) Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool, daily int) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	// The newest daily messages are all that has to be looked at: full means that the
+	// oldest of them is still younger than a day. IDs grow with time.
+	const full = `?11 > 0 AND COALESCE((SELECT created_at FROM submissions WHERE form_id = ?1 AND NOT suspect
+		ORDER BY id DESC LIMIT 1 OFFSET MAX(?11 - 1, 0)), 0) > ?12`
+	since := now.Add(-24 * time.Hour).Unix()
 	res, err := tx.ExecContext(ctx,
 		`INSERT INTO submissions (form_id, intent, message, role, email, page, created_at, suspect, search)
 		 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10
-		 WHERE NOT ?8 OR (SELECT COUNT(*) FROM submissions WHERE form_id = ?1 AND suspect) < ?9`,
-		formID, in.Intent, in.Message, in.Role, in.Email, in.Page, now.Unix(), suspect, storage.MaxSuspects, searchText(in.Message, in.Email))
+		 WHERE (NOT ?8 OR (SELECT COUNT(*) FROM submissions WHERE form_id = ?1 AND suspect) < ?9)
+		   AND NOT (`+full+`)`,
+		formID, in.Intent, in.Message, in.Role, in.Email, in.Page, now.Unix(), suspect, storage.MaxSuspects, searchText(in.Message, in.Email), daily, since)
 	if err != nil {
 		return err
 	}
-	if n, err := res.RowsAffected(); err != nil {
+	n, err := res.RowsAffected()
+	if err != nil {
 		return err
-	} else if n == 1 && !suspect {
+	}
+	if n == 0 {
+		// Why nothing was kept: a full form is an answer, dropped spam is not.
+		var isFull bool
+		query := "SELECT " + strings.NewReplacer("?11", "?2", "?12", "?3").Replace(full)
+		if err := tx.QueryRowContext(ctx, query, formID, daily, since).Scan(&isFull); err != nil {
+			return err
+		}
+		if isFull {
+			return storage.ErrFull
+		}
+	}
+	if n == 1 && !suspect {
 		if _, err := tx.ExecContext(ctx, "INSERT INTO outbox (form_id, kind, created_at) VALUES (?, ?, ?)",
 			formID, storage.EventSubmissionCreated, now.Unix()); err != nil {
 			return err

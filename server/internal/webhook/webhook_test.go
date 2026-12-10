@@ -226,7 +226,7 @@ func TestFlush(t *testing.T) {
 	now := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
 	add := func(form string) {
 		t.Helper()
-		if err := store.Add(ctx, form, submission.Submission{Intent: "idea", Message: "secret words"}, now, false); err != nil {
+		if err := store.Add(ctx, form, submission.Submission{Intent: "idea", Message: "secret words"}, now, false, 0); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -277,7 +277,7 @@ func TestFlushGivesUp(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
-	if err := store.Add(ctx, "a", submission.Submission{Intent: "idea", Message: "x"}, now, false); err != nil {
+	if err := store.Add(ctx, "a", submission.Submission{Intent: "idea", Message: "x"}, now, false, 0); err != nil {
 		t.Fatal(err)
 	}
 	rec := &recorder{fail: true}

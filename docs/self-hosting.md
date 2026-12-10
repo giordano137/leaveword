@@ -95,6 +95,7 @@ that on every request.
 | `TRUSTED_PROXIES` | none | addresses or ranges of your reverse proxies |
 | `RATE_LIMIT_MAX` | `20` | submissions per client and window |
 | `RATE_LIMIT_WINDOW` | `1h` | |
+| `SUBMISSIONS_PER_DAY` | `1000` | messages a form takes in 24 hours from everyone together, so that someone with many addresses cannot fill the disk. A full form answers `form_full`, also to real readers. `0` means no limit |
 
 The `compose.yaml` in the root does not pass the rate limit settings on; add them under `environment`
 to change them. `deploy/compose.yaml` passes them on.
@@ -133,7 +134,7 @@ owner or an admin: a passkey that syncs through a cloud account is only as safe 
 `REQUIRE_ADMIN_2FA` then no longer asks for a second factor in addition to the password.
 
 Changes that can do harm, such as deleting a form or an account, changing roles, shortening a
-retention or inviting someone, need a sign-in from the **last 10 minutes**. When yours is older, the
+retention, adding a website to a form, changing its imprint or privacy link or inviting someone, need a sign-in from the **last 10 minutes**. When yours is older, the
 dashboard asks in place: with the key if your account has one, with the password if not. It then goes on
 with what you were doing, and what you had typed is still there. There is nothing to set up.
 

@@ -14,7 +14,7 @@ func inbox(t *testing.T, s storage.Store) {
 	must(t, s.CreateFirstOwner(ctx, account("ada", "")))
 	reader := storage.Reader{AccountID: "ada", Since: start}
 	put := func(formID, intent, message, email, page string, at time.Time, suspect bool) {
-		must(t, s.Add(ctx, formID, submission.Submission{Intent: intent, Message: message, Email: email, Page: page}, at, suspect))
+		must(t, s.Add(ctx, formID, submission.Submission{Intent: intent, Message: message, Email: email, Page: page}, at, suspect, 0))
 	}
 	put("f", "idea", "Änderung 100% nötig", "", "https://a.example/x", start.Add(-time.Hour), false) // 1, before the account
 	put("f", "wish", "second", "Mara@Example.org", "https://a.example/y", start, false)              // 2

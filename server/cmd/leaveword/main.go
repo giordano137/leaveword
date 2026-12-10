@@ -54,6 +54,7 @@ environment:
   LISTEN_ADDR        default 127.0.0.1:8080
   RATE_LIMIT_MAX     default 20
   RATE_LIMIT_WINDOW  default 1h
+  SUBMISSIONS_PER_DAY  per form, from everyone together, default 1000, 0 means no limit
   TRUSTED_PROXIES    addresses or ranges of reverse proxies, default none
   SETUP_TOKEN        for creating the first admin, at least 32 characters,
                      default a new one in the log
@@ -135,6 +136,10 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 	if err != nil || window <= 0 {
 		return errors.New("RATE_LIMIT_WINDOW must be a duration such as 1h or 30m")
 	}
+	daily, err := strconv.Atoi(get("SUBMISSIONS_PER_DAY", "1000"))
+	if err != nil || daily < 0 {
+		return errors.New("SUBMISSIONS_PER_DAY must be 0 or a positive number")
+	}
 	clients, err := clientip.New(get("TRUSTED_PROXIES", ""))
 	if err != nil {
 		return fmt.Errorf("TRUSTED_PROXIES: %w", err)
@@ -157,7 +162,7 @@ func serve(ctx context.Context, s storage.Store, get func(string, string) string
 	if err != nil {
 		return err
 	}
-	api := &httpapi.API{Store: s, Key: key, Widget: widgetjs.Script(), Limiter: ratelimit.New(max, window), Clients: clients, Log: logger}
+	api := &httpapi.API{Store: s, Key: key, Widget: widgetjs.Script(), Limiter: ratelimit.New(max, window), Clients: clients, Log: logger, Daily: daily}
 	if api.Widget == nil {
 		logger.Warn("built without the widget, /v1/widget.js is not served")
 	}

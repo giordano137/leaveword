@@ -36,6 +36,7 @@ func Run(t *testing.T, empty New) {
 		"keys":        keys,
 		"forms":       managingForms,
 		"inbox":       inbox,
+		"daily limit": dailyLimit,
 		"people":      people,
 		"stale links": staleLinks,
 		"outbox":      outbox,
@@ -69,7 +70,7 @@ func create(t *testing.T, s storage.Store, ids ...string) {
 
 func add(t *testing.T, s storage.Store, formID, message string, at time.Time, suspect bool) {
 	t.Helper()
-	if err := s.Add(ctx, formID, submission.Submission{Intent: "idea", Message: message}, at, suspect); err != nil {
+	if err := s.Add(ctx, formID, submission.Submission{Intent: "idea", Message: message}, at, suspect, 0); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -92,7 +93,7 @@ func reopen(t *testing.T, open func() storage.Store) {
 	create(t, s, "f1")
 	in := submission.Submission{Intent: "idea", Message: "'); DROP TABLE forms;--\nä 🙂", Role: "r", Email: "a@example.org", Page: "https://example.org/"}
 	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	if err := s.Add(ctx, "f1", in, now, false); err != nil {
+	if err := s.Add(ctx, "f1", in, now, false, 0); err != nil {
 		t.Fatal(err)
 	}
 	key, err := s.Secret(ctx, "a")
@@ -124,7 +125,7 @@ func unknown(t *testing.T, s storage.Store) {
 	if _, err := s.Form(ctx, "none"); !errors.Is(err, storage.ErrNotFound) {
 		t.Errorf("Form: %v", err)
 	}
-	if err := s.Add(ctx, "none", submission.Submission{}, time.Now(), false); err == nil {
+	if err := s.Add(ctx, "none", submission.Submission{}, time.Now(), false, 0); err == nil {
 		t.Error("Add accepted a submission for a form that does not exist")
 	}
 	if err := s.Publish(ctx, "none", design.Input{}); !errors.Is(err, storage.ErrNotFound) {
@@ -226,5 +227,26 @@ func retention(t *testing.T, s storage.Store) {
 	}
 	if items := list(t, s, "expires"); len(items) != 1 || items[0].Message != "new" {
 		t.Errorf("expires: %+v", items)
+	}
+}
+
+// A form takes only so many messages in 24 hours.
+func dailyLimit(t *testing.T, s storage.Store) {
+	create(t, s, "f", "g")
+	send := func(form string, at time.Time, suspect bool) error {
+		return s.Add(ctx, form, submission.Submission{Intent: "idea", Message: "x"}, at, suspect, 3)
+	}
+	// Suspects do not count.
+	must(t, send("f", start, true), send("f", start, false), send("f", start.Add(time.Hour), false), send("f", start.Add(2*time.Hour), false))
+	want(t, "full", send("f", start.Add(3*time.Hour), false), storage.ErrFull)
+	want(t, "full for a suspect too", send("f", start.Add(3*time.Hour), true), storage.ErrFull)
+	must(t, send("g", start.Add(3*time.Hour), false))
+	// A day after the oldest of the three there is room for one.
+	must(t, send("f", start.Add(24*time.Hour), false))
+	want(t, "full again", send("f", start.Add(24*time.Hour), false), storage.ErrFull)
+	items, err := s.List(ctx, "f")
+	must(t, err)
+	if len(items) != 5 {
+		t.Errorf("%d submissions kept, want 5", len(items))
 	}
 }

@@ -20,6 +20,7 @@ services:
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
       RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-20}
       RATE_LIMIT_WINDOW: ${RATE_LIMIT_WINDOW:-1h}
+      SUBMISSIONS_PER_DAY: ${SUBMISSIONS_PER_DAY:-1000}
     volumes:
       - data:/data
     read_only: true

@@ -192,8 +192,8 @@ func TestInbox(t *testing.T) {
 	_, made := c.do("POST", "forms", newForm)
 	id := made["id"].(string)
 	err := api.Store.(interface {
-		Add(context.Context, string, submission.Submission, time.Time, bool) error
-	}).Add(context.Background(), id, submission.Submission{Intent: "idea", Message: "<b>hi</b>", Page: "https://docs.example.org/a"}, time.Now(), false)
+		Add(context.Context, string, submission.Submission, time.Time, bool, int) error
+	}).Add(context.Background(), id, submission.Submission{Intent: "idea", Message: "<b>hi</b>", Page: "https://docs.example.org/a"}, time.Now(), false, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
