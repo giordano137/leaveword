@@ -13,7 +13,7 @@ about time.
 
 ## Versions
 
-Until `1.0.0` only the latest release (`0.1.x`) and `main` get fixes.
+Until `1.0.0` only the latest release (`0.2.x`) and `main` get fixes.
 
 ## What matters most
 
