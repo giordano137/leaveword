@@ -265,7 +265,7 @@
   "roleOwner": "Owner",
   "roleMember": "Member",
   "mayOwner": "Everything. There is one owner, who hands over to an admin to leave.",
-  "mayMember": "Only the forms they are given, as editor or viewer.",
+  "mayMember": "Only the forms they are given, as editor or viewer. An editor can mark messages as spam, which are deleted after 30 days.",
   "formRoleEditor": "Reads and handles submissions.",
   "formRoleViewer": "Reads submissions.",
   "noAccess": "No access",
