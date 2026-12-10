@@ -18,9 +18,12 @@ are architecture and belong here. Nothing is decided anew.
   for a route nobody decided about.
 - A change of role ends the sessions of that account. There is always one owner, and nobody
   disables or deletes their own account. Who may act on whom is in [ADR 0022](0022-owners-and-form-roles.md).
-- A sign-in from the last 10 minutes is needed to delete a form, to shorten its retention, and to
-  invite, change, enable, reset or delete accounts. Disabling and signing someone out do not need it:
-  they only protect.
+- A sign-in from the last 10 minutes is needed to delete a form, to shorten its retention, to let
+  another website use it, to change its imprint or privacy link, and to invite, change, enable, reset
+  or delete accounts. Disabling and signing someone out do not need it: they only protect. Publishing a
+  design does not need it either, it would interrupt the work on it again and again.
+- An editor cannot delete, but can mark a message as spam, and spam is deleted after 30 days. Sorting
+  out spam is the work of an editor, and there are 30 days to take it back.
 - Changes that two people can make to the same thing are refused if they are stale.
 
 ### Links
