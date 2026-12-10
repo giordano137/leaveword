@@ -41,6 +41,8 @@ under *Before you update*. A release without that heading needs nothing from you
   admin. Links are now removed with a change of role, with disabling, with `account reset-2fa`, and
   reset links with a new password or the removal of the last key. After a hand-over of ownership,
   make the open invitations anew.
+- A refused sign-in with a passkey now says that it has to be turned on under My account.
+- The hint below the passkey button no longer overlaps it.
 
 ## 0.1.0 (2026-12-07)
 
