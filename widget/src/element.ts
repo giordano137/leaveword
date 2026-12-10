@@ -387,7 +387,7 @@ class LeaveWord extends HTMLElement {
         }
         if (response.status === 201) return this.#done(body, () => this.#show(card, body), card);
         const keys: Record<string, string> = {
-          too_many_requests: "errorLimit", invalid_email: "errorEmail", invalid_message: "errorMessage",
+          too_many_requests: "errorLimit", form_full: "errorFull", invalid_email: "errorEmail", invalid_message: "errorMessage",
         };
         error.textContent = t(keys[result] ?? "errorSend");
         error.hidden = false;

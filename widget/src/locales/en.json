@@ -37,6 +37,7 @@
   "errorLoad": "The form could not be loaded.",
   "errorSend": "That did not work. Your text is still here, please try again.",
   "errorLimit": "Too many messages from your connection. Please try again later.",
+  "errorFull": "This form is receiving too many messages right now. Please try again later.",
   "errorEmail": "Please check the email address.",
   "errorMessage": "Please check your message. It may be empty or too long.",
   "trust.account": "No account, no sign-up",

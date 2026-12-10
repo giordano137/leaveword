@@ -21,7 +21,7 @@ func TestPurgedDataLeavesTheFiles(t *testing.T) {
 	}
 	const marker = "marker-7f3a9c-to-be-erased"
 	old := time.Unix(1000, 0)
-	if err := s.Add(ctx, form.ID, submission.Submission{Message: marker}, old, true); err != nil {
+	if err := s.Add(ctx, form.ID, submission.Submission{Message: marker}, old, true, 0); err != nil {
 		t.Fatal(err)
 	}
 	contains := func() (found []string) {

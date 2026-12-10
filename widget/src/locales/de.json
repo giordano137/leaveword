@@ -37,6 +37,7 @@
   "errorLoad": "Das Formular konnte nicht geladen werden.",
   "errorSend": "Das hat nicht geklappt. Dein Text ist noch da, bitte versuch es noch einmal.",
   "errorLimit": "Von deinem Anschluss kamen zu viele Nachrichten. Bitte versuch es später.",
+  "errorFull": "Gerade kommen hier zu viele Nachrichten an. Bitte versuch es später.",
   "errorEmail": "Bitte prüf die E-Mail-Adresse.",
   "errorMessage": "Bitte prüf deine Nachricht. Sie ist leer oder zu lang.",
   "trust.account": "Ohne Konto und Anmeldung",

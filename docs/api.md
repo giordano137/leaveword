@@ -68,7 +68,7 @@ Errors and the answer to a submission are `{"result": "..."}`.
 | 413 | `too_large` |
 | 415 | `json_required` |
 | 422 | `invalid_intent`, `invalid_message`, `invalid_role`, `invalid_email`, `invalid_page`, `token_expired` |
-| 429 | `too_many_requests` |
+| 429 | `too_many_requests`: this client sent too many. `form_full`: the form took as many messages as it may in 24 hours |
 | 500 | `internal` |
 
 On `token_expired` a widget loads the settings again and keeps what was typed.

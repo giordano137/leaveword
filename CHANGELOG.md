@@ -23,6 +23,17 @@ under *Before you update*. A release without that heading needs nothing from you
 
 ## Unreleased
 
+### Before you update
+
+- A form now takes at most 1000 messages in 24 hours, from everyone together. Beyond that it refuses
+  them (`form_full`). Set `SUBMISSIONS_PER_DAY` if your forms get more, `0` for no limit.
+
+### Changed
+
+- Adding a website to a form and changing its imprint or privacy link ask you to confirm who you are
+  when your sign-in is older than 10 minutes.
+- The widget has its own message for a full form.
+
 ### Fixed
 
 - **Security:** invitation and reset links stayed valid after the account behind them had changed.

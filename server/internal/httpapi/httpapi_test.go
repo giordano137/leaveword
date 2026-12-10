@@ -222,3 +222,25 @@ func TestHealth(t *testing.T) {
 		t.Errorf("broken: %d %s", w.Code, w.Body)
 	}
 }
+
+func TestAFullForm(t *testing.T) {
+	_, s, logs := setup(t, 10)
+	clients, _ := clientip.New("")
+	h := (&API{Store: s, Key: key, Limiter: ratelimit.New(10, time.Hour), Clients: clients, Daily: 1,
+		Log: slog.New(slog.NewTextHandler(logs, nil))}).Handler()
+	if w := send(h, "POST", path, site, "application/json", good); w.Code != 201 {
+		t.Fatalf("first: %d %s", w.Code, w.Body)
+	}
+	// A suspect gets the same answer as anyone, so that a bot learns nothing.
+	for _, b := range []string{good, strings.Replace(good, `{`, `{"website":"x",`, 1)} {
+		if w := send(h, "POST", path, site, "application/json", b); w.Code != 429 || !strings.Contains(w.Body.String(), "form_full") {
+			t.Errorf("full: %d %s", w.Code, w.Body)
+		}
+	}
+	if list, err := s.List(context.Background(), "f1"); err != nil || len(list) != 1 {
+		t.Errorf("stored %d, %v", len(list), err)
+	}
+	if n := strings.Count(logs.String(), "SUBMISSIONS_PER_DAY"); n != 1 {
+		t.Errorf("warned %d times", n)
+	}
+}

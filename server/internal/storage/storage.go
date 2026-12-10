@@ -12,6 +12,9 @@ import (
 	"github.com/giordano137/leaveword/server/internal/submission"
 )
 
+// ErrFull is returned when a form took as many messages as it may in 24 hours.
+var ErrFull = errors.New("the form is full for now")
+
 // MaxSuspects bounds the suspected spam kept per form.
 const MaxSuspects = 500
 
@@ -97,8 +100,10 @@ type Store interface {
 
 	// Add saves a submission that has already been validated. It fails for an
 	// unknown form. Suspected spam is dropped, without an error, once a form
-	// holds MaxSuspects of it.
-	Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool) error
+	// holds MaxSuspects of it. A form that got daily messages in the 24 hours
+	// before now keeps nothing and returns ErrFull, suspected or not. Zero means
+	// no limit.
+	Add(ctx context.Context, formID string, in submission.Submission, now time.Time, suspect bool, daily int) error
 	// List returns the submissions of one form, newest first.
 	List(ctx context.Context, formID string) ([]Stored, error)
 
