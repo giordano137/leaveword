@@ -5,6 +5,7 @@
   import { errorText } from "../lib/errors.ts";
   import { linkToken, type AuthScreen, type Screen } from "../lib/screens.ts";
   import { t } from "../lib/settings.svelte.ts";
+  import type { Key } from "../lib/text.ts";
 
   let { screen, go, api, minPassword, codes, email, passkey, done }: {
     screen: AuthScreen | `invite/${string}`;
@@ -29,7 +30,8 @@
     shown = screen;
   });
 
-  async function run(next: Screen, action: () => Promise<unknown>) {
+  /** `refused` replaces the message for a key that was not accepted. */
+  async function run(next: Screen, action: () => Promise<unknown>, refused?: Key) {
     busy = true;
     error = "";
     try {
@@ -37,7 +39,7 @@
       done(next, Array.isArray(result) ? result : undefined);
     } catch (e) {
       const code = e instanceof Failed ? e.code : "internal";
-      error = errorText(code);
+      error = refused && code === "key_not_accepted" ? t(refused) : errorText(code);
       // The step after the password lasts a few minutes only.
       if (code === "sign_in_required") done("login");
     }
@@ -116,7 +118,7 @@
         </form>
         {#if passkey}
           <div class="or" role="separator"><span>{t("or")}</span></div>
-          <button type="button" class="second" disabled={busy} onclick={() => run("forms", () => api.passkeySignIn())}>{t("signInWithPasskey")}</button>
+          <button type="button" class="second" disabled={busy} onclick={() => run("forms", () => api.passkeySignIn(), "passkeyRefused")}>{t("signInWithPasskey")}</button>
           <p class="hint">{t("passkeyHint")}</p>
         {/if}
       {:else if screen === "setup"}
@@ -276,7 +278,8 @@
   .second { background: oklch(1 0 0 / 0.04); border: 1px solid oklch(1 0 0 / 0.32); }
   .second:hover { background: oklch(1 0 0 / 0.12); }
   /* A line with a word in it: the other ways in come below the form. */
-  .hint { margin: 10px 0 0; color: var(--dim); font-size: 13px; text-align: center; }
+  /* With .card, or the negative margin of ".card p" pulls it into the button. */
+  .card .hint { margin: 10px 0 0; color: var(--dim); font-size: 13px; text-align: center; }
   .or { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; color: var(--dim); font-size: 14px; }
   .or::before, .or::after { content: ""; flex: 1; height: 1px; background: oklch(1 0 0 / 0.14); }
   .link { display: block; margin: 14px auto 0; padding: 6px 10px; border: 0; background: none; color: var(--dim); text-decoration: underline; }
