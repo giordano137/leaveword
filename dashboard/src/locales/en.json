@@ -298,5 +298,8 @@
   "filter": "Filter",
   "kind": "Kind",
   "status": "Status",
-  "received": "Received"
+  "received": "Received",
+  "undo": "Undo",
+  "shortcuts": "Keyboard shortcuts",
+  "shortcutsHelp": "J and K: next and previous. E: done. S: highlight. /: search."
 }

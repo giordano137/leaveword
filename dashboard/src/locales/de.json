@@ -298,5 +298,8 @@
   "filter": "Filtern",
   "kind": "Art",
   "status": "Status",
-  "received": "Eingegangen"
+  "received": "Eingegangen",
+  "undo": "Rückgängig",
+  "shortcuts": "Tastenkürzel",
+  "shortcutsHelp": "J und K: nächste und vorherige. E: erledigt. S: hervorheben. /: suchen."
 }

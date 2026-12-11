@@ -31,6 +31,23 @@
   }
   let menu: HTMLElement | undefined = $state();
 
+  // The box a dragged submission is over.
+  let over = $state<Box | null>(null);
+  const takes = (box: Box) => view.dragged !== null && view.drop !== null && box !== view.box;
+
+  function drag(event: DragEvent, box: Box) {
+    if (!takes(box)) return;
+    event.preventDefault();
+    over = box;
+  }
+
+  function drop(event: DragEvent, box: Box) {
+    over = null;
+    if (!takes(box)) return;
+    event.preventDefault();
+    view.drop!(box);
+  }
+
   function pick(screen: Screen) {
     view.box = "open";
     menu?.hidePopover();
@@ -60,7 +77,9 @@
 
     <nav aria-label={t("formNav")}>
       {#each boxes as [box, label, icon] (box)}
-        <button aria-current={part === "inbox" && view.box === box ? "page" : undefined} onclick={() => show(box)}>
+        <button aria-current={part === "inbox" && view.box === box ? "page" : undefined} onclick={() => show(box)}
+          class:target={takes(box)} class:over={over === box && view.dragged !== null}
+          ondragover={(e) => drag(e, box)} ondragleave={() => (over = null)} ondrop={(e) => drop(e, box)}>
           <Icon name={icon} />{t(label)}
           {#if box === "open" && current.open}<span class="n">{current.open}</span>{/if}
         </button>
@@ -99,6 +118,10 @@
   nav { display: grid; gap: 2px; }
   nav button { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 5px 10px; border-radius: 9px; }
   nav button:hover { background: color-mix(in oklab, var(--sheet) 60%, transparent); }
+  nav button.target { outline: 1.5px dashed color-mix(in oklab, var(--petrol) 60%, transparent); outline-offset: -2px; }
+  nav button.over { background: var(--wash); outline-style: solid; outline-color: var(--petrol); }
+  /* So that leaving a child of the button does not count as leaving the button. */
+  nav button > :global(*) { pointer-events: none; }
   nav button[aria-current] { background: var(--sheet); font-weight: 700; box-shadow: var(--near); }
   .account { margin-top: auto; padding-top: 12px; }
 
