@@ -4,7 +4,11 @@ name: leaveword
 
 services:
   leaveword:
-    build: ..
+    build:
+      context: ..
+      # Shown in the dashboard. Without it the program says "dev".
+      args:
+        VERSION: ${VERSION:-dev}
     restart: unless-stopped
     environment:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}

@@ -21,6 +21,13 @@ a step you have to do by hand, a change of behaviour that affects stored data, a
 to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
 under *Before you update*. A release without that heading needs nothing from you.
 
+## Unreleased
+
+### Fixed
+
+- The compose files hand `VERSION` on to the build, so that a server built from the source shows its
+  version and not `dev`. How to set it is in the update section of `docs/self-hosting.md`.
+
 ## 0.3.0 (2026-12-11)
 
 Database schema: 11, as before. The API `v1` and the widget are unchanged.
