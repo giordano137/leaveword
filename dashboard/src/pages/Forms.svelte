@@ -28,11 +28,13 @@
 
   // Said at the button of the form it belongs to.
   let copied = $state("");
+  let forget: ReturnType<typeof setTimeout>;
   async function copyCode(id: string) {
     try {
       await navigator.clipboard.writeText(embedCode(location.href, id));
       copied = id;
-      setTimeout(() => (copied = ""), 4000);
+      clearTimeout(forget);
+      forget = setTimeout(() => (copied = ""), 4000);
     } catch {
       error = t("copyFailed");
     }

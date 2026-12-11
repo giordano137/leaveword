@@ -7,6 +7,7 @@
   import FormPage from "./pages/FormPage.svelte";
   import Forms from "./pages/Forms.svelte";
   import { admin, onConfirm, type Admin, type FormInfo, type State } from "./lib/admin.ts";
+  import { view } from "./lib/inbox.svelte.ts";
   import { isStaff } from "./lib/roles.ts";
   import { errorText } from "./lib/errors.ts";
   import { formOf, isAuth, isSection, linkToken, screenFor, screenFromHash, type Screen } from "./lib/screens.ts";
@@ -47,6 +48,10 @@
   let creating = $state(false);
   const open = $derived(formOf(screen));
   const current = $derived(forms.find((f) => f.id === (open?.id ?? lastForm)) ?? forms[0]);
+  // What is drawn, not only what the address asks for: the design and settings of a form belong to whoever
+  // manages it, the accounts to the staff. The sidebar follows what is shown.
+  const part = $derived(open && (open.part === "inbox" || current?.access === "manage") ? open.part : open ? "inbox" : undefined);
+  const section = $derived(isSection(screen) && (!screen.startsWith("accounts") || isStaff(session?.account?.role)) ? screen : undefined);
 
   async function loadForms() {
     try {
@@ -119,7 +124,7 @@
     passkey={preview || (Boolean(session.passkey) && typeof PublicKeyCredential !== "undefined")} />
 {:else}
   <div class="frame">
-    <Sidebar {forms} {current} part={open?.part} section={isSection(screen) ? screen : undefined} account={session.account} {go}
+    <Sidebar {forms} {current} {part} {section} account={session.account} {go}
       create={() => { creating = true; go("forms"); }} version={session.version} {signOut} />
 
     <main>
@@ -133,7 +138,7 @@
           <FormPage id={open.id} part={open.part} {api} back={() => go("forms")} changed={loadForms} openSettings={() => go(`form/${open.id}/settings`)} {signOut} />
         {/key}
       {:else}
-        <Forms {api} staff={isStaff(session.account?.role)} bind:creating open={(id, part) => go(part ? `form/${id}/${part}` : `form/${id}`)} />
+        <Forms {api} staff={isStaff(session.account?.role)} bind:creating open={(id, to) => { view.box = "open"; go(to ? `form/${id}/${to}` : `form/${id}`); }} />
       {/if}
       {#if preview}<p class="dim note">{t("mockData")}</p>{/if}
     </main>

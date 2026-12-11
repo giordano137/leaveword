@@ -6,13 +6,17 @@
   import LightText from "./LightText.svelte";
 
   // The note of one submission. The component lives as long as that submission is shown.
-  let { item, formId, api, changed }: { item: Item; formId: string; api: Admin; changed: (next: Item) => void } = $props();
+  let { item, formId, api, changed, say }: {
+    item: Item; formId: string; api: Admin; changed: (next: Item) => void; say: (message: string) => void;
+  } = $props();
 
   // Kept, because the last save may run after the component is gone.
   // svelte-ignore state_referenced_locally
   const id = item.id;
   // svelte-ignore state_referenced_locally
   const report = changed;
+  // svelte-ignore state_referenced_locally
+  const tell = say;
   // svelte-ignore state_referenced_locally
   let text = $state(item.note);
   // svelte-ignore state_referenced_locally
@@ -37,11 +41,11 @@
         saved = sent;
         wrote = true;
         error = "";
-        // Whoever writes a note has read the submission.
-        report({ ...next, unread: false });
+        report(next);
       } catch (e) {
-        // The typed text stays in the field.
+        // The typed text stays in the field. If the note is already closed, the parent says it.
         error = errorText(codeOf(e));
+        tell(`${t("noteNotSaved")} ${error}`);
       }
     });
   }

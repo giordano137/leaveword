@@ -311,5 +311,6 @@
   "noInvitations": "No invitation is open.",
   "inbox": "Inbox",
   "write": "Write",
-  "noNote": "No note yet."
+  "noNote": "No note yet.",
+  "noteNotSaved": "The note could not be saved:"
 }
