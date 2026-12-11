@@ -21,7 +21,7 @@ a step you have to do by hand, a change of behaviour that affects stored data, a
 to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
 under *Before you update*. A release without that heading needs nothing from you.
 
-## Unreleased
+## 0.2.2 (2026-12-11)
 
 ### Fixed
 
