@@ -215,9 +215,10 @@ otherwise 503. For Uptime Kuma or similar, add an HTTP monitor for
 
 ## Privacy
 
-leaveword writes no IP address to its database or its log. For the rate limit the server counts requests
-per address in memory, for as long as the window lasts (`RATE_LIMIT_WINDOW`, one hour by default), and
-forgets them. IPv6 addresses are counted per /64. Other components of your setup, such as a reverse proxy,
+leaveword writes no IP address to its database or its log. To limit abuse the server counts requests per
+address in memory: submissions for as long as the window lasts (`RATE_LIMIT_WINDOW`, one hour by default),
+sign-in and setup attempts for 15 minutes. An entry that has run out is dropped when the next request
+comes, not at the moment it runs out. Nothing of it survives a restart. IPv6 addresses are counted per /64. Other components of your setup, such as a reverse proxy,
 may log IP addresses, and your privacy statement has to cover that.
 
 ## Backup and restore
@@ -255,13 +256,16 @@ when you report a problem. An image that was not built from a version tag says `
 
 ```sh
 git fetch --tags
-git checkout v0.3.0              # the version you want, not the main branch
-VERSION=0.3.0 docker compose up -d --build
+git checkout v0.3.1              # the version you want, not the main branch
+VERSION=0.3.1 docker compose up -d --build
 ```
 
 Say the version twice: the first line chooses what is built, the second what the dashboard shows at the
-bottom. Without `VERSION` the program says `dev`. Put `VERSION=0.3.0` into `.env` instead to not type it
+bottom. Without `VERSION` the program says `dev`. Put `VERSION=0.3.1` into `.env` instead to not type it
 each time. The main branch is the work in progress, not a release.
+
+The compose files hand `VERSION` on from 0.3.1. Before that, build with
+`docker compose build --build-arg VERSION=0.3.0` and start with `docker compose up -d`.
 
 Make a backup first. The database is migrated when the server starts, an older version refuses a
 newer database, and there is no way back. The [changelog](../CHANGELOG.md) lists what you have to do
