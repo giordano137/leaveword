@@ -31,7 +31,9 @@ Readers need no account, and the email address is optional.
 
 ## Privacy and security
 
-- leaveword stores no IP addresses. Other parts of your setup, such as a reverse proxy, may log them.
+- leaveword writes no IP address to its database or its log. For the rate limit it counts requests per
+  address in memory, for as long as the window lasts (one hour by default), and forgets them. Other parts
+  of your setup, such as a reverse proxy, may log them.
 - No cookies for readers, no third-party requests, no analytics. The page that embeds the form does
   load the script from your server.
 - Spam protection without CAPTCHA: rate limit, trap field and a signed time stamp.

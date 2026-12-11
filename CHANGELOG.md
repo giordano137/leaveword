@@ -23,6 +23,13 @@ under *Before you update*. A release without that heading needs nothing from you
 
 ## Unreleased
 
+### Changed
+
+- The widget says exactly what it does with the IP address: not stored, only counted briefly in memory
+  for the rate limit. Nothing changed in what the server does. If you keep a copy of `widget.js` on your
+  own site, take the new one. The same goes for what your privacy statement says about the widget, see the
+  Privacy section of `docs/self-hosting.md`.
+
 ### Fixed
 
 - The compose files hand `VERSION` on to the build, so that a server built from the source shows its

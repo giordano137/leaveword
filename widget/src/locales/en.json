@@ -28,7 +28,7 @@
   "sentEmail": "Email",
   "sentPage": "Page",
   "sentIp": "IP address",
-  "sentIpValue": "not stored",
+  "sentIpValue": "not stored, only counted briefly in memory",
   "empty": "nothing yet",
   "thanksTitle": "Thank you!",
   "thanks": "Your message has arrived.",

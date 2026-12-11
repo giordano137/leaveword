@@ -28,7 +28,7 @@
   "sentEmail": "E-Mail",
   "sentPage": "Seite",
   "sentIp": "IP-Adresse",
-  "sentIpValue": "wird nicht gespeichert",
+  "sentIpValue": "nicht gespeichert, nur kurz zum Zählen im Speicher",
   "empty": "noch nichts",
   "thanksTitle": "Vielen Dank!",
   "thanks": "Ihre Nachricht ist angekommen.",
