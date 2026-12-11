@@ -11,7 +11,7 @@
   let { item, formId, api, access, back, previous, next, changed, move, gone, say, fail }: {
     item: Item; formId: string; api: Admin; access: Access;
     back: () => void; previous: (() => void) | undefined; next: (() => void) | undefined;
-    changed: (next: Item) => void; move: (change: ItemChange, text: string) => void; gone: () => void;
+    changed: (next: Item) => void; move: (change: ItemChange, text: string) => void; gone: (id: number) => void;
     say: (message: string) => void; fail: (error: unknown) => void;
   } = $props();
 
@@ -37,7 +37,7 @@
     confirmBox?.close();
     try {
       await api.deleteItem(formId, item.id);
-      gone();
+      gone(item.id);
     } catch (e) {
       fail(e);
     }
@@ -82,7 +82,7 @@
         <dt>{t("received")}</dt><dd>{day.format(new Date(item.createdAt))}</dd>
       </dl>
       {#if handles}
-        <Note {item} {formId} {api} {changed} />
+        <Note {item} {formId} {api} {changed} {say} />
       {:else if item.note}
         <p class="dim">{t("note")}</p>
         <LightText source={item.note} />

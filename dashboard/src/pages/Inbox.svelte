@@ -266,7 +266,7 @@
           next={index < items.length - 1 ? () => step(1) : undefined}
           changed={(next) => (items = items.map((s) => (s.id === next.id ? next : s)))}
           move={(change, text) => move(current, change, text)}
-          gone={() => { remove(current.id, ""); changed(); }}
+          gone={(id) => { remove(id, ""); changed(); }}
           say={(message) => (status = message)}
           {fail}
         />
