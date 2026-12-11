@@ -1,6 +1,10 @@
 services:
   leaveword:
-    build: .
+    build:
+      context: .
+      # Shown in the dashboard. Without it the program says "dev".
+      args:
+        VERSION: ${VERSION:-dev}
     restart: unless-stopped
     # Bound to this machine only. Put a reverse proxy with HTTPS in front.
     ports:
