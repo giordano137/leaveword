@@ -21,6 +21,13 @@ a step you have to do by hand, a change of behaviour that affects stored data, a
 to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
 under *Before you update*. A release without that heading needs nothing from you.
 
+## Unreleased
+
+### Fixed
+
+- **Security:** built with Go 1.27.5. Go 1.27.4 has known vulnerabilities in its standard library, in
+  parts the server uses to send the webhook and to read JSON.
+
 ## 0.2.1 (2026-12-10)
 
 ### Fixed
