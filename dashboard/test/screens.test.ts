@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isAuth, screenFor, screenFromHash } from "../src/lib/screens.ts";
+import { formOf, isAuth, screenFor, screenFromHash } from "../src/lib/screens.ts";
 
 test("only known screens are drawn", () => {
   assert.equal(screenFromHash("#setup"), "setup");
@@ -25,4 +25,12 @@ test("the server decides which screens can be seen", () => {
   assert.equal(screenFor({ next: "add_key" }, "account"), "addkey");
   assert.equal(screenFor({ account: {} }, "login"), "forms");
   assert.equal(screenFor({ account: {} }, "account"), "account");
+});
+
+test("a form has an address for each of its parts", () => {
+  assert.equal(screenFromHash("#form/abc/design"), "form/abc/design");
+  assert.equal(screenFromHash("#form/abc/other"), "forms");
+  assert.deepEqual(formOf("form/abc"), { id: "abc", part: "inbox" });
+  assert.deepEqual(formOf("form/abc/settings"), { id: "abc", part: "settings" });
+  assert.equal(formOf("accounts"), null);
 });

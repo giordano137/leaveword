@@ -290,5 +290,8 @@
   "passkeyAlone": "Sign in with a passkey alone",
   "passkeyAloneHelp": "With this on, a passkey of this account signs you in without the password. Whoever can unlock the device gets in, and with a passkey that syncs through a cloud account, so does whoever takes over that account. Off, a key is only the second step after the password.",
   "passkeyHint": "Only works for accounts that turned it on under My account.",
-  "passkeyRefused": "The passkey was not accepted. Signing in with a passkey alone has to be turned on under My account. Until then, sign in with email and password."
+  "passkeyRefused": "The passkey was not accepted. Signing in with a passkey alone has to be turned on under My account. Until then, sign in with email and password.",
+  "switchForm": "Switch form",
+  "allForms": "All forms",
+  "formNav": "Form"
 }

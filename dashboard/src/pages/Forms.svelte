@@ -4,7 +4,9 @@
   import { codeOf, errorText } from "../lib/errors.ts";
   import { settings, t } from "../lib/settings.svelte.ts";
 
-  let { api, staff, open }: { api: Admin; staff: boolean; open: (id: string) => void } = $props();
+  let { api, staff, open, creating = $bindable(false) }: {
+    api: Admin; staff: boolean; open: (id: string, part?: "settings") => void; creating?: boolean;
+  } = $props();
 
   let list = $state.raw<FormInfo[] | null>(null);
   let error = $state("");
@@ -22,6 +24,16 @@
   }
   void load();
 
+  // Asked for from the sidebar.
+  $effect(() => {
+    if (!creating || !dialog) return;
+    creating = false;
+    if (staff) {
+      problem = "";
+      dialog.showModal();
+    }
+  });
+
   async function create(event: SubmitEvent) {
     event.preventDefault();
     const data = new FormData(event.currentTarget as HTMLFormElement);
@@ -36,7 +48,7 @@
       const made = await api.createForm(String(data.get("name")), [website]);
       dialog?.close();
       // Its page shows the code to embed first.
-      open(made.id);
+      open(made.id, "settings");
     } catch (e) {
       problem = errorText(codeOf(e));
     }
@@ -57,7 +69,8 @@
   <p class="dim" role="status">{t("loading")}</p>
 {:else}
   {#each list as form (form.id)}
-    <button class="slip form" onclick={() => open(form.id)}>
+    <!-- A form with nothing to read yet starts with the code to embed. -->
+    <button class="slip form" onclick={() => open(form.id, !form.open && !form.latest && form.access === "manage" ? "settings" : undefined)}>
       <span class="main">
         <strong>{form.name}</strong>
         <span class="dim">{form.origins.join(", ")}</span>
