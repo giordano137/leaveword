@@ -1,12 +1,15 @@
 <script lang="ts">
-  import type { FormInfo, Role } from "../lib/admin.ts";
+  import type { Box, FormInfo, Role } from "../lib/admin.ts";
+  import { view } from "../lib/inbox.svelte.ts";
   import type { FormPart, Screen } from "../lib/screens.ts";
   import { t } from "../lib/settings.svelte.ts";
   import type { Key } from "../lib/text.ts";
   import AccountMenu from "./AccountMenu.svelte";
+  import Icon, { type IconName } from "./Icon.svelte";
   import Logo from "./Logo.svelte";
 
-  let { forms, current, part, account, go, create, signOut }: {
+  let { forms, current, part, account, version, go, create, signOut }: {
+    version: string | undefined;
     forms: FormInfo[];
     /** The open form, or the one that was open last. */
     current: FormInfo | undefined;
@@ -18,16 +21,18 @@
     signOut: () => void;
   } = $props();
 
-  const parts: [FormPart, Key, string][] = [
-    ["inbox", "inbox", "M4 13h4l1.5 3h5L16 13h4M4 13l3-8h10l3 8v6H4z"],
-    ["design", "design", "M4 20l1-4L16 5l3 3L8 19z"],
-    ["settings", "settingsTab", "M4 8h10M18 8h2M4 16h2M10 16h10M18 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM10 16a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"],
-  ];
+  const boxes: [Box, Key, IconName][] = [["open", "open", "open"], ["done", "doneBox", "done"], ["starred", "starredBox", "starred"], ["spam", "spamBox", "spam"]];
   // Only whoever manages a form sees its design and settings. Hiding is a courtesy, the server refuses others.
-  const shown = $derived(current?.access === "manage" ? parts : parts.slice(0, 1));
+  const manage = $derived(current?.access === "manage");
+
+  function show(box: Box) {
+    view.box = box;
+    go(`form/${current!.id}`);
+  }
   let menu: HTMLElement | undefined = $state();
 
   function pick(screen: Screen) {
+    view.box = "open";
     menu?.hidePopover();
     go(screen);
   }
@@ -40,7 +45,7 @@
     <button class="switcher" popovertarget="form-menu">
       <span class="tile" aria-hidden="true">{current.name.slice(0, 1).toUpperCase()}</span>
       <span class="id"><strong>{current.name}</strong><small>{t("switchForm")}</small></span>
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4" /></svg>
+      <span class="chevron"><Icon name="choose" size={16} /></span>
     </button>
     <div id="form-menu" class="menu" popover bind:this={menu}>
       {#each forms as form (form.id)}
@@ -54,11 +59,17 @@
     </div>
 
     <nav aria-label={t("formNav")}>
-      {#each shown as [value, label, path] (value)}
-        <button aria-current={part === value ? "page" : undefined} onclick={() => go(value === "inbox" ? `form/${current.id}` : `form/${current.id}/${value}`)}>
-          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d={path} /></svg>{t(label)}
+      {#each boxes as [box, label, icon] (box)}
+        <button aria-current={part === "inbox" && view.box === box ? "page" : undefined} onclick={() => show(box)}>
+          <Icon name={icon} />{t(label)}
+          {#if box === "open" && current.open}<span class="n">{current.open}</span>{/if}
         </button>
       {/each}
+      {#if manage}
+        <hr />
+        <button aria-current={part === "design" ? "page" : undefined} onclick={() => go(`form/${current.id}/design`)}><Icon name="design" />{t("design")}</button>
+        <button aria-current={part === "settings" ? "page" : undefined} onclick={() => go(`form/${current.id}/settings`)}><Icon name="settings" />{t("settingsTab")}</button>
+      {/if}
     </nav>
   {:else}
     <nav aria-label={t("formNav")}><button aria-current="page" onclick={() => go("forms")}>{t("allForms")}</button></nav>
@@ -69,16 +80,18 @@
       <AccountMenu account={{ ...account, pendingRequests: 0 }} open={(next) => (next === "signout" ? signOut() : go(next))} />
     </div>
   {/if}
+  {#if version}<p class="version">leaveword {version}</p>{/if}
 </div>
 
 <style>
   .side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; height: 100dvh; padding: 16px 12px; overflow-y: auto; }
   button { border: 0; background: none; text-align: left; }
-  svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 14px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
   .switcher { display: flex; align-items: center; gap: 9px; width: 100%; margin-bottom: 10px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); box-shadow: var(--near); }
   .switcher:hover { border-color: color-mix(in oklab, var(--petrol) 55%, transparent); }
-  .switcher svg { color: var(--dim); }
+  .chevron { display: inline-flex; color: var(--dim); }
+  .n { margin-left: auto; color: var(--dim); font-size: 12.500px; font-weight: 400; }
+  .version { margin: 8px 6px 0; color: var(--dim); font-size: 12.500px; }
   .tile { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--petrol); color: var(--on-petrol); font-size: 13px; font-weight: 700; }
   .id { display: grid; flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
   .id strong { font-size: 13.5px; }
@@ -100,6 +113,7 @@
     .side { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; height: auto; overflow: visible; padding: 12px 16px 0; }
     .brand { flex: 1; padding: 0; }
     .account { order: 1; margin: 0; padding: 0; }
+    .version, nav hr { display: none; }
     .switcher { order: 2; margin: 6px 0 0; }
     nav { order: 3; display: flex; width: 100%; overflow-x: auto; padding-block: 4px; }
     .menu { inset: 118px 16px auto 16px; width: auto; }

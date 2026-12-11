@@ -7,12 +7,13 @@
   import FormSettings from "./FormSettings.svelte";
   import Inbox from "./Inbox.svelte";
 
-  let { id, part, api, back, changed, signOut }: {
+  let { id, part, api, back, changed, openSettings, signOut }: {
     id: string;
     part: FormPart;
     api: Admin;
     back: () => void;
     changed: () => void;
+    openSettings: () => void;
     signOut: () => void;
   } = $props();
 
@@ -39,14 +40,16 @@
 {:else if form === null}
   <p class="dim">{t("empty")}</p>
 {:else}
-  <h1>{form.name}</h1>
-  <div class="dim origins">{form.origins.join(", ")}</div>
   {#if part === "inbox" || !manage}
-    <Inbox formId={form.id} {api} access={form.access} {signOut} />
-  {:else if part === "design"}
-    <Design formId={form.id} {api} {signOut} />
+    <Inbox {form} {api} {changed} openSettings={openSettings} {signOut} />
   {:else}
-    <FormSettings {form} {api} {signOut} saved={(next) => { form = next; changed(); }} gone={back} />
+    <h1>{form.name}</h1>
+    <div class="dim origins">{form.origins.join(", ")}</div>
+    {#if part === "design"}
+      <Design formId={form.id} {api} {signOut} />
+    {:else}
+      <FormSettings {form} {api} {signOut} saved={(next) => { form = next; changed(); }} gone={back} />
+    {/if}
   {/if}
 {/if}
 

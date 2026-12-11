@@ -2,6 +2,7 @@
 :root {
   color-scheme: light dark;
   /* The desk: what everything else lies on. */
+  --paper-near: light-dark(oklch(0.975 0.005 215), oklch(0.215 0.015 225));
   --paper: light-dark(oklch(0.925 0.016 215), oklch(0.15 0.014 225));
   --sheet: light-dark(oklch(0.995 0.003 215), oklch(0.24 0.024 225));
   --ink: light-dark(oklch(0.27 0.045 230), oklch(0.94 0.01 215));
