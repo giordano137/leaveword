@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Role } from "../lib/admin.ts";
   import { isStaff } from "../lib/roles.ts";
-  import { setLanguage, setTheme, settings, t, type Theme } from "../lib/settings.svelte.ts";
+  import { setLanguage, setShortcuts, setTheme, settings, t, type Theme } from "../lib/settings.svelte.ts";
   import { initials, locales, type Key, type Language } from "../lib/text.ts";
 
   type Account = { name: string; email: string; role: Role; pendingRequests: number };
@@ -65,6 +65,11 @@
   </fieldset>
 
   <div class="group">
+    <label class="keys"><input type="checkbox" checked={settings.shortcuts} onchange={(e) => setShortcuts(e.currentTarget.checked)} />{t("shortcuts")}</label>
+    <p class="keyhelp">{t("shortcutsHelp")}</p>
+  </div>
+
+  <div class="group">
     <button class="item" onclick={() => go("signout")}>{t("signOut")}</button>
   </div>
 </div>
@@ -105,6 +110,8 @@
   legend { float: left; width: 100%; padding: 2px 12px 6px; font-size: 13px; color: var(--dim); }
   .item { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 42px; padding: 6px 12px; text-align: left; border: 0; border-radius: 10px; background: none; }
   .item:hover { background: var(--wash); }
+  .keys { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px 2px; font-size: 15px; font-weight: 400; }
+  .keyhelp { margin: 0 12px 6px; font-size: 13px; color: var(--dim); }
   .count { min-width: 22px; padding: 0 7px; text-align: center; font-size: 13px; font-weight: 700; border-radius: 99px; background: var(--new); color: var(--on-new); }
   .switch { clear: both; display: flex; gap: 4px; padding: 3px; margin: 0 6px 4px; border-radius: 12px; background: var(--paper); }
   .switch button { flex: 1; min-height: 34px; border: 0; border-radius: 9px; background: none; font-size: 14px; color: var(--dim); }

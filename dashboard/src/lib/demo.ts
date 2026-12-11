@@ -51,7 +51,11 @@ export const demo: Admin = {
   },
   discardDraft: async () => { designState = { published: designState.published, version: designState.version + 1 }; },
   publishDesign: async () => { designState = { published: designState.draft ?? designState.published, version: designState.version + 1 }; },
-  forms: async () => structuredClone(await sampleForms()),
+  // The counts follow what was moved, as the server would.
+  forms: async () => {
+    const counts = new Map((await listForms()).map((f) => [f.id, { open: f.open, unread: f.unread }]));
+    return structuredClone((await sampleForms()).map((f) => ({ ...f, ...counts.get(f.id) })));
+  },
   createForm: async (name, origins) => {
     const form: FormInfo = { id: "new" + Date.now(), name, origins, retentionMonths: 0, version: 0, page: false, slug: "", imprintUrl: "", privacyUrl: "", access: "manage", open: 0, unread: 0 };
     (await sampleForms()).push(form);
@@ -70,10 +74,9 @@ export const demo: Admin = {
   },
   pages: async (formId) => (await listForms()).find((f) => f.id === formId)?.pages ?? [],
   markRead: async (_, id) => { await updateSubmission(id, { unread: false }); },
-  change: async (formId, id, change) => {
-    await updateSubmission(id, change);
-    const all = await listSubmissions(formId, { box: change.spam ? "spam" : change.done ? "done" : "open", intent: "", page: "", search: "" });
-    return { ...asItem(all.items.find((s) => s.id === id) ?? all.items[0]!), ...change, noteVersion: (change.noteVersion ?? 0) + (change.note === undefined ? 0 : 1) };
+  change: async (_, id, change) => {
+    const found = await updateSubmission(id, change);
+    return { ...asItem(found!), noteVersion: (change.noteVersion ?? 0) + (change.note === undefined ? 0 : 1) };
   },
   deleteItem: async (_, id) => { await deleteSubmission(id); },
   state: async () => ({ account: { name: "Demo Person", email: "demo@example.org", role: "owner" }, minPassword: 12, version: "dev" }),

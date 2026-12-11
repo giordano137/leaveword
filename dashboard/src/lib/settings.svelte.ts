@@ -12,8 +12,11 @@ function write(name: string, value: string) {
 
 const savedTheme = read("theme");
 const savedLanguage = read("language");
+const savedKeys = read("shortcuts");
 
 export const settings = $state({
+  // Single keys can get in the way of speech input, so they can be turned off (WCAG 2.1.4).
+  shortcuts: savedKeys !== "off",
   theme: (savedTheme === "light" || savedTheme === "dark" ? savedTheme : "system") as Theme,
   language: (savedLanguage && savedLanguage in locales ? savedLanguage : pickLanguage(navigator.languages)) as Language,
 });
@@ -32,6 +35,11 @@ export function setLanguage(language: Language) {
   settings.language = language;
   write("language", language);
   apply();
+}
+
+export function setShortcuts(on: boolean) {
+  settings.shortcuts = on;
+  write("shortcuts", on ? "on" : "off");
 }
 
 export function apply() {

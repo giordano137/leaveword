@@ -1,7 +1,8 @@
 <script lang="ts">
   import Icon, { type IconName } from "../components/Icon.svelte";
   import Menu from "../components/Menu.svelte";
-  import type { Admin, Filter, FormInfo, Item } from "../lib/admin.ts";
+  import type { Admin, Box, Filter, FormInfo, Item, ItemChange } from "../lib/admin.ts";
+  import { belongs, moveTo, reverse, shortcut } from "../lib/boxes.ts";
   import { codeOf, errorText } from "../lib/errors.ts";
   import { view } from "../lib/inbox.svelte.ts";
   import { pageName } from "../lib/pageName.ts";
@@ -28,6 +29,10 @@
   let error = $state("");
   // Answers can arrive out of order while someone types. Only the newest counts.
   let latest = 0;
+  // What can still be taken back, for a few seconds.
+  let undo = $state.raw<{ text: string; run: () => void } | null>(null);
+  let forget: ReturnType<typeof setTimeout>;
+  let search: HTMLInputElement;
 
   const index = $derived(items.findIndex((s) => s.id === selected));
   const current = $derived(items[index]);
@@ -100,6 +105,81 @@
     if (next) choose(next);
   }
 
+  const moved: Record<Box, Key> = { open: "reopen", done: "markDone", starred: "starredBox", spam: "isSpam" };
+
+  function offer(text: string, run: () => void) {
+    clearTimeout(forget);
+    undo = { text, run: () => { undo = null; run(); } };
+    forget = setTimeout(() => (undo = null), 6000);
+  }
+
+  // Every move goes through here, from a button, a key or a drop.
+  async function move(item: Item, change: ItemChange, text: string) {
+    // The box and the place may be others by the time the answer is here.
+    const box = view.box;
+    try {
+      const next = { ...(await api.change(form.id, item.id, change)), unread: item.unread };
+      changed();
+      if (box !== view.box) return;
+      if (belongs(next, box)) {
+        items = items.map((s) => (s.id === next.id ? next : s));
+        return;
+      }
+      remove(next.id, "");
+      offer(text, () => void restore(next, reverse(item, change), box));
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function restore(item: Item, back: ItemChange, box: Box) {
+    try {
+      const next = { ...(await api.change(form.id, item.id, back)), unread: item.unread };
+      changed();
+      if (box !== view.box || !belongs(next, box)) return;
+      // The list is newest first, by ID.
+      items = [...items.filter((s) => s.id !== next.id), next].sort((a, b) => b.id - a.id);
+      selected = next.id;
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  const may = $derived(form.access !== "read");
+  const toggleDone = (item: Item) => move(item, { done: !item.done }, t(item.done ? "reopen" : "markDone"));
+  const toggleStar = (item: Item) => move(item, { starred: !item.starred }, t("highlight"));
+
+  $effect(() => {
+    view.drop = (box) => {
+      const item = items.find((s) => s.id === view.dragged);
+      view.dragged = null;
+      if (item) void move(item, moveTo[box], t(moved[box]));
+    };
+    return () => { view.drop = null; view.dragged = null; clearTimeout(forget); };
+  });
+
+  function startDrag(event: DragEvent, item: Item) {
+    // Only the number: the text of a stranger does not travel to other windows.
+    event.dataTransfer!.setData("text/plain", String(item.id));
+    event.dataTransfer!.effectAllowed = "move";
+    view.dragged = item.id;
+  }
+
+  function press(event: KeyboardEvent) {
+    if (!settings.shortcuts || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+    const target = event.target as Element;
+    // Not while someone types, and not behind an open dialog or menu.
+    if (target.closest("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open], :popover-open")) return;
+    const wanted = shortcut(event.key);
+    if (wanted === "search") search.focus();
+    else if (wanted === "next") step(1);
+    else if (wanted === "previous") step(-1);
+    else if (wanted === "done" && may && current && !current.spam) void toggleDone(current);
+    else if (wanted === "star" && may && current) void toggleStar(current);
+    else return;
+    event.preventDefault();
+  }
+
   function remove(id: number, message: string) {
     const at = items.findIndex((s) => s.id === id);
     if (selected === id) selected = (items[at + 1] ?? items[at - 1])?.id ?? null;
@@ -109,11 +189,13 @@
   }
 </script>
 
+<svelte:window onkeydown={press} />
+
 <div class="inbox" class:reading={reading && current}>
   <section class="list" aria-label={t(boxes[view.box]!)}>
     <h1>{t(boxes[view.box]!)}</h1>
     <div class="tools">
-      <input type="search" placeholder={t("search")} aria-label={t("search")} maxlength="200" bind:value={filter.search} />
+      <input bind:this={search} type="search" placeholder={t("search")} aria-label={t("search")} maxlength="200" bind:value={filter.search} />
       <Menu id="filter-menu" label={t("filter")}>
         {#snippet button()}
           <Icon name={isIntent(filter.intent) ? filter.intent : "filter"} />
@@ -141,7 +223,11 @@
     <ul>
       {#each items as item (item.id)}
         <li>
-          <button class="row" class:unread={item.unread} aria-current={item.id === selected ? "true" : undefined} onclick={() => choose(item)}>
+          <!-- Not a button element: Firefox does not drag those. -->
+          <div class="row" role="button" tabindex="0" class:unread={item.unread} class:dragged={view.dragged === item.id}
+            aria-current={item.id === selected ? "true" : undefined} draggable={may} onclick={() => choose(item)}
+            onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(item); } }}
+            ondragstart={(e) => startDrag(e, item)} ondragend={() => (view.dragged = null)}>
             <span class="line">
               {#if isIntent(item.intent)}<span class="kind"><Icon name={item.intent} size={15} /></span>{/if}
               <span class="page">{pageName(item.page, t("homePage"))}</span>
@@ -151,7 +237,7 @@
             <!-- What a sender wrote is always shown as text, never as HTML. -->
             <span class="message">{item.message}</span>
             {#if item.unread}<span class="sr">{t("unread")}</span>{/if}
-          </button>
+          </div>
         </li>
       {/each}
     </ul>
@@ -161,6 +247,10 @@
       <button class="more" onclick={() => load(items[items.length - 1]?.id ?? 0)}>{t("more")}</button>
     {/if}
     <p class="status dim" role="status">{status}</p>
+    <!-- Always there, so that what appears in it is announced. -->
+    <div role="status">
+      {#if undo}<div class="toast">{undo.text}<button onclick={undo.run}>{t("undo")}</button></div>{/if}
+    </div>
   </section>
 
   <div class="detail">
@@ -174,8 +264,9 @@
           back={() => (reading = false)}
           previous={index > 0 ? () => step(-1) : undefined}
           next={index < items.length - 1 ? () => step(1) : undefined}
-          changed={(next) => (view.box === "starred" && !next.starred ? remove(next.id, "") : (items = items.map((s) => (s.id === next.id ? next : s))))}
-          gone={(message) => { remove(current.id, message); changed(); }}
+          changed={(next) => (items = items.map((s) => (s.id === next.id ? next : s)))}
+          move={(change, text) => move(current, change, text)}
+          gone={() => { remove(current.id, ""); changed(); }}
           say={(message) => (status = message)}
           {fail}
         />
@@ -207,11 +298,15 @@
   .on { width: 7px; height: 7px; border-radius: 50%; background: var(--petrol); }
   .hint { margin: 0 6px 8px; font-size: 14px; }
   ul { margin: 0; padding: 0; list-style: none; }
-  .row { position: relative; display: block; width: 100%; padding: 10px 12px 10px 24px; text-align: left; border: 0; border-radius: 10px; background: none; }
+  .row { cursor: pointer; user-select: none; -webkit-user-select: none; position: relative; display: block; width: 100%; padding: 10px 12px 10px 24px; text-align: left; border: 0; border-radius: 10px; background: none; }
   .row:hover { background: var(--wash); }
   .row[aria-current] { background: var(--raised); box-shadow: var(--near); }
   .row.unread::before { content: ""; position: absolute; left: 9px; top: 18px; width: 8px; height: 8px; border-radius: 50%; background: var(--new); }
   .row:focus-visible { outline-offset: -3px; }
+  .row[draggable="true"] { -webkit-user-drag: element; }
+  .row.dragged { opacity: 0.45; }
+  .toast { position: fixed; z-index: 3; left: 50%; bottom: 20px; translate: -50% 0; display: flex; align-items: center; gap: 16px; padding: 9px 16px; white-space: nowrap; border-radius: 10px; background: var(--ink); color: var(--paper-near); box-shadow: var(--far); }
+  .toast button { padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: inherit; font-weight: 700; text-decoration: underline; }
   .line { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 12.500px; }
   .kind { display: inline-flex; color: var(--petrol); }
   .page { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

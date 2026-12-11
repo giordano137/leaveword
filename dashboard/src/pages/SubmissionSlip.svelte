@@ -8,10 +8,10 @@
   import { settings, t } from "../lib/settings.svelte.ts";
   import type { Key } from "../lib/text.ts";
 
-  let { item, formId, api, access, back, previous, next, changed, gone, say, fail }: {
+  let { item, formId, api, access, back, previous, next, changed, move, gone, say, fail }: {
     item: Item; formId: string; api: Admin; access: Access;
     back: () => void; previous: (() => void) | undefined; next: (() => void) | undefined;
-    changed: (next: Item) => void; gone: (message: string) => void;
+    changed: (next: Item) => void; move: (change: ItemChange, text: string) => void; gone: () => void;
     say: (message: string) => void; fail: (error: unknown) => void;
   } = $props();
 
@@ -23,27 +23,6 @@
   const handles = $derived(access !== "read");
   let confirmBox: HTMLDialogElement | undefined = $state();
   let noteError = $state("");
-
-  async function apply(change: ItemChange): Promise<boolean> {
-    try {
-      const next = await api.change(formId, item.id, change);
-      // It may just have been marked read.
-      changed({ ...next, unread: item.unread });
-      return true;
-    } catch (e) {
-      fail(e);
-      return false;
-    }
-  }
-
-  async function move(change: ItemChange, message: string) {
-    try {
-      await api.change(formId, item.id, change);
-      gone(message);
-    } catch (e) {
-      fail(e);
-    }
-  }
 
   async function saveNote(field: HTMLTextAreaElement) {
     noteError = "";
@@ -70,7 +49,7 @@
     confirmBox?.close();
     try {
       await api.deleteItem(formId, item.id);
-      gone("");
+      gone();
     } catch (e) {
       fail(e);
     }
@@ -83,7 +62,7 @@
     <button class="tool" aria-label={t("previous")} title={t("previous")} disabled={!previous} onclick={previous}><Icon name="up" /></button>
     <button class="tool" aria-label={t("next")} title={t("next")} disabled={!next} onclick={next}><Icon name="down" /></button>
     <span class="space"></span>
-    <button class="tool" disabled={!handles} aria-pressed={item.starred} aria-label={t("highlight")} title={t("highlight")} onclick={() => apply({ starred: !item.starred })}>
+    <button class="tool" disabled={!handles} aria-pressed={item.starred} aria-label={t("highlight")} title={t("highlight")} onclick={() => move({ starred: !item.starred }, t("highlight"))}>
       <Icon name="starred" size={20} filled={item.starred} />
     </button>
     {#if handles && !item.spam}

@@ -22,6 +22,7 @@ export async function listSubmissions(formId: string, filter: Filter, after: num
 export async function updateSubmission(id: number, change: Partial<Pick<Submission, "unread" | "done" | "spam" | "starred" | "note">>) {
   const found = submissions.find((s) => s.id === id);
   if (found) Object.assign(found, change);
+  return found && copy(found);
 }
 
 export async function deleteSubmission(id: number) {
