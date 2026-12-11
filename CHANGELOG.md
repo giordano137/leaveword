@@ -21,6 +21,13 @@ a step you have to do by hand, a change of behaviour that affects stored data, a
 to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
 under *Before you update*. A release without that heading needs nothing from you.
 
+## Unreleased
+
+### Fixed
+
+- After saving the settings of a form, its design and settings stayed reachable only after reloading
+  the page.
+
 ## 0.2.2 (2026-12-11)
 
 ### Fixed

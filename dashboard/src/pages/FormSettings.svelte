@@ -128,7 +128,8 @@
       page = next.page;
       [slug, imprintUrl, privacyUrl] = [next.slug, next.imprintUrl, next.privacyUrl];
       affected = 0;
-      saved({ ...form, ...next, open: form.open });
+      // The answer carries no counts, they stay as the list gave them.
+      saved({ ...form, ...next, open: form.open, unread: form.unread });
       status = t("saved");
     } catch (e) {
       fail(e);
