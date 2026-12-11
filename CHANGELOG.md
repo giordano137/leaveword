@@ -21,7 +21,9 @@ a step you have to do by hand, a change of behaviour that affects stored data, a
 to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
 under *Before you update*. A release without that heading needs nothing from you.
 
-## Unreleased
+## 0.3.1 (2026-12-12)
+
+Database schema: 11, as before. The API `v1` is unchanged, the widget only in one line of text.
 
 ### Changed
 
@@ -29,11 +31,23 @@ under *Before you update*. A release without that heading needs nothing from you
   for the rate limit. Nothing changed in what the server does. If you keep a copy of `widget.js` on your
   own site, take the new one. The same goes for what your privacy statement says about the widget, see the
   Privacy section of `docs/self-hosting.md`.
+- The guide names every place where addresses are held in memory: the sign-in and setup limiters too, for
+  15 minutes, not only the one for submissions.
 
 ### Fixed
 
+- A note that could not be saved is not lost: the dashboard says so, keeps the text for the visit, shows
+  it again with the submission and tries once more. After a conflict with someone else's change it stays
+  until the page is loaded again, and the text can be copied.
+- Deleting a submission removes the row that was asked for, also when another one was chosen meanwhile.
+- A saved note no longer shows the submission as read when the server does not know it.
+- A form opened from the form list starts in "Open", not in the box that was shown last.
+- The sidebar shows what the page shows: no accounts outline for a member, and design and settings are
+  not highlighted for someone who cannot manage the form.
+- Copying the code of two forms one after the other keeps its confirmation.
 - The compose files hand `VERSION` on to the build, so that a server built from the source shows its
-  version and not `dev`. How to set it is in the update section of `docs/self-hosting.md`.
+  version and not `dev`. How to set it is in the update section of `docs/self-hosting.md`. Before 0.3.1,
+  build with `docker compose build --build-arg VERSION=0.3.0`.
 
 ## 0.3.0 (2026-12-11)
 
