@@ -290,5 +290,8 @@
   "passkeyAlone": "Mit einem Passkey allein anmelden",
   "passkeyAloneHelp": "Eingeschaltet meldet ein Passkey dieses Kontos ohne das Passwort an. Wer das Gerät entsperren kann, kommt hinein, und bei einem Passkey, der über ein Cloud-Konto synchronisiert wird, auch wer dieses Konto übernimmt. Ausgeschaltet ist der Schlüssel nur der zweite Schritt nach dem Passwort.",
   "passkeyHint": "Geht nur für Konten, die es unter „Mein Konto“ eingeschaltet haben.",
-  "passkeyRefused": "Der Passkey wurde nicht angenommen. Die Anmeldung nur mit Passkey muss unter „Mein Konto“ eingeschaltet sein. Bis dahin melde dich mit E-Mail und Passwort an."
+  "passkeyRefused": "Der Passkey wurde nicht angenommen. Die Anmeldung nur mit Passkey muss unter „Mein Konto“ eingeschaltet sein. Bis dahin melde dich mit E-Mail und Passwort an.",
+  "switchForm": "Formular wechseln",
+  "allForms": "Alle Formulare",
+  "formNav": "Formular"
 }

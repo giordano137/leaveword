@@ -4,6 +4,14 @@ export const pages = ["forms", "account", "accounts"] as const;
 export type Page = (typeof pages)[number];
 export type Screen = AuthScreen | Page | `form/${string}` | `invite/${string}`;
 
+export type FormPart = "inbox" | "design" | "settings";
+
+/** The form and the part of it that a screen names, null for every other screen. */
+export function formOf(screen: Screen): { id: string; part: FormPart } | null {
+  const [kind, id, part] = screen.split("/");
+  return kind === "form" && id ? { id, part: (part ?? "inbox") as FormPart } : null;
+}
+
 /** The token of an invitation or reset link. It stays behind "#", so no server sees it. */
 export const linkToken = (screen: Screen): string => (screen.startsWith("invite/") ? screen.slice(7) : "");
 
@@ -11,7 +19,7 @@ export const linkToken = (screen: Screen): string => (screen.startsWith("invite/
 // every right is checked by the server.
 export function screenFromHash(hash: string): Screen {
   const name = hash.replace(/^#/, "");
-  if (/^form\/[a-z0-9]+$/.test(name) || /^invite\/[A-Za-z0-9]+$/.test(name)) return name as Screen;
+  if (/^form\/[a-z0-9]+(\/(design|settings))?$/.test(name) || /^invite\/[A-Za-z0-9]+$/.test(name)) return name as Screen;
   return [...authScreens, ...pages].find((s) => s === name) ?? "forms";
 }
 

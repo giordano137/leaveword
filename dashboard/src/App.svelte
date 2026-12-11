@@ -1,16 +1,15 @@
 <script lang="ts">
   import Auth from "./auth/Auth.svelte";
-  import AccountMenu from "./components/AccountMenu.svelte";
   import Confirm from "./components/Confirm.svelte";
-  import Logo from "./components/Logo.svelte";
+  import Sidebar from "./components/Sidebar.svelte";
   import Account from "./pages/Account.svelte";
   import Accounts from "./pages/Accounts.svelte";
   import FormPage from "./pages/FormPage.svelte";
   import Forms from "./pages/Forms.svelte";
-  import { admin, onConfirm, type Admin, type State } from "./lib/admin.ts";
+  import { admin, onConfirm, type Admin, type FormInfo, type State } from "./lib/admin.ts";
   import { isStaff } from "./lib/roles.ts";
   import { errorText } from "./lib/errors.ts";
-  import { isAuth, linkToken, screenFor, screenFromHash, type Screen } from "./lib/screens.ts";
+  import { formOf, isAuth, linkToken, screenFor, screenFromHash, type Screen } from "./lib/screens.ts";
   import { apply, t } from "./lib/settings.svelte.ts";
 
   // In development there is no server: every screen is drawn from the address,
@@ -40,6 +39,27 @@
   );
 
   const screen = $derived<Screen>(codes.length ? "codes" : preview || !session ? wanted : screenFor(session, wanted));
+
+  // The sidebar names the forms. Loaded again whenever the screen changes, so a new, renamed or
+  // deleted form shows. A page that fails to load them says so itself.
+  let forms = $state.raw<FormInfo[]>([]);
+  let lastForm = $state("");
+  let creating = $state(false);
+  const open = $derived(formOf(screen));
+  const current = $derived(forms.find((f) => f.id === (open?.id ?? lastForm)) ?? forms[0]);
+
+  async function loadForms() {
+    try {
+      forms = await api.forms();
+    } catch {
+      forms = [];
+    }
+  }
+  $effect(() => {
+    if (!session?.account || isAuth(screen)) return;
+    if (open) lastForm = open.id;
+    void loadForms();
+  });
 
   async function refresh() {
     try {
@@ -98,29 +118,27 @@
   <Auth {screen} {go} {api} {codes} {done} email={session.account?.email ?? ""} minPassword={session.minPassword ?? 12}
     passkey={preview || (Boolean(session.passkey) && typeof PublicKeyCredential !== "undefined")} />
 {:else}
-  <header>
-    <button class="brand" onclick={() => go("forms")}><Logo />leaveword</button>
-    {#if session.account}
-      <AccountMenu account={{ ...session.account, pendingRequests: 0 }} open={(next) => (next === "signout" ? signOut() : go(next))} />
-    {/if}
-  </header>
+  <div class="frame">
+    <Sidebar {forms} {current} part={open?.part} account={session.account} {go}
+      create={() => { creating = true; go("forms"); }} {signOut} />
 
-  <main>
-    {#if session.secondFactorOff && !preview}<p class="warning">{t("secondFactorOff")}</p>{/if}
-    {#if screen === "account"}
-      <Account {api} {signOut} email={session.account?.email ?? ""} />
-    {:else if screen === "accounts" && session.account && isStaff(session.account.role)}
-      <Accounts {api} me={session.account.role} {signOut} />
-    {:else if screen.startsWith("form/")}
-      {#key screen}
-        <FormPage id={screen.slice(5)} {api} back={() => go("forms")} {signOut} />
-      {/key}
-    {:else}
-      <Forms {api} staff={isStaff(session.account?.role)} open={(id) => go(`form/${id}`)} />
-    {/if}
-    {#if preview}<p class="dim note">{t("mockData")}</p>{/if}
-    {#if session.version}<p class="dim note version">leaveword {session.version}</p>{/if}
-  </main>
+    <main>
+      {#if session.secondFactorOff && !preview}<p class="warning">{t("secondFactorOff")}</p>{/if}
+      {#if screen === "account"}
+        <Account {api} {signOut} email={session.account?.email ?? ""} />
+      {:else if screen === "accounts" && session.account && isStaff(session.account.role)}
+        <Accounts {api} me={session.account.role} {signOut} />
+      {:else if open}
+        {#key open.id}
+          <FormPage id={open.id} part={open.part} {api} back={() => go("forms")} changed={loadForms} {signOut} />
+        {/key}
+      {:else}
+        <Forms {api} staff={isStaff(session.account?.role)} bind:creating open={(id, part) => go(part ? `form/${id}/${part}` : `form/${id}`)} />
+      {/if}
+      {#if preview}<p class="dim note">{t("mockData")}</p>{/if}
+      {#if session.version}<p class="dim note version">leaveword {session.version}</p>{/if}
+    </main>
+  </div>
 {/if}
 
 {#if confirming}
@@ -131,12 +149,16 @@
 {/if}
 
 <style>
-  header, header + main { max-width: 760px; margin: 0 auto; padding-inline: 24px; }
-  header { display: flex; justify-content: space-between; align-items: center; padding-top: 20px; }
-  .brand { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; border-radius: 8px; background: none; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
-  header + main { padding-bottom: 80px; }
+  .frame { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+  main { width: 100%; max-width: 808px; margin: 0 auto; padding: 0 24px 80px; }
+  /* The design page needs room for the preview. */
+  main:has(:global(.studio)) { max-width: 1228px; }
   .note { margin-top: 48px; font-size: 14px; }
   .version { margin-top: 28px; font-size: 13px; }
   .message { display: grid; place-content: center; justify-items: center; gap: 12px; min-height: 100dvh; padding: 24px; }
   .warning { margin-top: 24px; padding: 10px 14px; border: 1px solid var(--new); border-radius: 12px; font-size: 15px; }
+  @media (max-width: 860px) {
+    .frame { display: block; }
+    main { padding-inline: 16px; }
+  }
 </style>
