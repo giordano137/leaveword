@@ -309,5 +309,7 @@
   "administration": "Administration",
   "invitations": "Invitations",
   "noInvitations": "No invitation is open.",
-  "inbox": "Inbox"
+  "inbox": "Inbox",
+  "write": "Write",
+  "noNote": "No note yet."
 }

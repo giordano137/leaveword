@@ -2,9 +2,9 @@
   import Icon from "../components/Icon.svelte";
   import LightText from "../components/LightText.svelte";
   import Menu from "../components/Menu.svelte";
+  import Note from "../components/Note.svelte";
   import type { Access, Admin, Item, ItemChange } from "../lib/admin.ts";
-  import { codeOf, errorText } from "../lib/errors.ts";
-  import { pageName } from "../lib/pageName.ts";
+    import { pageName } from "../lib/pageName.ts";
   import { settings, t } from "../lib/settings.svelte.ts";
   import type { Key } from "../lib/text.ts";
 
@@ -22,18 +22,6 @@
   // Buttons that change something are a courtesy: the server decides.
   const handles = $derived(access !== "read");
   let confirmBox: HTMLDialogElement | undefined = $state();
-  let noteError = $state("");
-
-  async function saveNote(field: HTMLTextAreaElement) {
-    noteError = "";
-    try {
-      changed(await api.change(formId, item.id, { note: field.value, noteVersion: item.noteVersion }));
-      say(t("saved"));
-    } catch (e) {
-      // The typed text stays in the field.
-      noteError = errorText(codeOf(e));
-    }
-  }
 
   // Without the email address, so it does not wander into other tools by accident.
   async function copy() {
@@ -94,10 +82,10 @@
         <dt>{t("received")}</dt><dd>{day.format(new Date(item.createdAt))}</dd>
       </dl>
       {#if handles}
-        <label class="note">{t("note")}<textarea value={item.note} maxlength="5000" onchange={(e) => saveNote(e.currentTarget)}></textarea></label>
-        {#if noteError}<p role="alert">{noteError}</p>{/if}
+        <Note {item} {formId} {api} {changed} />
       {:else if item.note}
-        <p class="dim">{t("note")}: {item.note}</p>
+        <p class="dim">{t("note")}</p>
+        <LightText source={item.note} />
       {/if}
     </div>
   </div>
@@ -138,8 +126,6 @@
   dd { margin: 0; }
   .badge.plain { background: var(--wash); color: var(--ink); }
   a { color: var(--petrol); }
-  .note { margin: 0; color: var(--dim); font-size: 13px; }
-  .note textarea { width: 100%; min-height: 90px; margin-top: 6px; resize: vertical; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .actions button { min-height: 40px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 10px; background: none; }
   .actions .primary { border-color: var(--petrol); background: var(--petrol); color: var(--on-petrol); font-weight: 700; }

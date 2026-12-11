@@ -309,5 +309,7 @@
   "administration": "Verwaltung",
   "invitations": "Einladungen",
   "noInvitations": "Keine Einladung ist offen.",
-  "inbox": "Eingang"
+  "inbox": "Eingang",
+  "write": "Schreiben",
+  "noNote": "Noch keine Notiz."
 }
