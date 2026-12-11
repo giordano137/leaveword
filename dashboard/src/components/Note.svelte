@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import type { Admin, Item } from "../lib/admin.ts";
+  import { keep, recall } from "../lib/drafts.ts";
   import { codeOf, errorText } from "../lib/errors.ts";
   import { t } from "../lib/settings.svelte.ts";
   import LightText from "./LightText.svelte";
@@ -17,15 +18,18 @@
   const report = changed;
   // svelte-ignore state_referenced_locally
   const tell = say;
+  // What could not be saved last time comes back into the field, and is tried again.
   // svelte-ignore state_referenced_locally
-  let text = $state(item.note);
+  const lost = recall(formId, id);
+  // svelte-ignore state_referenced_locally
+  let text = $state(lost ?? item.note);
   // svelte-ignore state_referenced_locally
   let saved = $state(item.note);
   // svelte-ignore state_referenced_locally
   let version = item.noteVersion;
-  // A note that is there is read first, an empty one is written.
+  // A note that is there is read first, an empty one is written. One that was not saved is shown.
   // svelte-ignore state_referenced_locally
-  let writing = $state(!item.note);
+  let writing = $state(!item.note || lost !== undefined);
   let error = $state("");
   let wrote = $state(false);
 
@@ -35,16 +39,20 @@
     queue = queue.then(async () => {
       const sent = text;
       if (sent === saved) return;
+      // Kept before the request, so that a tab that dies in between does not matter either.
+      keep(formId, id, sent);
       try {
         const next = await api.change(formId, id, { note: sent, noteVersion: version });
         version = next.noteVersion;
         saved = sent;
+        keep(formId, id, null);
         wrote = true;
         error = "";
         report(next);
       } catch (e) {
         // The typed text stays in the field. If the note is already closed, the parent says it.
         error = errorText(codeOf(e));
+        keep(formId, id, sent);
         tell(`${t("noteNotSaved")} ${error}`);
       }
     });

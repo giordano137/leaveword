@@ -7,6 +7,7 @@
   import FormPage from "./pages/FormPage.svelte";
   import Forms from "./pages/Forms.svelte";
   import { admin, onConfirm, type Admin, type FormInfo, type State } from "./lib/admin.ts";
+  import { forget } from "./lib/drafts.ts";
   import { view } from "./lib/inbox.svelte.ts";
   import { isStaff } from "./lib/roles.ts";
   import { errorText } from "./lib/errors.ts";
@@ -38,6 +39,11 @@
       };
     })),
   );
+
+  // Whoever signs out leaves no note of theirs behind in the page.
+  $effect(() => {
+    if (isAuth(screen)) forget();
+  });
 
   const screen = $derived<Screen>(codes.length ? "codes" : preview || !session ? wanted : screenFor(session, wanted));
 
