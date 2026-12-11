@@ -1,10 +1,12 @@
 <script lang="ts">
   import Codes from "../components/Codes.svelte";
+  import Preferences from "../components/Preferences.svelte";
   import { Failed, type Admin, type KeyInfo, type SessionInfo } from "../lib/admin.ts";
   import { errorText } from "../lib/errors.ts";
   import { settings, t } from "../lib/settings.svelte.ts";
 
-  let { api, email, signOut }: { api: Admin; email: string; signOut: () => void } = $props();
+  let { api, email, section, signOut }: { api: Admin; email: string; section: string; signOut: () => void } = $props();
+  const titles = { security: "keys", password: "password", devices: "devices", look: "appearance" } as const;
 
   let keys = $state<KeyInfo[]>([]);
   let alone = $state(false);
@@ -69,15 +71,16 @@
   }
 </script>
 
-<h1>{t("myAccount")}</h1>
+<div class="column">
+<h1>{t(titles[section as keyof typeof titles] ?? "myAccount")}</h1>
 
 {#if error}
   <p class="error" role="alert">{error}</p>
   {#if again}<button onclick={signOut}>{t("signInAgain")}</button>{/if}
 {/if}
 
-<section>
-  <h2>{t("keys")}</h2>
+<!-- All parts stay, so that new codes and typed text are still there on the way back. -->
+<section hidden={section !== "security"} aria-label={t("keys")}>
   <ul>
     {#each keys as key (key.id)}
       <li>
@@ -107,8 +110,7 @@
   {/if}
 </section>
 
-<section>
-  <h2>{t("password")}</h2>
+<section hidden={section !== "password"} aria-label={t("password")}>
   <form onsubmit={changePassword}>
     <label>{t("currentPassword")}<input name="current" type="password" required autocomplete="current-password" /></label>
     <label>{t("newPasswordLabel")}<input name="password" type="password" required maxlength="256" autocomplete="new-password" /></label>
@@ -118,8 +120,7 @@
   {#if note}<p class="dim" role="status">{note}</p>{/if}
 </section>
 
-<section>
-  <h2>{t("devices")}</h2>
+<section hidden={section !== "devices"} aria-label={t("devices")}>
   <ul>
     {#each sessions as session (session.id)}
       <li>
@@ -130,14 +131,18 @@
   </ul>
   {#if sessions.length > 1}<button disabled={busy} onclick={() => run(api.endOtherSessions)}>{t("endOthers")}</button>{/if}
 </section>
+<section class="look" hidden={section !== "look"} aria-label={t("appearance")}><Preferences /></section>
+</div>
 
 <style>
-  h1 { margin-block: 28px 8px; }
-  section { margin-block-start: 28px; padding: 20px 22px; background: var(--sheet); border: 1px solid var(--line); border-radius: 16px; }
-  h2 { margin: 0 0 8px; font-size: 18px; }
+  .column { max-width: 680px; margin-inline: auto; }
+  h1 { margin-block: 22px 14px; font-size: 24px; }
+  section { padding: 20px 22px; background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--near); }
+  .look { padding: 10px 8px; }
   ul { margin: 0 0 14px; padding: 0; list-style: none; }
   li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-  li span { display: grid; }
+  li span { display: grid; min-width: 0; }
+  li button { flex: none; }
   small { color: var(--dim); font-size: 14px; }
   form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 14px; }
   label { display: grid; gap: 4px; flex: 1 1 220px; font-size: 14px; font-weight: 600; }

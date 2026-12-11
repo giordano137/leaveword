@@ -9,7 +9,7 @@
   import { admin, onConfirm, type Admin, type FormInfo, type State } from "./lib/admin.ts";
   import { isStaff } from "./lib/roles.ts";
   import { errorText } from "./lib/errors.ts";
-  import { formOf, isAuth, linkToken, screenFor, screenFromHash, type Screen } from "./lib/screens.ts";
+  import { formOf, isAuth, isSection, linkToken, screenFor, screenFromHash, type Screen } from "./lib/screens.ts";
   import { apply, t } from "./lib/settings.svelte.ts";
 
   // In development there is no server: every screen is drawn from the address,
@@ -119,15 +119,15 @@
     passkey={preview || (Boolean(session.passkey) && typeof PublicKeyCredential !== "undefined")} />
 {:else}
   <div class="frame">
-    <Sidebar {forms} {current} part={open?.part} account={session.account} {go}
+    <Sidebar {forms} {current} part={open?.part} section={isSection(screen) ? screen : undefined} account={session.account} {go}
       create={() => { creating = true; go("forms"); }} version={session.version} {signOut} />
 
     <main>
       {#if session.secondFactorOff && !preview}<p class="warning">{t("secondFactorOff")}</p>{/if}
-      {#if screen === "account"}
-        <Account {api} {signOut} email={session.account?.email ?? ""} />
-      {:else if screen === "accounts" && session.account && isStaff(session.account.role)}
-        <Accounts {api} me={session.account.role} {signOut} />
+      {#if screen === "account" || screen.startsWith("account/")}
+        <Account {api} {signOut} section={screen.slice(8) || "security"} email={session.account?.email ?? ""} />
+      {:else if screen.startsWith("accounts") && session.account && isStaff(session.account.role)}
+        <Accounts {api} me={session.account.role} invites={screen === "accounts/invitations"} {signOut} />
       {:else if open}
         {#key open.id}
           <FormPage id={open.id} part={open.part} {api} back={() => go("forms")} changed={loadForms} openSettings={() => go(`form/${open.id}/settings`)} {signOut} />

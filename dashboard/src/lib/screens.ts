@@ -2,7 +2,12 @@ export const authScreens = ["login", "key", "recover", "setup", "invite", "addke
 export type AuthScreen = (typeof authScreens)[number];
 export const pages = ["forms", "account", "accounts"] as const;
 export type Page = (typeof pages)[number];
-export type Screen = AuthScreen | Page | `form/${string}` | `invite/${string}`;
+/** The parts of the settings of oneself and of the accounts, each with an address. */
+export const sections = ["account", "account/password", "account/devices", "account/look", "accounts", "accounts/invitations"] as const;
+export type Section = (typeof sections)[number];
+export type Screen = AuthScreen | Page | Section | `form/${string}` | `invite/${string}`;
+
+export const isSection = (screen: Screen): screen is Section => (sections as readonly string[]).includes(screen);
 
 export type FormPart = "inbox" | "design" | "settings";
 
@@ -20,7 +25,7 @@ export const linkToken = (screen: Screen): string => (screen.startsWith("invite/
 export function screenFromHash(hash: string): Screen {
   const name = hash.replace(/^#/, "");
   if (/^form\/[a-z0-9]+(\/(design|settings))?$/.test(name) || /^invite\/[A-Za-z0-9]+$/.test(name)) return name as Screen;
-  return [...authScreens, ...pages].find((s) => s === name) ?? "forms";
+  return [...authScreens, ...pages, ...sections].find((s) => s === name) ?? "forms";
 }
 
 export function isAuth(screen: Screen): screen is AuthScreen | `invite/${string}` {

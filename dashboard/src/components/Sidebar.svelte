@@ -1,15 +1,17 @@
 <script lang="ts">
   import type { Box, FormInfo, Role } from "../lib/admin.ts";
   import { view } from "../lib/inbox.svelte.ts";
-  import type { FormPart, Screen } from "../lib/screens.ts";
+  import type { FormPart, Screen, Section } from "../lib/screens.ts";
   import { t } from "../lib/settings.svelte.ts";
   import type { Key } from "../lib/text.ts";
   import AccountMenu from "./AccountMenu.svelte";
   import Icon, { type IconName } from "./Icon.svelte";
   import Logo from "./Logo.svelte";
 
-  let { forms, current, part, account, version, go, create, signOut }: {
+  let { forms, current, part, section, account, version, go, create, signOut }: {
     version: string | undefined;
+    /** Set on the settings of oneself or of the accounts: the sidebar is their outline then. */
+    section: Section | undefined;
     forms: FormInfo[];
     /** The open form, or the one that was open last. */
     current: FormInfo | undefined;
@@ -22,6 +24,8 @@
   } = $props();
 
   const boxes: [Box, Key, IconName][] = [["open", "open", "open"], ["done", "doneBox", "done"], ["starred", "starredBox", "starred"], ["spam", "spamBox", "spam"]];
+  const own: [Section, Key, IconName][] = [["account", "keys", "key"], ["account/password", "password", "lock"], ["account/devices", "devices", "device"], ["account/look", "appearance", "sun"]];
+  const admin: [Section, Key, IconName][] = [["accounts", "accounts", "people"], ["accounts/invitations", "invitations", "mail"]];
   // Only whoever manages a form sees its design and settings. Hiding is a courtesy, the server refuses others.
   const manage = $derived(current?.access === "manage");
 
@@ -58,7 +62,19 @@
 <div class="side">
   <button class="brand" onclick={() => go("forms")}><Logo />leaveword</button>
 
-  {#if current}
+  {#if section}
+    <nav aria-label={t("settingsTab")}>
+      <button onclick={() => go(current ? `form/${current.id}` : "forms")}><Icon name="back" />{t(current ? "backToInbox" : "allForms")}</button>
+      {#each [["myAccount", own], ["administration", admin]] as const as [heading, list] (heading)}
+        {#if heading === "myAccount" || (account && account.role !== "member")}
+          <h2>{t(heading)}</h2>
+          {#each list as [target, label, icon] (target)}
+            <button aria-current={section === target ? "page" : undefined} onclick={() => go(target)}><Icon name={icon} />{t(label)}</button>
+          {/each}
+        {/if}
+      {/each}
+    </nav>
+  {:else if current}
     <button class="switcher" popovertarget="form-menu">
       <span class="tile" aria-hidden="true">{current.name.slice(0, 1).toUpperCase()}</span>
       <span class="id"><strong>{current.name}</strong><small>{t("switchForm")}</small></span>
@@ -116,6 +132,7 @@
   .id strong { font-size: 13.5px; }
   .id small { color: var(--dim); font-size: 12.5px; }
   nav { display: grid; gap: 2px; }
+  h2 { margin: 16px 10px 4px; font-size: 12.500px; font-weight: 600; color: var(--dim); }
   nav button { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 5px 10px; border-radius: 9px; }
   nav button:hover { background: color-mix(in oklab, var(--sheet) 60%, transparent); }
   nav button.target { outline: 1.5px dashed color-mix(in oklab, var(--petrol) 60%, transparent); outline-offset: -2px; }
@@ -136,7 +153,8 @@
     .side { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; height: auto; overflow: visible; padding: 12px 16px 0; }
     .brand { flex: 1; padding: 0; }
     .account { order: 1; margin: 0; padding: 0; }
-    .version, nav hr { display: none; }
+    .version, nav hr, h2 { display: none; }
+    nav button { flex: none; white-space: nowrap; }
     .switcher { order: 2; margin: 6px 0 0; }
     nav { order: 3; display: flex; width: 100%; overflow-x: auto; padding-block: 4px; }
     .menu { inset: 118px 16px auto 16px; width: auto; }
