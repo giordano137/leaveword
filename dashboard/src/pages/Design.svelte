@@ -125,8 +125,8 @@
 {#if draft && on}
   <div class="studio">
     <div class="column">
-      <section>
-        <h2>{t("logo")}</h2>
+      <details class="panel" open>
+        <summary><h2>{t("logo")}</h2></summary>
         <p class="dim">{t("logoHelp")}</p>
         <div class="logo">
           {#if draft.logo}<img src={draft.logo} alt="" />{/if}
@@ -146,10 +146,10 @@
           </div>
           {#if draft.logo && draft.widgetLogo && !draft.logoPosition}<p class="dim">{t("logoAutoHelp")}</p>{/if}
         </fieldset>
-      </section>
+      </details>
 
-      <section>
-        <h2>{t("accent")}</h2>
+      <details class="panel" open>
+        <summary><h2>{t("accent")}</h2></summary>
         {#if suggested.length}
           <p class="dim">{t("fromLogo")}</p>
           <div class="swatches">
@@ -161,17 +161,17 @@
         <label class="colour"><input type="color" bind:value={draft.accent} oninput={() => (draft!.beforeLogo = "")} /><span>{draft.accent}</span></label>
         <p class="dim">{t(on.color === "#fff" ? "contrastWhite" : "contrastBlack")} {on.ratio.toFixed(1)} : 1</p>
         <label class="check"><input type="checkbox" bind:checked={draft.beam} />{t("beam")}</label>
-      </section>
+      </details>
 
-      <section>
-        <h2>{t("texts")}</h2>
+      <details class="panel">
+        <summary><h2>{t("texts")}</h2></summary>
         <p class="dim">{t("emptyMeansStandard")}</p>
         <label>{t("greeting")}<input bind:value={draft.title} maxlength="120" placeholder={builtIn.title} /></label>
         <label>{t("subline")}<textarea bind:value={draft.lead} maxlength="300" placeholder={builtIn.lead}></textarea></label>
-      </section>
+      </details>
 
-      <section>
-        <h2>{t("intentsAndRoles")}</h2>
+      <details class="panel">
+        <summary><h2>{t("intentsAndRoles")}</h2></summary>
         {#each intentIds as id, i (id)}
           <details>
             <summary>{draft.tiles[i]!.label || builtIn[`intent.${id}`] || id}</summary>
@@ -181,10 +181,10 @@
         {/each}
         <label class="roles">{t("rolesLines")}<textarea bind:value={draft.roles}></textarea></label>
         <p class="dim">{t("noRoleStays")}</p>
-      </section>
+      </details>
 
-      <section>
-        <h2>{t("formPage")}</h2>
+      <details class="panel">
+        <summary><h2>{t("formPage")}</h2></summary>
         <p class="dim">{t("pageDesignHelp")}</p>
         <h3 id="layout">{t("layout")}</h3>
         <div class="segments" role="radiogroup" aria-labelledby="layout">
@@ -193,7 +193,7 @@
         </div>
         <label class="roles">{t("pageLead")}<textarea bind:value={draft.pageLead} maxlength="1000" placeholder={draft.lead || builtIn.lead}></textarea></label>
         <label class="check"><input type="checkbox" checked={!draft.hideTrust} onchange={(e) => (draft!.hideTrust = !e.currentTarget.checked)} />{t("showTrust")}</label>
-      </section>
+      </details>
 
       <div class="savebar" class:pending={changed}>
         {#if error}<p class="error" role="alert">{error}</p>{:else}<p role="status">{t(changed ? "unpublished" : "published")}</p>{/if}
@@ -208,8 +208,14 @@
 <style>
   .studio { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; align-items: start; }
   .column { display: grid; gap: 16px; }
-  section { padding: 20px 22px; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; }
-  h2 { margin: 0 0 4px; font-size: 18px; }
+  .panel { padding: 0 20px; background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--near); }
+  .panel[open] { padding-bottom: 16px; }
+  summary { cursor: pointer; }
+  .panel > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; list-style: none; }
+  .panel > summary::-webkit-details-marker { display: none; }
+  .panel > summary::after { content: "+"; color: var(--dim); font-size: 18px; }
+  .panel[open] > summary::after { content: "−"; }
+  h2 { margin: 0; font-size: 16px; }
   fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
   fieldset:disabled, .segments:has(input:disabled) { opacity: 0.5; }
   fieldset:disabled .segments:has(input:disabled) { opacity: 1; }
@@ -233,8 +239,8 @@
   .swatches button[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--paper) inset; }
   .colour { display: inline-flex; align-items: center; gap: 10px; font-weight: 400; font-family: ui-monospace, monospace; }
   .colour input { width: 52px; height: 38px; padding: 0; background: none; border: 0; cursor: pointer; }
-  details { border-bottom: 1px solid var(--line); }
-  summary { padding: 11px 0; font-weight: 600; cursor: pointer; }
+  .panel details { border-bottom: 1px solid var(--line); }
+  .panel details summary { padding: 11px 0; font-weight: 600; }
   .roles { margin-top: 18px; }
   .savebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 8px 8px 16px; border: 1px solid transparent; border-radius: 14px; }
   .savebar p { flex: 1; margin: 0; font-size: 14px; color: var(--dim); }

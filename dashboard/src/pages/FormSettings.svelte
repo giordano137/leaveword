@@ -38,6 +38,10 @@
   let affected = $state(0);
   let typed = $state("");
   let busy = $state(false);
+  const tabs = [["general", "general"], ["embed", "embed"], ["page", "formPage"], ["keep", "retentionTab"]] as const;
+  // A form with nothing to read yet starts with the code to embed.
+  // svelte-ignore state_referenced_locally
+  let tab = $state<(typeof tabs)[number][0]>(!form.latest && !form.open ? "embed" : "general");
   let dialog: HTMLDialogElement;
 
   const code = $derived(embedCode(location.href, form.id));
@@ -148,7 +152,13 @@
 </script>
 
 <div class="column">
-  <section aria-labelledby="embed-title">
+  <nav aria-label={t("formSettings")}>
+    {#each tabs as [value, label] (value)}
+      <button type="button" aria-current={tab === value ? "page" : undefined} onclick={() => (tab = value)}>{t(label)}</button>
+    {/each}
+  </nav>
+
+  <section aria-labelledby="embed-title" hidden={tab !== "embed"}>
     <header>
       <h2 id="embed-title">{t("embed")}</h2>
       <p>{t("embedHelp")}</p>
@@ -161,7 +171,7 @@
   </section>
 
   <form onsubmit={save} novalidate>
-    <section aria-labelledby="general-title">
+    <section aria-labelledby="general-title" hidden={tab !== "general"}>
       <header><h2 id="general-title">{t("general")}</h2></header>
       <label class="field">{t("formName")}<input bind:value={name} maxlength="80" required /></label>
 
@@ -184,12 +194,12 @@
       </fieldset>
     </section>
 
-    <section aria-labelledby="page-title">
+    <section aria-labelledby="page-title" hidden={tab !== "page"}>
       <header>
         <h2 id="page-title">{t("formPage")}</h2>
         <p>{t("formPageHelp")}</p>
       </header>
-      <label class="check"><input type="checkbox" bind:checked={page} />{t("formPageOn")}</label>
+      <label class="toggle">{t("formPageOn")}<input type="checkbox" role="switch" bind:checked={page} /></label>
       {#if page}
         <label class="field spaced">{t("pageAddress")}
           <span class="address"><span>/f/</span><input bind:value={slug} maxlength="40" placeholder={form.id} autocapitalize="off" spellcheck="false" /></span>
@@ -209,7 +219,7 @@
       {/if}
     </section>
 
-    <section aria-labelledby="retention-title">
+    <section aria-labelledby="retention-title" hidden={tab !== "keep"}>
       <header>
         <h2 id="retention-title">{t("retention")}</h2>
         <p>{retention ? t("retentionOn").replace("{n}", String(retention)) : t("retentionOff")}</p>
@@ -226,14 +236,14 @@
     </section>
 
     <!-- Stays in view while there is something to save. -->
-    <div class="savebar" class:pending={changed}>
+    <div class="savebar" class:pending={changed} hidden={!changed && !error && !status}>
       {#if error}<p class="error" role="alert">{error}</p>{:else}<p role="status">{changed ? t("unsaved") : status}</p>{/if}
       {#if again}<button type="button" class="plain" onclick={signOut}>{t("signInAgain")}</button>{/if}
       <button class="primary" disabled={busy || !changed}>{t("save")}</button>
     </div>
   </form>
 
-  <section class="danger" aria-labelledby="delete-title">
+  <section class="danger" aria-labelledby="delete-title" hidden={tab !== "keep"}>
     <header>
       <h2 id="delete-title">{t("deleteForm")}</h2>
       <p>{t("deleteHint")}</p>
@@ -255,9 +265,18 @@
 </div>
 
 <style>
-  .column { display: grid; gap: 18px; max-width: 680px; }
+  .column { display: grid; gap: 14px; max-width: 680px; margin-inline: auto; }
+  nav { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { margin-bottom: -1px; padding: 9px 13px; white-space: nowrap; color: var(--dim); border: 0; border-bottom: 3px solid transparent; background: none; }
+  nav button[aria-current] { color: var(--ink); border-bottom-color: var(--petrol); font-weight: 700; }
+  nav button:focus-visible { outline-offset: -3px; }
+  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0; font-weight: 400; cursor: pointer; }
+  .toggle input { appearance: none; position: relative; flex: none; width: 40px; height: 24px; margin: 0; border: 1px solid var(--dim); border-radius: 99px; background: var(--paper); cursor: pointer; transition: background 0.15s; }
+  .toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--dim); transition: translate 0.15s; }
+  .toggle input:checked { background: var(--petrol); border-color: var(--petrol); }
+  .toggle input:checked::after { background: var(--on-petrol); translate: 16px 0; }
   form { display: grid; gap: 18px; }
-  section { padding: 22px 24px; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; }
+  section { padding: 20px 22px; background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--near); }
   header { margin-bottom: 16px; }
   h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
   header p, fieldset > p { margin: 2px 0 0; color: var(--dim); font-size: 14px; }
@@ -298,7 +317,7 @@
   .savebar .error { color: light-dark(oklch(0.5 0.18 28), oklch(0.78 0.13 28)); }
   .warning { margin: 14px 0 0; padding: 10px 14px; border: 1px solid var(--new); border-radius: 10px; font-size: 14px; color: var(--ink); }
 
-  .danger { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; border-color: color-mix(in oklab, oklch(0.65 0.19 28) 45%, var(--line)); }
+  .danger { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; border-color: color-mix(in oklab, oklch(0.65 0.19 28) 45%, var(--line)); }
   .danger header { margin: 0; }
   .danger button { min-height: 40px; padding: 6px 16px; font-weight: 700; color: light-dark(oklch(0.5 0.18 28), oklch(0.78 0.13 28)); background: none; border: 1px solid currentColor; border-radius: 10px; }
   .danger button:hover { background: color-mix(in oklab, currentColor 12%, transparent); }
