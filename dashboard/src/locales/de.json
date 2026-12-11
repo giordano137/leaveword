@@ -301,5 +301,9 @@
   "received": "Eingegangen",
   "undo": "Rückgängig",
   "shortcuts": "Tastenkürzel",
-  "shortcutsHelp": "J und K: nächste und vorherige. E: erledigt. S: hervorheben. /: suchen."
+  "shortcutsHelp": "J und K: nächste und vorherige. E: erledigt. S: hervorheben. /: suchen.",
+  "formSettings": "Einstellungen des Formulars",
+  "retentionTab": "Aufbewahren und löschen",
+  "computer": "Computer",
+  "lightSite": "Helle Website"
 }

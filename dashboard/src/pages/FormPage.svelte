@@ -43,8 +43,10 @@
   {#if part === "inbox" || !manage}
     <Inbox {form} {api} {changed} openSettings={openSettings} {signOut} />
   {:else}
-    <h1>{form.name}</h1>
-    <div class="dim origins">{form.origins.join(", ")}</div>
+    <header class:narrow={part === "settings"}>
+      <h1>{part === "design" ? t("design") : form.name}</h1>
+      <div class="dim">{part === "design" ? form.name : t("formSettings")}</div>
+    </header>
     {#if part === "design"}
       <Design formId={form.id} {api} {signOut} />
     {:else}
@@ -54,5 +56,7 @@
 {/if}
 
 <style>
-  .origins { margin-bottom: 22px; overflow-wrap: anywhere; }
+  header { margin-bottom: 16px; overflow-wrap: anywhere; }
+  header h1 { margin: 22px 0 0; font-size: 24px; }
+  .narrow { max-width: 680px; margin-inline: auto; }
 </style>

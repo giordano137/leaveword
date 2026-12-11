@@ -301,5 +301,9 @@
   "received": "Received",
   "undo": "Undo",
   "shortcuts": "Keyboard shortcuts",
-  "shortcutsHelp": "J and K: next and previous. E: done. S: highlight. /: search."
+  "shortcutsHelp": "J and K: next and previous. E: done. S: highlight. /: search.",
+  "formSettings": "Form settings",
+  "retentionTab": "Keep and delete",
+  "computer": "Computer",
+  "lightSite": "Light website"
 }
