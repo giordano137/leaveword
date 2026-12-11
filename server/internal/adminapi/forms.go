@@ -149,7 +149,9 @@ func (a *API) createForm(w http.ResponseWriter, r *http.Request, _ storage.Sessi
 		a.fail(w, "create form", err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, a.info(f))
+	i := a.info(f)
+	i.Access = "manage" // Only who manages forms creates one.
+	writeJSON(w, http.StatusCreated, i)
 }
 
 func (a *API) updateForm(w http.ResponseWriter, r *http.Request, s storage.Session, _ storage.Account, f storage.Form) {
@@ -211,7 +213,9 @@ func (a *API) updateForm(w http.ResponseWriter, r *http.Request, s storage.Sessi
 		a.fail(w, "update form", err)
 	default:
 		next.Version++
-		writeJSON(w, http.StatusOK, a.info(next))
+		i := a.info(next)
+		i.Access = "manage" // This route is closed to everyone else.
+		writeJSON(w, http.StatusOK, i)
 	}
 }
 

@@ -31,12 +31,16 @@ func TestForms(t *testing.T) {
 	if code != 201 || made["name"] != "Docs" || made["origins"].([]any)[0] != "https://docs.example.org" {
 		t.Fatalf("create: %d %v", code, made)
 	}
+	// The dashboard takes the answer as the form: without the right it would hide what manages it.
+	if made["access"] != "manage" {
+		t.Errorf("create: access %v", made["access"])
+	}
 	id := "forms/" + made["id"].(string)
 	update := func(retention, version int) (int, map[string]any) {
 		return c.do("PUT", id, `{"name":"Handbook","origins":["https://a.example"],"retentionMonths":`+
 			string(rune('0'+retention))+`,"version":`+string(rune('0'+version))+`}`)
 	}
-	if code, out := update(6, 0); code != 200 || out["version"] != 1.0 {
+	if code, out := update(6, 0); code != 200 || out["version"] != 1.0 || out["access"] != "manage" {
 		t.Fatalf("update: %d %v", code, out)
 	}
 	if _, out := update(6, 0); out["result"] != "changed_meanwhile" {
