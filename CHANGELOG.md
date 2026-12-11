@@ -23,6 +23,24 @@ under *Before you update*. A release without that heading needs nothing from you
 
 ## Unreleased
 
+Database schema: 11, as before. The API `v1` and the widget are unchanged.
+
+### Changed
+
+- The dashboard has a new look. A sidebar holds the inbox boxes, design and settings of the open form,
+  with a switcher between forms. The submission is shown as a slip beside the list.
+- A submission that is shown without having been chosen counts as read after a moment.
+- The settings of a form are four tabs. The sections of the design page fold.
+- "My account" and the accounts have their own outline in the sidebar, invitations are a part of it.
+- A card in the form list leads to the inbox, design and settings and copies the code to embed.
+
+### Added
+
+- Drag a submission onto another box to move it.
+- Take back a move for a few seconds. Deleting stays final.
+- Keyboard shortcuts in the inbox (J, K, E, S and /). They can be turned off in the account menu.
+- Write and preview the note of a submission. It is saved by itself and says so.
+
 ### Fixed
 
 - After saving the settings of a form, its design and settings stayed reachable only after reloading

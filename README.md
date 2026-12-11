@@ -19,7 +19,8 @@ Readers need no account, and the email address is optional.
 
 **For you**
 
-- A dashboard: inbox with filters and search, done, spam, highlight and notes.
+- A dashboard: inbox with filters and search, done, spam, highlight and notes, with drag and drop
+  and keyboard shortcuts.
 - Each form with its own texts, colour, logo and roles, with the real form as preview.
 - An owner, admins and members. Members get a role on each form, editor or viewer. Invitations by link.
 - Sign-in with a password and a passkey or security key. A passkey alone is possible per account, once its person turns it on.
