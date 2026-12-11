@@ -56,7 +56,6 @@
   "spamBox": "Spam",
   "openCount": "open",
   "newCount": "new",
-  "inbox": "Inbox",
   "overview": "Overview",
   "design": "Design",
   "settingsTab": "Settings",
@@ -88,7 +87,6 @@
   "empty": "Nothing here right now.",
   "more": "Show older",
   "loading": "Loading",
-  "collapse": "Show less",
   "starredBox": "Highlighted",
   "highlight": "Highlight",
   "texts": "Texts",
@@ -293,5 +291,12 @@
   "passkeyRefused": "The passkey was not accepted. Signing in with a passkey alone has to be turned on under My account. Until then, sign in with email and password.",
   "switchForm": "Switch form",
   "allForms": "All forms",
-  "formNav": "Form"
+  "formNav": "Form",
+  "previous": "Previous",
+  "next": "Next",
+  "moreActions": "More actions",
+  "filter": "Filter",
+  "kind": "Kind",
+  "status": "Status",
+  "received": "Received"
 }

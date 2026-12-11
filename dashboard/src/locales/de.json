@@ -56,7 +56,6 @@
   "spamBox": "Spam",
   "openCount": "offen",
   "newCount": "neu",
-  "inbox": "Eingang",
   "overview": "Überblick",
   "design": "Gestaltung",
   "settingsTab": "Einstellungen",
@@ -88,7 +87,6 @@
   "empty": "Hier ist gerade nichts.",
   "more": "Ältere anzeigen",
   "loading": "Lädt",
-  "collapse": "Weniger anzeigen",
   "starredBox": "Hervorgehoben",
   "highlight": "Hervorheben",
   "texts": "Texte",
@@ -293,5 +291,12 @@
   "passkeyRefused": "Der Passkey wurde nicht angenommen. Die Anmeldung nur mit Passkey muss unter „Mein Konto“ eingeschaltet sein. Bis dahin melde dich mit E-Mail und Passwort an.",
   "switchForm": "Formular wechseln",
   "allForms": "Alle Formulare",
-  "formNav": "Formular"
+  "formNav": "Formular",
+  "previous": "Vorherige",
+  "next": "Nächste",
+  "moreActions": "Weitere Aktionen",
+  "filter": "Filtern",
+  "kind": "Art",
+  "status": "Status",
+  "received": "Eingegangen"
 }

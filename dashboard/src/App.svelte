@@ -120,7 +120,7 @@
 {:else}
   <div class="frame">
     <Sidebar {forms} {current} part={open?.part} account={session.account} {go}
-      create={() => { creating = true; go("forms"); }} {signOut} />
+      create={() => { creating = true; go("forms"); }} version={session.version} {signOut} />
 
     <main>
       {#if session.secondFactorOff && !preview}<p class="warning">{t("secondFactorOff")}</p>{/if}
@@ -130,13 +130,12 @@
         <Accounts {api} me={session.account.role} {signOut} />
       {:else if open}
         {#key open.id}
-          <FormPage id={open.id} part={open.part} {api} back={() => go("forms")} changed={loadForms} {signOut} />
+          <FormPage id={open.id} part={open.part} {api} back={() => go("forms")} changed={loadForms} openSettings={() => go(`form/${open.id}/settings`)} {signOut} />
         {/key}
       {:else}
         <Forms {api} staff={isStaff(session.account?.role)} bind:creating open={(id, part) => go(part ? `form/${id}/${part}` : `form/${id}`)} />
       {/if}
       {#if preview}<p class="dim note">{t("mockData")}</p>{/if}
-      {#if session.version}<p class="dim note version">leaveword {session.version}</p>{/if}
     </main>
   </div>
 {/if}
@@ -151,14 +150,17 @@
 <style>
   .frame { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
   main { width: 100%; max-width: 808px; margin: 0 auto; padding: 0 24px 80px; }
+  /* The inbox fills the window, its two columns scroll on their own. */
+  main:has(:global(.inbox)) { display: flex; flex-direction: column; max-width: none; height: 100dvh; padding: 0 12px 0 0; }
+  main:has(:global(.inbox)) .note { display: none; }
   /* The design page needs room for the preview. */
   main:has(:global(.studio)) { max-width: 1228px; }
   .note { margin-top: 48px; font-size: 14px; }
-  .version { margin-top: 28px; font-size: 13px; }
   .message { display: grid; place-content: center; justify-items: center; gap: 12px; min-height: 100dvh; padding: 24px; }
   .warning { margin-top: 24px; padding: 10px 14px; border: 1px solid var(--new); border-radius: 12px; font-size: 15px; }
   @media (max-width: 860px) {
     .frame { display: block; }
     main { padding-inline: 16px; }
+    main:has(:global(.inbox)) { height: auto; padding: 0 12px 40px; }
   }
 </style>
