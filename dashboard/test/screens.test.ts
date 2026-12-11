@@ -34,3 +34,9 @@ test("a form has an address for each of its parts", () => {
   assert.deepEqual(formOf("form/abc/settings"), { id: "abc", part: "settings" });
   assert.equal(formOf("accounts"), null);
 });
+
+test("the parts of the settings have addresses", () => {
+  assert.equal(screenFromHash("#account/devices"), "account/devices");
+  assert.equal(screenFromHash("#accounts/invitations"), "accounts/invitations");
+  assert.equal(screenFromHash("#account/nothing"), "forms");
+});

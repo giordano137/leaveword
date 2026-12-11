@@ -228,7 +228,6 @@
   "enable": "Enable",
   "disable": "Disable",
   "resetPassword": "Reset password",
-  "openInvitations": "Open invitations",
   "validUntil": "valid until",
   "withdraw": "Withdraw",
   "deleteAccountText": "The account, its keys and sessions are removed. Submissions and notes stay.",
@@ -305,5 +304,10 @@
   "formSettings": "Form settings",
   "retentionTab": "Keep and delete",
   "computer": "Computer",
-  "lightSite": "Light website"
+  "lightSite": "Light website",
+  "backToInbox": "Back to the inbox",
+  "administration": "Administration",
+  "invitations": "Invitations",
+  "noInvitations": "No invitation is open.",
+  "inbox": "Inbox"
 }

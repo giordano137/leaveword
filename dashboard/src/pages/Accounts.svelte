@@ -8,7 +8,7 @@
 
   // me is the role of the signed-in account. Everyone manages the level below (ADR 0022): the
   // buttons only follow that, the server decides.
-  let { api, me, signOut }: { api: Admin; me: Role; signOut: () => void } = $props();
+  let { api, me, invites, signOut }: { api: Admin; me: Role; invites: boolean; signOut: () => void } = $props();
 
   const roles: Record<Role, [Key, Key]> = { owner: ["roleOwner", "mayOwner"], admin: ["roleAdmin", "mayAdmin"], member: ["roleMember", "mayMember"] };
   const roleName = (role: Role) => t(roles[role][0]);
@@ -137,8 +137,9 @@
   }
 </script>
 
+<div class="column">
 <div class="top">
-  <h1>{t("accounts")}</h1>
+  <h1>{t(invites ? "invitations" : "accounts")}</h1>
   <button class="primary" onclick={() => { inviteGiven = {}; inviteRole = "member"; error = ""; inviteDialog?.showModal(); }}>+ {t("invite")}</button>
 </div>
 
@@ -188,7 +189,7 @@
 {@render problem()}
 {#if !loaded && !error}<p class="dim" role="status">{t("loading")}</p>{/if}
 
-{#each people as p (p.id)}
+{#each invites ? [] : people as p (p.id)}
   {@const mine = !p.self && mayManage(me, p.role)}
   <section class="person" class:off={p.disabled}>
     {#snippet head()}
@@ -231,8 +232,8 @@
   </section>
 {/each}
 
-{#if invitations.length}
-  <h2 class="sub">{t("openInvitations")}</h2>
+{#if invites}
+  {#if loaded && !invitations.length}<p class="dim">{t("noInvitations")}</p>{/if}
   {#each invitations as i (i.id)}
     <section class="invitation">
       <span><strong>{i.name}</strong><small>{i.email} · {roleName(i.role)} · {t("validUntil")} {when(i.expires)}</small></span>
@@ -280,10 +281,13 @@
     <button class="primary" onclick={() => { deleteDialog?.close(); void run(() => api.deleteAccount(deleting!.id)); }}>{t("delete")}</button>
   </div>
 </dialog>
+</div>
 
 <style>
+  .column { max-width: 680px; margin-inline: auto; }
+  h1 { margin: 22px 0 0; font-size: 24px; }
   .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-  section { margin-bottom: 10px; background: var(--sheet); border: 1px solid var(--line); border-radius: 16px; }
+  section { margin-bottom: 10px; background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--near); }
   .person.off .head { opacity: 0.6; }
   .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 16px 20px; text-align: left; background: none; border: 0; border-radius: 16px; }
   .head span:first-child, .invitation span { display: grid; min-width: 0; overflow-wrap: anywhere; }
@@ -297,7 +301,6 @@
   .made { border-color: var(--petrol); }
   .made h2 { margin: 0; font-size: 17px; }
   pre { padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; background: var(--paper); border-radius: 10px; }
-  .sub { margin: 26px 0 10px; font-size: 17px; }
   .segments { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
   .segments label { position: relative; margin: 0; font-weight: 400; }
   .segments input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }

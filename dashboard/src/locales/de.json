@@ -228,7 +228,6 @@
   "enable": "Freigeben",
   "disable": "Sperren",
   "resetPassword": "Passwort zurücksetzen",
-  "openInvitations": "Offene Einladungen",
   "validUntil": "gültig bis",
   "withdraw": "Zurückziehen",
   "deleteAccountText": "Das Konto, seine Schlüssel und Sitzungen werden entfernt. Meldungen und Notizen bleiben.",
@@ -305,5 +304,10 @@
   "formSettings": "Einstellungen des Formulars",
   "retentionTab": "Aufbewahren und löschen",
   "computer": "Computer",
-  "lightSite": "Helle Website"
+  "lightSite": "Helle Website",
+  "backToInbox": "Zurück zum Eingang",
+  "administration": "Verwaltung",
+  "invitations": "Einladungen",
+  "noInvitations": "Keine Einladung ist offen.",
+  "inbox": "Eingang"
 }

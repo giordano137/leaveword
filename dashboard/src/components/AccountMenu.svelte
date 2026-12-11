@@ -1,15 +1,14 @@
 <script lang="ts">
   import type { Role } from "../lib/admin.ts";
   import { isStaff } from "../lib/roles.ts";
-  import { setLanguage, setShortcuts, setTheme, settings, t, type Theme } from "../lib/settings.svelte.ts";
-  import { initials, locales, type Key, type Language } from "../lib/text.ts";
+  import Preferences from "./Preferences.svelte";
+  import { t } from "../lib/settings.svelte.ts";
+  import { initials, type Key } from "../lib/text.ts";
 
   type Account = { name: string; email: string; role: Role; pendingRequests: number };
   let { account, open }: { account: Account; open: (page: "account" | "accounts" | "signout") => void } = $props();
 
   const roles: Record<Role, Key> = { owner: "roleOwner", admin: "roleAdmin", member: "roleMember" };
-  const themes: [Theme, Key][] = [["system", "themeSystem"], ["light", "themeLight"], ["dark", "themeDark"]];
-  const languages = Object.keys(locales) as Language[];
   const waiting = $derived(isStaff(account.role) ? account.pendingRequests : 0);
   let menu: HTMLElement;
 
@@ -44,30 +43,7 @@
     {/if}
   </div>
 
-  <fieldset class="group">
-    <legend>{t("appearance")}</legend>
-    <div class="switch">
-      {#each themes as [value, label] (value)}
-        <button aria-pressed={settings.theme === value} onclick={() => setTheme(value)}>{t(label)}</button>
-      {/each}
-    </div>
-  </fieldset>
-
-  <fieldset class="group">
-    <legend>{t("language")}</legend>
-    <div class="switch">
-      {#each languages as language (language)}
-        <button lang={language} aria-pressed={settings.language === language} onclick={() => setLanguage(language)}>
-          {locales[language].languageName}
-        </button>
-      {/each}
-    </div>
-  </fieldset>
-
-  <div class="group">
-    <label class="keys"><input type="checkbox" checked={settings.shortcuts} onchange={(e) => setShortcuts(e.currentTarget.checked)} />{t("shortcuts")}</label>
-    <p class="keyhelp">{t("shortcutsHelp")}</p>
-  </div>
+  <div class="group"><Preferences /></div>
 
   <div class="group">
     <button class="item" onclick={() => go("signout")}>{t("signOut")}</button>
@@ -107,15 +83,9 @@
   .who span { color: var(--dim); font-size: 14px; }
   .group { margin: 0; padding: 6px 0 0; border: 0; border-top: 1px solid var(--line); min-width: 0; }
   .group + .group { margin-top: 6px; }
-  legend { float: left; width: 100%; padding: 2px 12px 6px; font-size: 13px; color: var(--dim); }
   .item { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 42px; padding: 6px 12px; text-align: left; border: 0; border-radius: 10px; background: none; }
   .item:hover { background: var(--wash); }
-  .keys { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px 2px; font-size: 15px; font-weight: 400; }
-  .keyhelp { margin: 0 12px 6px; font-size: 13px; color: var(--dim); }
   .count { min-width: 22px; padding: 0 7px; text-align: center; font-size: 13px; font-weight: 700; border-radius: 99px; background: var(--new); color: var(--on-new); }
-  .switch { clear: both; display: flex; gap: 4px; padding: 3px; margin: 0 6px 4px; border-radius: 12px; background: var(--paper); }
-  .switch button { flex: 1; min-height: 34px; border: 0; border-radius: 9px; background: none; font-size: 14px; color: var(--dim); }
-  .switch button[aria-pressed="true"] { background: var(--raised); color: var(--ink); font-weight: 700; box-shadow: 0 0 0 1px var(--line); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (max-width: 860px) {
     .bubble { width: auto; padding: 0; border: 0; background: none; box-shadow: none; }
