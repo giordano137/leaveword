@@ -5,7 +5,7 @@
 A self-hosted form for feedback, ideas, wishes and questions about the content of a website.
 Readers need no account, and the email address is optional.
 
-**State:** early development, latest release `0.2.2`. It runs, but expect changes before `1.0.0`.
+**State:** early development, latest release `0.3.0`. It runs, but expect changes before `1.0.0`.
 
 ## What it does
 
