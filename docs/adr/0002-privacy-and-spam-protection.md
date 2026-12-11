@@ -23,6 +23,8 @@ resist spam.
 - No analytics and no tracking, also not to measure conversion.
 - Documentation sentence: "leaveword does not store IP addresses. Other components of your setup,
   such as a reverse proxy, may log them."
+  Made more exact on 2026-12-11, the decision stays: "not stored" means not written to the database or
+  the log. The rate limit holds addresses in memory for one window, and the widget and the guide say so.
 
 ## Alternatives
 

@@ -215,8 +215,10 @@ otherwise 503. For Uptime Kuma or similar, add an HTTP monitor for
 
 ## Privacy
 
-leaveword does not store IP addresses. Other components of your setup, such as a reverse proxy, may
-log them.
+leaveword writes no IP address to its database or its log. For the rate limit the server counts requests
+per address in memory, for as long as the window lasts (`RATE_LIMIT_WINDOW`, one hour by default), and
+forgets them. IPv6 addresses are counted per /64. Other components of your setup, such as a reverse proxy,
+may log IP addresses, and your privacy statement has to cover that.
 
 ## Backup and restore
 
