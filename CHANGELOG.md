@@ -21,6 +21,13 @@ a step you have to do by hand, a change of behaviour that affects stored data, a
 to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
 under *Before you update*. A release without that heading needs nothing from you.
 
+## Unreleased
+
+### Fixed
+
+- The widget in the preview of the design page showed German whatever the language of the dashboard.
+  It follows the language of the dashboard now.
+
 ## 0.3.1 (2026-12-12)
 
 Database schema: 11, as before. The API `v1` is unchanged, the widget only in one line of text.
