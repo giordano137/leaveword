@@ -13,7 +13,8 @@ about time.
 
 ## Versions
 
-Until `1.0.0` only the latest release (`0.2.x`) and `main` get fixes.
+Until `1.0.0` only the latest release and `main` get fixes. The latest release is named at the top of
+the [README](README.md).
 
 ## What matters most
 
