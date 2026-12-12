@@ -7,6 +7,21 @@ Readers need no account, and the email address is optional.
 
 **State:** early development, latest release `0.3.1`. It runs, but expect changes before `1.0.0`.
 
+## What it looks like
+
+The inbox of a form, in light and dark, depending on your colour scheme. All messages are made up.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-inbox-dark.png">
+  <img src="docs/images/dashboard-inbox.png" alt="The inbox of a form: a list of messages on the left, the chosen message as a slip with a note on the right, boxes and settings in the sidebar">
+</picture>
+
+The design page shows the real widget while you change it, and every form can have a page of its own:
+
+<img src="docs/images/dashboard-design.png" alt="The design page: logo, colour, texts and roles on the left, the widget with the changes on the right">
+
+<img src="docs/images/form-page.png" alt="The page of a form: a greeting and three promises on the left, four tiles to choose from on the right">
+
 ## What it does
 
 **For readers**
