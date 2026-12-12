@@ -2,7 +2,7 @@
   import "../../../widget/src/element.ts";
   import type { Preview } from "../../../widget/src/settings.ts";
   import { intentIds, toDoc, type Fields } from "../lib/design.ts";
-  import { t } from "../lib/settings.svelte.ts";
+  import { settings, t } from "../lib/settings.svelte.ts";
 
   let { design }: { design: Fields } = $props();
   let phone = $state(false);
@@ -35,8 +35,8 @@
   <!-- The widget takes its colours from the page around it, so this box plays the website.
        It is built anew when that changes. -->
   <div class="website" class:phone class:dark>
-    {#key dark}
-      <leave-word lang="de" bind:this={widget}></leave-word>
+    {#key `${dark}${settings.language}`}
+      <leave-word lang={settings.language} bind:this={widget}></leave-word>
     {/key}
   </div>
   <p class="dim small">{t("previewNote")}</p>
