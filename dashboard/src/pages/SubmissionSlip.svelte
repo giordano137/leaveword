@@ -1,7 +1,6 @@
 <script lang="ts">
   import Icon from "../components/Icon.svelte";
   import LightText from "../components/LightText.svelte";
-  import Menu from "../components/Menu.svelte";
   import Note from "../components/Note.svelte";
   import type { Access, Admin, Item, ItemChange } from "../lib/admin.ts";
     import { pageName } from "../lib/pageName.ts";
@@ -63,23 +62,21 @@
     <button class="tool" aria-label={t("previous")} title={t("previous")} disabled={!previous} onclick={previous}><Icon name="up" /></button>
     <button class="tool" aria-label={t("next")} title={t("next")} disabled={!next} onclick={next}><Icon name="down" /></button>
     <span class="space"></span>
+    <button class="tool" aria-label={t("copyTitle")} title={t("copyTitle")} onclick={copy}><Icon name="copy" size={20} /></button>
     <button class="tool" disabled={!handles} aria-pressed={item.starred} aria-label={t("highlight")} title={t("highlight")} onclick={() => move({ starred: !item.starred }, t("highlight"))}>
       <Icon name="starred" size={20} filled={item.starred} />
     </button>
+    {#if handles && !item.spam}
+      <button class="tool" aria-label={t("isSpam")} title={t("isSpam")} onclick={() => move({ spam: true }, t("isSpam"))}><Icon name="spam" size={20} /></button>
+    {/if}
+    {#if access === "manage"}
+      <button class="tool danger" aria-label={t("delete")} title={t("delete")} onclick={() => confirmBox?.showModal()}><Icon name="trash" size={20} /></button>
+    {/if}
     {#if handles && !item.spam}
       <button class="main" onclick={() => move({ done: !item.done }, t(item.done ? "reopen" : "markDone"))}><Icon name="done" />{t(item.done ? "reopen" : "markDone")}</button>
     {:else if handles}
       <button class="main" onclick={() => move({ spam: false }, t("notSpam"))}>{t("notSpam")}</button>
     {/if}
-    <Menu id="submission-menu" label={t("moreActions")}>
-      {#snippet button()}<Icon name="more" size={20} />{/snippet}
-      {#snippet children(close)}
-        <button onclick={() => { close(); void copy(); }}>{t("copy")}</button>
-        {#if handles && !item.spam}<button onclick={() => { close(); void move({ spam: true }, t("isSpam")); }}>{t("isSpam")}</button>{/if}
-        {#if access === "manage" && item.email}<button onclick={() => { close(); emailBox?.showModal(); }}>{t("clearEmail")}</button>{/if}
-        {#if access === "manage"}<button onclick={() => { close(); confirmBox?.showModal(); }}>{t("delete")}</button>{/if}
-      {/snippet}
-    </Menu>
   </div>
 
   <div class="read">
@@ -92,7 +89,12 @@
         <dt>{t("page")}</dt><dd>{item.page}</dd>
         <dt>{t("role")}</dt><dd>{item.role || t("noRole")}</dd>
         <dt>{t("email")}</dt>
-        <dd>{#if item.email}<a href={`mailto:${encodeURIComponent(item.email).replace("%40", "@")}`}>{item.email}</a>{:else}<span class="dim">{t("noEmail")}</span>{/if}</dd>
+        <dd class="address">
+          {#if item.email}
+            <a href={`mailto:${encodeURIComponent(item.email).replace("%40", "@")}`}>{item.email}</a>
+            {#if access === "manage"}<button class="remove" onclick={() => emailBox?.showModal()}><Icon name="close" size={14} />{t("remove")}</button>{/if}
+          {:else}<span class="dim">{t("noEmail")}</span>{/if}
+        </dd>
         <dt>{t("received")}</dt><dd>{day.format(new Date(item.createdAt))}</dd>
       </dl>
       {#if handles}
@@ -133,6 +135,10 @@
   .space { flex: 1; }
   .tool { display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--dim); }
   .tool:hover:not(:disabled) { background: var(--wash); color: var(--ink); }
+  .tool.danger:hover { color: var(--bad); }
+  .address { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+  .remove { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--dim); font-size: 14px; }
+  .remove:hover { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 50%, var(--line)); }
   .back { display: none; }
   .main { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); box-shadow: var(--near); }
   .read { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 6px 0 40px; overflow-y: auto; }
