@@ -11,6 +11,9 @@ import (
 // maxKeys bounds the memory an attacker with many addresses can use.
 const maxKeys = 100_000
 
+// sample is how many entries are looked at to make room in a full table.
+const sample = 8
+
 // Limiter allows a number of requests per client and window.
 type Limiter struct {
 	max    int
@@ -35,7 +38,8 @@ func New(max int, window time.Duration) *Limiter {
 }
 
 // Allow counts a request from addr and reports whether it is within the limit.
-// An invalid address is refused. So is a new client while the table is full.
+// An invalid address is refused. A new client is never refused for want of room: in a
+// full table the cheapest of a few entries is forgotten, see evict.
 func (l *Limiter) Allow(addr netip.Addr) bool {
 	key, ok := clientKey(addr)
 	if !ok {
@@ -57,7 +61,7 @@ func (l *Limiter) Allow(addr netip.Addr) bool {
 	c, known := l.clients[key]
 	if !known || !now.Before(c.expires) {
 		if !known && len(l.clients) >= l.limit {
-			return false
+			l.evict()
 		}
 		c = counter{expires: now.Add(l.window)}
 	}
@@ -82,4 +86,28 @@ func clientKey(addr netip.Addr) (netip.Prefix, bool) {
 	}
 	p, err := addr.Prefix(bits)
 	return p, err == nil
+}
+
+// evict makes room for one client. Refusing new clients while the table is full would let
+// someone with many addresses lock out everybody else. Instead one entry of a small sample
+// is forgotten: the one with the fewest requests, and of those the one that runs out first.
+// A client that keeps asking has many requests and stays, so its limit holds. One that
+// is forgotten starts again from zero, and is not refused. Go hands out the entries of a
+// map in random order, so a few steps are enough to find a cheap one.
+func (l *Limiter) evict() {
+	var victim netip.Prefix
+	var cheapest counter
+	found := false
+	seen := 0
+	for k, c := range l.clients {
+		if !found || c.count < cheapest.count || (c.count == cheapest.count && c.expires.Before(cheapest.expires)) {
+			victim, cheapest, found = k, c, true
+		}
+		if seen++; seen == sample {
+			break
+		}
+	}
+	if found {
+		delete(l.clients, victim)
+	}
 }

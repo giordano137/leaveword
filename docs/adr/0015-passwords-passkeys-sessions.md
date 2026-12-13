@@ -95,4 +95,10 @@ takes on a small server.
 ## Consequences
 
 - Every sign-in attempt costs 19 MiB for a moment.
+- The counts per address live in a table of at most 100,000 entries. When it is full, a new address
+  is not refused: the cheapest of a few entries is forgotten (the one with the fewest requests). Refusing
+  would let someone with many addresses, easy to get with IPv6, lock out every new visitor and every
+  admin on a new address. The price: with that many addresses an attacker can make the counts of others
+  start again, so the limit per address no longer holds against him. The wait after wrong passwords
+  per account, the daily limit of a form and the cost of that many addresses stay in place.
 - Updates of the WebAuthn library can change its interface.
