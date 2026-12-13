@@ -140,7 +140,10 @@ func (a *API) changeSubmission(w http.ResponseWriter, r *http.Request, _ storage
 	writeJSON(w, http.StatusOK, toItem(x))
 }
 
-func (a *API) deleteSubmission(w http.ResponseWriter, r *http.Request, _ storage.Session, _ storage.Account, f storage.Form) {
+func (a *API) deleteSubmission(w http.ResponseWriter, r *http.Request, s storage.Session, _ storage.Account, f storage.Form) {
+	if !a.fresh(w, s) {
+		return
+	}
 	err := a.Store.DeleteSubmission(r.Context(), f.ID, submissionID(r))
 	if errors.Is(err, storage.ErrNotErased) {
 		a.Log.Warn("delete submission", "error", err)

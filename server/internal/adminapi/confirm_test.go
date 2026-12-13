@@ -135,6 +135,7 @@ func TestAStaleRequestChangesNothing(t *testing.T) {
 		{"POST", "accounts/eve/reset", ""},
 		{"POST", "accounts/ben/owner", ""},
 		{"PUT", "passkey-login", `{"enabled":true}`},
+		{"DELETE", form + "/submissions/1", ""},
 	} {
 		if _, out := c.do(r[0], r[1], r[2]); out["result"] != "sign_in_again" {
 			t.Errorf("%s %s: %v", r[0], r[1], out)
