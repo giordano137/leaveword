@@ -21,21 +21,30 @@ a step you have to do by hand, a change of behaviour that affects stored data, a
 to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
 under *Before you update*. A release without that heading needs nothing from you.
 
-## Unreleased
+## 0.4.0 (2026-12-13)
+
+Database schema: 11, as before. The public API `v1` and the widget are unchanged.
+
+### Before you update
+
+- Deleting a message asks for a recent sign-in, like the other changes that cannot be undone. The
+  dashboard asks you in place and carries on. Only a script that calls the admin API itself has to
+  handle `sign_in_again`.
 
 ### Added
 
 - The address of a reader can be removed from a message without deleting the message, with "Remove"
-  next to the address in the dashboard. Text and note stay, the search no longer finds the address. Like
-  deleting a message, it leaves no trace of who did it, there is no activity log yet.
+  next to the address in the dashboard (admins and the owner). Text and note stay, the search no longer
+  finds the address. Like deleting a message, it leaves no trace of who did it, there is no activity log
+  yet.
+
+### Changed
+
 - The dashboard shows copy, highlight, spam and delete as icon buttons with a tooltip, in place of the
   "..." menu. Copy leaves out the email address, and says so.
 
 ### Fixed
 
-- Deleting a message asks for a recent sign-in, like the other changes that cannot be undone. The
-  dashboard asks you in place and carries on. Only a script that calls the admin API itself has to
-  handle `sign_in_again`.
 - The widget in the preview of the design page showed German whatever the language of the dashboard.
   It follows the language of the dashboard now.
 
