@@ -21,6 +21,16 @@ a step you have to do by hand, a change of behaviour that affects stored data, a
 to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
 under *Before you update*. A release without that heading needs nothing from you.
 
+## Unreleased
+
+### Changed
+
+- The Compose files pull the image `ghcr.io/giordano137/leaveword` instead of building it, so
+  `docker compose up -d` is all it takes. To build from the source, add `compose.build.yaml`:
+  `docker compose -f compose.yaml -f compose.build.yaml up -d --build`. The image it builds is named
+  `leaveword:local`, and `VERSION` still sets what the dashboard shows. New is `LEAVEWORD_VERSION` (default:
+  the line `0.4`), see the update section of `docs/self-hosting.md`.
+
 ## 0.4.1 (2026-12-13)
 
 Database schema: 11, as before. The public API `v1` and the attributes of the widget are unchanged. This
