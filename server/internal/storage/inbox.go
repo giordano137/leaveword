@@ -58,6 +58,9 @@ type Inbox interface {
 	// time after which spam is deleted.
 	Change(ctx context.Context, formID string, id int64, r Reader, c Change, now time.Time) (Item, error)
 	MarkRead(ctx context.Context, formID string, id int64, accountID string) error
+	// ClearEmail removes the address of one submission and keeps the rest,
+	// also from what the search looks through. See ErrNotErased.
+	ClearEmail(ctx context.Context, formID string, id int64) error
 	// DeleteSubmission removes the text for good, see ErrNotErased.
 	DeleteSubmission(ctx context.Context, formID string, id int64) error
 }

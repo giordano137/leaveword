@@ -213,6 +213,31 @@ func (s *Store) MarkRead(ctx context.Context, formID string, id int64, accountID
 	return changed(res, storage.ErrNotFound)
 }
 
+// ClearEmail removes the address of one submission and erases it. The search
+// column holds a copy of it, so that is rewritten from the message alone.
+func (s *Store) ClearEmail(ctx context.Context, formID string, id int64) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var message string
+	if err := tx.QueryRowContext(ctx, "SELECT message FROM submissions WHERE form_id = ? AND id = ?", formID, id).Scan(&message); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return storage.ErrNotFound
+		}
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "UPDATE submissions SET email = '', search = ? WHERE form_id = ? AND id = ?",
+		searchText(message, ""), formID, id); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	return s.erase(ctx)
+}
+
 // DeleteSubmission removes one submission and erases its text.
 func (s *Store) DeleteSubmission(ctx context.Context, formID string, id int64) error {
 	res, err := s.db.ExecContext(ctx, "DELETE FROM submissions WHERE form_id = ? AND id = ?", formID, id)

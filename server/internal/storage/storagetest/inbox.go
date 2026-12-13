@@ -93,6 +93,20 @@ func inbox(t *testing.T, s storage.Store) {
 	want(t, "change across forms", err, storage.ErrNotFound)
 	want(t, "delete across forms", s.DeleteSubmission(ctx, "f", 5), storage.ErrNotFound)
 
+	// The address goes, the text and the note stay, and the search forgets it.
+	want(t, "clear across forms", s.ClearEmail(ctx, "f", 5), storage.ErrNotFound)
+	must(t, s.ClearEmail(ctx, "f", 2), s.ClearEmail(ctx, "f", 3))
+	if got := ids(storage.Filter{Search: "mara@"}); len(got) != 0 {
+		t.Errorf("search still finds the address: %v", got)
+	}
+	if got := ids(storage.Filter{Box: storage.BoxDone, Search: "second"}); !slices.Equal(got, []int64{2}) {
+		t.Errorf("search for the text: %v", got)
+	}
+	if items, _, err := s.Query(ctx, "f", reader, storage.Filter{Box: storage.BoxDone, Limit: 10, Search: "second"}); err != nil || len(items) != 1 ||
+		items[0].Email != "" || items[0].Note != note || items[0].Message != "second" {
+		t.Errorf("after clearing: %+v, %v", items, err)
+	}
+
 	// Marking something old as spam does not delete it at the next purge.
 	_, err = s.Change(ctx, "f", 1, reader, storage.Change{Spam: &yes}, start.Add(48*time.Hour))
 	must(t, err, s.PurgeSuspects(ctx, start.Add(24*time.Hour)))

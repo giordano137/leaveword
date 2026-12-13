@@ -140,6 +140,19 @@ func (a *API) changeSubmission(w http.ResponseWriter, r *http.Request, _ storage
 	writeJSON(w, http.StatusOK, toItem(x))
 }
 
+// clearEmail takes the address off a submission and leaves the text and the note.
+func (a *API) clearEmail(w http.ResponseWriter, r *http.Request, s storage.Session, _ storage.Account, f storage.Form) {
+	if !a.fresh(w, s) {
+		return
+	}
+	err := a.Store.ClearEmail(r.Context(), f.ID, submissionID(r))
+	if errors.Is(err, storage.ErrNotErased) {
+		a.Log.Warn("clear email", "error", err)
+		err = nil
+	}
+	a.done(w, "clear email", err)
+}
+
 func (a *API) deleteSubmission(w http.ResponseWriter, r *http.Request, s storage.Session, _ storage.Account, f storage.Form) {
 	if !a.fresh(w, s) {
 		return
