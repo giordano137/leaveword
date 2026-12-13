@@ -1,5 +1,6 @@
 # Publishes the container image to ghcr.io: for a version tag, or by hand as
-# "edge". Not on every push, to save CI minutes.
+# "edge". Not on every push, to save CI minutes. For a version tag it then also
+# creates the release on GitHub, with the notes of that version from CHANGELOG.md.
 name: Image
 
 on:
@@ -42,3 +43,25 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  release:
+    # Only after the image is out, and only for a version tag. Fails without a changelog section.
+    needs: publish
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          version="${TAG#v}"
+          sh scripts/release-notes.sh "$version" > notes.md
+          printf '\n---\n\nImage: `ghcr.io/%s:%s` for linux/amd64 and linux/arm64\n' "$REPO" "$version" >> notes.md
+          gh release create "$TAG" --verify-tag --title "leaveword $version" --notes-file notes.md

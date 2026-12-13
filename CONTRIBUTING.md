@@ -68,6 +68,14 @@ possible and 72 at most. A body explains why, wrapped at 72.
   title as message. No merge commits.
 - Every commit on `main` builds and passes the tests.
 
+## Releases
+
+A release is a pull request that turns `Unreleased` in `CHANGELOG.md` into the version and its date and
+sets the version in the README and in `docs/self-hosting.md`, then a tag `vX.Y.Z` on the merge. The tag
+builds the image for `linux/amd64` and `linux/arm64`, publishes it on `ghcr.io` and creates the release on
+GitHub with the changelog section of that version as its notes. Without that section the release fails,
+see `scripts/release-notes.sh`.
+
 ## Working with AI
 
 Using AI to help write a pull request, including the actual code, is fine here. Much of this project was built that way. No disclosure is required, there is no "explain every line" gate, and nobody gets a hard time for using the tools they have.
