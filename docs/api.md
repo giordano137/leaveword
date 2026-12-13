@@ -51,7 +51,7 @@ without it the widget decides.
 | `message` | at most `maxMessage` characters |
 | `role` | empty or one of the roles |
 | `email` | empty or a bare address |
-| `page` | address of the page, on the same origin as the request |
+| `page` | address of the page, on the same origin as the request. The server keeps scheme, host and path, and a fragment that looks like a heading anchor. User info and the query string are dropped, because they can carry tokens or personal data, so a site that tells its pages apart by `?id=` shows one address for all of them |
 | `website` | trap field, stays empty |
 | `token` | from the settings |
 

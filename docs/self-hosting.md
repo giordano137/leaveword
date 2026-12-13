@@ -245,6 +245,22 @@ docker run --rm -v leaveword_data:/data -v "$PWD/backup":/backup:ro debian:trixi
 docker compose start
 ```
 
+## Looking into the database
+
+The image has no shell and no `sqlite3`, by design. To look at the database, read it from a second,
+short-lived container that uses the same volume. This one only reads, and checks the file:
+
+```sh
+docker run --rm -v leaveword_data:/data python:3-alpine python3 -I -c '
+import sqlite3
+c = sqlite3.connect("file:/data/leaveword.db?mode=ro", uri=True)
+print(c.execute("pragma integrity_check").fetchone()[0], c.execute("pragma user_version").fetchone()[0])'
+```
+
+It prints `ok` and the schema version. The messages and addresses are in this file, so look only at what you
+need. To change something, stop the server first and give the files back to user 65532 afterwards, as
+under restore. Take a backup before.
+
 ## Version
 
 `docker compose exec leaveword leaveword version` prints it, the log shows it at the start, and the
