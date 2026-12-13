@@ -21,6 +21,13 @@ a step you have to do by hand, a change of behaviour that affects stored data, a
 to the attributes of the element or to its `--lw-*` CSS variables. Each release lists these first,
 under *Before you update*. A release without that heading needs nothing from you.
 
+## Unreleased
+
+### Fixed
+
+- On the design page the grey texts in the empty fields (greeting, text below, tiles) were always German.
+  They follow the language of the dashboard now, like the preview next to them.
+
 ## 0.4.0 (2026-12-13)
 
 Database schema: 11, as before. The public API `v1` and the widget are unchanged.
