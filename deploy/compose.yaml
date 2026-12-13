@@ -4,11 +4,9 @@ name: leaveword
 
 services:
   leaveword:
-    build:
-      context: ..
-      # Shown in the dashboard. Without it the program says "dev".
-      args:
-        VERSION: ${VERSION:-dev}
+    # The release line. A new patch version of it comes with `docker compose pull`. To build from the
+    # source instead, add compose.build.yaml, see ../docs/self-hosting.md.
+    image: ghcr.io/giordano137/leaveword:${LEAVEWORD_VERSION:-0.4}
     restart: unless-stopped
     environment:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}

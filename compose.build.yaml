@@ -1,0 +1,11 @@
+# Builds the image from the source in this directory instead of pulling it:
+#   docker compose -f compose.yaml -f compose.build.yaml up -d --build
+services:
+  leaveword:
+    # Not the name of the published image, so a pull never replaces what was built here.
+    image: leaveword:local
+    build:
+      context: .
+      # Shown in the dashboard. Without it the program says "dev".
+      args:
+        VERSION: ${VERSION:-dev}

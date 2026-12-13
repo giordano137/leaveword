@@ -59,15 +59,15 @@ Nobody outside the project has audited the code.
 
 ## Run it
 
-You need Docker with Compose and, for anything but a quick look, a domain with HTTPS. There is no
-published image yet, so it is built from the source.
+You need Docker with Compose and, for anything but a quick look, a domain with HTTPS. The image is
+`ghcr.io/giordano137/leaveword`, for `linux/amd64` and `linux/arm64`.
 
 With [Traefik](https://traefik.io) already running:
 
 ```sh
 cd deploy
 cp .env.example .env     # set SERVER_HOST and TRAEFIK_NETWORK
-docker compose up -d --build
+docker compose up -d
 docker compose logs leaveword | grep token=     # the setup token
 ```
 
@@ -96,7 +96,7 @@ Without Traefik, use the `compose.yaml` in the root and your own reverse proxy, 
 
 ## Not there yet
 
-Notification by email, sign-in through an OIDC provider, an activity log and a published image.
+Notification by email, sign-in through an OIDC provider and an activity log.
 See the [changelog](CHANGELOG.md).
 
 ## Contributing

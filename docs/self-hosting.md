@@ -1,12 +1,13 @@
 # Self-hosting
 
-leaveword is in early development, expect changes before `1.0.0`. The image is built from the source.
-Read the [changelog](../CHANGELOG.md) before you update.
+leaveword is in early development, expect changes before `1.0.0`. The image is pulled from
+`ghcr.io/giordano137/leaveword`. To build it from the source instead, see [Build from the
+source](#build-from-the-source). Read the [changelog](../CHANGELOG.md) before you update.
 
 ## Start
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
 
 The server listens on `127.0.0.1:8080` of the host. Set `LEAVEWORD_PORT` to use another port. Put a
@@ -20,7 +21,7 @@ plain HTTP.
 ```sh
 cd deploy
 cp .env.example .env   # then adjust it
-docker compose up -d --build
+docker compose up -d
 ```
 
 Run the commands below in `deploy/` if you use this file. Volume and network names are the same.
@@ -271,19 +272,32 @@ when you report a problem. An image that was not built from a version tag says `
 
 ## Update
 
+`LEAVEWORD_VERSION` chooses the release. Without it the Compose files use the line `0.4`, which takes every
+`0.4.x`. A new minor version, which can change things before `1.0.0`, comes only when the files say so.
+
 ```sh
-git fetch --tags
-git checkout v0.4.1              # the version you want, not the main branch
-VERSION=0.4.1 docker compose up -d --build
+git pull                       # the Compose files and the documentation
+docker compose pull            # the newest 0.4.x
+docker compose up -d
 ```
 
-Say the version twice: the first line chooses what is built, the second what the dashboard shows at the
-bottom. Without `VERSION` the program says `dev`. Put `VERSION=0.4.1` into `.env` instead to not type it
-each time. The main branch is the work in progress, not a release.
-
-The compose files hand `VERSION` on from 0.3.1. Before that, build with
-`docker compose build --build-arg VERSION=0.3.0` and start with `docker compose up -d`.
+To stay on one version until you decide otherwise, put `LEAVEWORD_VERSION=0.4.1` into `.env` (in `deploy/`
+for the Traefik file) or in front of the command. The dashboard shows the version at the bottom.
 
 Make a backup first. The database is migrated when the server starts, an older version refuses a
 newer database, and there is no way back. The [changelog](../CHANGELOG.md) lists what you have to do
 when updating.
+
+## Build from the source
+
+To run what is in a checkout, or a version that has no image, add `compose.build.yaml`. It replaces the
+image by one that is built here and named `leaveword:local`, so a pull never overwrites it:
+
+```sh
+git fetch --tags
+git checkout v0.4.1              # the version you want, not the main branch
+VERSION=0.4.1 docker compose -f compose.yaml -f compose.build.yaml up -d --build
+```
+
+`VERSION` is what the dashboard shows at the bottom. Without it the program says `dev`. The main branch is
+the work in progress, not a release. Use the same two `-f` files for every later command of this project.
