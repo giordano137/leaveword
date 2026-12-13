@@ -119,11 +119,12 @@ func TestWhoMayCallWhat(t *testing.T) {
 		"DELETE forms/{id}/design/draft": {401, 403, 403, 403, 404, 204, 204},
 		"POST forms/{id}/design/publish": {401, 403, 403, 403, 404, 415, 415},
 
-		"GET forms/{id}/submissions":             {401, 403, 200, 200, 404, 200, 200},
-		"GET forms/{id}/pages":                   {401, 403, 200, 200, 404, 200, 200},
-		"POST forms/{id}/submissions/{sid}/read": {401, 403, 404, 404, 404, 404, 404},
-		"PATCH forms/{id}/submissions/{sid}":     {401, 403, 403, 415, 404, 415, 415},
-		"DELETE forms/{id}/submissions/{sid}":    {401, 403, 403, 403, 404, 404, 404},
+		"GET forms/{id}/submissions":                {401, 403, 200, 200, 404, 200, 200},
+		"GET forms/{id}/pages":                      {401, 403, 200, 200, 404, 200, 200},
+		"POST forms/{id}/submissions/{sid}/read":    {401, 403, 404, 404, 404, 404, 404},
+		"PATCH forms/{id}/submissions/{sid}":        {401, 403, 403, 415, 404, 415, 415},
+		"DELETE forms/{id}/submissions/{sid}":       {401, 403, 403, 403, 404, 404, 404},
+		"DELETE forms/{id}/submissions/{sid}/email": {401, 403, 403, 403, 404, 404, 404},
 	}
 	api, c, _ := setup(t, false)
 	api.Limiter = ratelimit.New(1000, time.Hour)
@@ -229,6 +230,15 @@ func TestInbox(t *testing.T) {
 		if _, out := c.do("GET", base+query, ""); out["result"] != "invalid_filter" {
 			t.Errorf("%s: %v", query, out)
 		}
+	}
+	if code, _ := c.do("DELETE", one+"/email", ""); code != 204 {
+		t.Errorf("clear email: %d", code)
+	}
+	if _, out := c.do("GET", base+"?box=done", ""); out["items"].([]any)[0].(map[string]any)["note"] != "ok" {
+		t.Errorf("clearing the address touched the note: %v", out)
+	}
+	if code, out := c.do("DELETE", base+"/99/email", ""); code != 404 || out["result"] != "unknown_submission" {
+		t.Errorf("clear email of nothing: %d %v", code, out)
 	}
 	if code, _ := c.do("DELETE", one, ""); code != 204 {
 		t.Errorf("delete: %d", code)

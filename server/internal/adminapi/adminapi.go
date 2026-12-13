@@ -120,6 +120,7 @@ func (a *API) routes() []route {
 		{"GET forms/{id}/pages", a.full(a.form(forms.Read, a.pages))},
 		{"POST forms/{id}/submissions/{sid}/read", a.full(a.form(forms.Read, a.markRead))},
 		{"PATCH forms/{id}/submissions/{sid}", a.full(a.form(forms.Handle, a.changeSubmission))},
+		{"DELETE forms/{id}/submissions/{sid}/email", a.full(a.form(forms.Manage, a.clearEmail))},
 		{"DELETE forms/{id}/submissions/{sid}", a.full(a.form(forms.Manage, a.deleteSubmission))},
 	}
 }

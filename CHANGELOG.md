@@ -23,6 +23,12 @@ under *Before you update*. A release without that heading needs nothing from you
 
 ## Unreleased
 
+### Added
+
+- The address of a reader can be removed from a message without deleting the message (admin API; the
+  button in the dashboard follows). Text and note stay, the search no longer finds the address. Like
+  deleting a message, it leaves no trace of who did it, there is no activity log yet.
+
 ### Fixed
 
 - Deleting a message asks for a recent sign-in, like the other changes that cannot be undone. The
