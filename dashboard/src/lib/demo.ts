@@ -1,7 +1,7 @@
 // Stands in for the server during development, so that every screen can be
 // looked at without one. Not part of a build.
 import type { Admin, DesignState, FormInfo, Item } from "./admin.ts";
-import { deleteSubmission, listForms, listSubmissions, updateSubmission, type Submission } from "./api.ts";
+import { clearEmail, deleteSubmission, listForms, listSubmissions, updateSubmission, type Submission } from "./api.ts";
 
 const asItem = (s: Submission): Item => ({ ...s, createdAt: new Date(s.createdAt).toISOString(), noteVersion: 0 });
 
@@ -78,6 +78,7 @@ export const demo: Admin = {
     const found = await updateSubmission(id, change);
     return { ...asItem(found!), noteVersion: (change.noteVersion ?? 0) + (change.note === undefined ? 0 : 1) };
   },
+  clearEmail: async (_, id) => { await clearEmail(id); },
   deleteItem: async (_, id) => { await deleteSubmission(id); },
   state: async () => ({ account: { name: "Demo Person", email: "demo@example.org", role: "owner" }, minPassword: 12, version: "dev" }),
   setup: async () => ({}),
