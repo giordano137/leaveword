@@ -25,6 +25,11 @@ under *Before you update*. A release without that heading needs nothing from you
 
 ### Fixed
 
+- The counts of requests per address are kept for at most 100,000 addresses. When that was reached, a new
+  address was refused, so someone with many addresses could lock out new readers and admins on a new
+  address. A full table now forgets the entries with the fewest requests instead. With that many addresses
+  an attacker can reset the counts of others, the other limits (per form per day, per account after wrong
+  passwords) still apply.
 - On the design page the grey texts in the empty fields (greeting, text below, tiles) were always German.
   They follow the language of the dashboard now, like the preview next to them.
 

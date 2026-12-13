@@ -218,7 +218,8 @@ otherwise 503. For Uptime Kuma or similar, add an HTTP monitor for
 leaveword writes no IP address to its database or its log. To limit abuse the server counts requests per
 address in memory: submissions for as long as the window lasts (`RATE_LIMIT_WINDOW`, one hour by default),
 sign-in and setup attempts for 15 minutes. An entry that has run out is dropped when the next request
-comes, not at the moment it runs out. Nothing of it survives a restart. IPv6 addresses are counted per /64. Other components of your setup, such as a reverse proxy,
+comes, not at the moment it runs out. Nothing of it survives a restart. IPv6 addresses are counted per /64. At most 100,000 addresses are counted at a time. If more come, the entries
+with the fewest requests are forgotten first, so that nobody is turned away for want of room. Other components of your setup, such as a reverse proxy,
 may log IP addresses, and your privacy statement has to cover that.
 
 ## Backup and restore

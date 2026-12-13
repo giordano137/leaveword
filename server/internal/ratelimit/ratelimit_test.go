@@ -60,12 +60,59 @@ func TestExpiredClientsAreForgotten(t *testing.T) {
 	l, now := newTest(1)
 	l.limit = 1
 	l.Allow(ip("192.0.2.1"))
-	if l.Allow(ip("192.0.2.2")) {
-		t.Fatal("the table grew beyond its bound")
-	}
 	*now = now.Add(time.Hour)
 	if !l.Allow(ip("192.0.2.2")) || len(l.clients) != 1 {
 		t.Fatalf("expired client kept, %d entries", len(l.clients))
+	}
+}
+
+// Someone with many addresses must not be able to lock everybody else out by filling the table.
+func TestAFullTableDoesNotRefuseNewClients(t *testing.T) {
+	l, _ := newTest(3)
+	l.limit = 4
+	// Three that asked once, and one that has used up its limit.
+	for _, a := range []string{"192.0.2.1", "192.0.2.2", "192.0.2.3"} {
+		l.Allow(ip(a))
+	}
+	heavy := ip("192.0.2.9")
+	for range 3 {
+		l.Allow(heavy)
+	}
+	if l.Allow(heavy) {
+		t.Fatal("the limit does not hold")
+	}
+	if !l.Allow(ip("192.0.2.50")) {
+		t.Fatal("a new client was refused because the table is full")
+	}
+	if len(l.clients) != 4 {
+		t.Fatalf("the table has %d entries, want its bound of 4", len(l.clients))
+	}
+	if l.Allow(heavy) {
+		t.Fatal("making room let a client past its limit: it was forgotten")
+	}
+}
+
+func TestAFloodDoesNotGrowTheTable(t *testing.T) {
+	l, _ := newTest(1)
+	l.limit = 16
+	for i := range 1000 {
+		if !l.Allow(netip.AddrFrom4([4]byte{10, 0, byte(i >> 8), byte(i)})) {
+			t.Fatalf("client %d was refused", i)
+		}
+		if len(l.clients) > l.limit {
+			t.Fatalf("the table has %d entries after %d clients", len(l.clients), i+1)
+		}
+	}
+}
+
+func BenchmarkFullTable(b *testing.B) {
+	l := New(10, time.Hour)
+	for i := range maxKeys {
+		l.Allow(netip.AddrFrom4([4]byte{10, byte(i >> 16), byte(i >> 8), byte(i)}))
+	}
+	b.ResetTimer()
+	for i := range b.N {
+		l.Allow(netip.AddrFrom4([4]byte{172, byte(i >> 16), byte(i >> 8), byte(i)}))
 	}
 }
 
