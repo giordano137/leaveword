@@ -160,6 +160,7 @@ export const admin = {
   pages: async (formId: string) => (await call<{ pages: string[] }>("GET", `forms/${encodeURIComponent(formId)}/pages`)).pages,
   markRead: (formId: string, id: number) => call("POST", `forms/${encodeURIComponent(formId)}/submissions/${id}/read`),
   change: (formId: string, id: number, change: ItemChange) => call<Item>("PATCH", `forms/${encodeURIComponent(formId)}/submissions/${id}`, change),
+  clearEmail: (formId: string, id: number) => call("DELETE", `forms/${encodeURIComponent(formId)}/submissions/${id}/email`),
   deleteItem: (formId: string, id: number) => call("DELETE", `forms/${encodeURIComponent(formId)}/submissions/${id}`),
   design: (formId: string) => call<DesignState>("GET", `forms/${encodeURIComponent(formId)}/design`),
   saveDraft: async (formId: string, version: number, design: DesignDoc) =>

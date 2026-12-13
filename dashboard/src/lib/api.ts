@@ -25,6 +25,11 @@ export async function updateSubmission(id: number, change: Partial<Pick<Submissi
   return found && copy(found);
 }
 
+export async function clearEmail(id: number) {
+  const found = submissions.find((s) => s.id === id);
+  if (found) found.email = "";
+}
+
 export async function deleteSubmission(id: number) {
   submissions = submissions.filter((s) => s.id !== id);
 }

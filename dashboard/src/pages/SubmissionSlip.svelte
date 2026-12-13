@@ -22,6 +22,7 @@
   // Buttons that change something are a courtesy: the server decides.
   const handles = $derived(access !== "read");
   let confirmBox: HTMLDialogElement | undefined = $state();
+  let emailBox: HTMLDialogElement | undefined = $state();
 
   // Without the email address, so it does not wander into other tools by accident.
   async function copy() {
@@ -30,6 +31,18 @@
       say(t("copied"));
     } catch {
       say(t("copyFailed"));
+    }
+  }
+
+  // The text and the note stay, only the address goes.
+  async function removeEmail() {
+    emailBox?.close();
+    try {
+      await api.clearEmail(formId, item.id);
+      changed({ ...item, email: "" });
+      say(t("emailRemoved"));
+    } catch (e) {
+      fail(e);
     }
   }
 
@@ -63,6 +76,7 @@
       {#snippet children(close)}
         <button onclick={() => { close(); void copy(); }}>{t("copy")}</button>
         {#if handles && !item.spam}<button onclick={() => { close(); void move({ spam: true }, t("isSpam")); }}>{t("isSpam")}</button>{/if}
+        {#if access === "manage" && item.email}<button onclick={() => { close(); emailBox?.showModal(); }}>{t("clearEmail")}</button>{/if}
         {#if access === "manage"}<button onclick={() => { close(); confirmBox?.showModal(); }}>{t("delete")}</button>{/if}
       {/snippet}
     </Menu>
@@ -89,6 +103,16 @@
       {/if}
     </div>
   </div>
+
+  <dialog bind:this={emailBox}>
+    <h2>{t("clearEmailQuestion")}</h2>
+    <p class="dim">{t("clearEmailText")}</p>
+    <div class="actions">
+      <span class="space"></span>
+      <button onclick={() => emailBox?.close()}>{t("cancel")}</button>
+      <button class="primary" onclick={removeEmail}>{t("clearEmail")}</button>
+    </div>
+  </dialog>
 
   <dialog bind:this={confirmBox}>
     <h2>{t("deleteQuestion")}</h2>
