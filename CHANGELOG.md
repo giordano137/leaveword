@@ -25,9 +25,11 @@ under *Before you update*. A release without that heading needs nothing from you
 
 ### Added
 
-- The address of a reader can be removed from a message without deleting the message (admin API; the
-  button in the dashboard follows). Text and note stay, the search no longer finds the address. Like
+- The address of a reader can be removed from a message without deleting the message, with "Remove"
+  next to the address in the dashboard. Text and note stay, the search no longer finds the address. Like
   deleting a message, it leaves no trace of who did it, there is no activity log yet.
+- The dashboard shows copy, highlight, spam and delete as icon buttons with a tooltip, in place of the
+  "..." menu. Copy leaves out the email address, and says so.
 
 ### Fixed
 
