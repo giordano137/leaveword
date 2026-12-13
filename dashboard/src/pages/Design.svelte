@@ -1,11 +1,12 @@
 <script lang="ts">
   import de from "../../../widget/src/locales/de.json";
+  import en from "../../../widget/src/locales/en.json";
   import type { Admin } from "../lib/admin.ts";
   import { accentForLogo, textOn } from "../lib/check.ts";
   import { intentIds, toDoc, toFields, type Fields } from "../lib/design.ts";
   import { codeOf, errorText } from "../lib/errors.ts";
   import { readLogo } from "../lib/logo.ts";
-  import { t } from "../lib/settings.svelte.ts";
+  import { settings, t } from "../lib/settings.svelte.ts";
   import Preview from "./Preview.svelte";
 
   let { formId, api, signOut }: { formId: string; api: Admin; signOut: () => void } = $props();
@@ -23,8 +24,9 @@
   let suggested = $state<string[]>([]);
   let logoMessage = $state<"" | "noColours" | "badLogo">("");
   const positions = [["", "logoAuto"], ["top", "logoTop"], ["side", "logoSide"]] as const;
-  // The built-in texts, shown where nothing of one's own is entered.
-  const builtIn = de as Record<string, string>;
+  // The built-in texts, shown where nothing of one's own is entered, in the language of the dashboard
+  // like the preview next to them.
+  const builtIn = $derived((settings.language === "de" ? de : en) as Record<string, string>);
 
   function fail(e: unknown) {
     const code = codeOf(e);
