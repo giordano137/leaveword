@@ -58,14 +58,29 @@ function backgroundOf(el: Element): string {
   return "";
 }
 
+// One canvas for every reading. A new one each time is slow on small devices, and a page can
+// make the readings frequent by changing an attribute of <html> or <body> often.
+let probe: CanvasRenderingContext2D | null | undefined;
+
 /** From 0 (black) to 255. Works for any CSS color syntax, because the canvas does the parsing. */
 function luminance(color: string): number | undefined {
-  const ctx = document.createElement("canvas").getContext("2d");
-  if (!ctx || !color) return;
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 1, 1);
-  const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (!color) return;
+  try {
+    probe ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    if (!probe) return;
+    // A color the canvas cannot parse leaves the old one in place, so start from black.
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = "#000";
+    probe.fillStyle = color;
+    probe.fillRect(0, 0, 1, 1);
+    const [r = 0, g = 0, b = 0, a = 0] = probe.getImageData(0, 0, 1, 1).data;
+    // A browser that hides what a canvas holds answers with transparent black. That says
+    // nothing about the page, and must not read as a dark one.
+    if (a === 0) return;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  } catch {
+    return;
+  }
 }
 
 class LeaveWord extends HTMLElement {
@@ -73,6 +88,9 @@ class LeaveWord extends HTMLElement {
   #root = this.attachShadow({ mode: "open" });
   #view?: IntersectionObserver;
   #theme?: MutationObserver;
+  #scheme = matchMedia("(prefers-color-scheme: dark)");
+  #frame = 0;
+  #seen = "";
   #t = texts("en", false);
   #preview?: Preview;
   #picked = "";
@@ -118,6 +136,7 @@ class LeaveWord extends HTMLElement {
     this.#rendered = true;
     this.#view?.disconnect();
     this.#theme?.disconnect();
+    this.#scheme.removeEventListener("change", this.#later);
     const lang = this.getAttribute("lang") || this.closest("[lang]")?.getAttribute("lang") || "en";
     this.#t = texts(lang, this.hasAttribute("formal"));
     const body = h("div", { class: "body" });
@@ -127,9 +146,9 @@ class LeaveWord extends HTMLElement {
     this.#root.replaceChildren(card);
 
     this.#matchHost();
-    this.#theme = new MutationObserver(() => this.#matchHost());
+    this.#theme = new MutationObserver(this.#later);
     for (const node of [document.documentElement, document.body]) this.#theme.observe(node, { attributes: true });
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.#matchHost());
+    this.#scheme.addEventListener("change", this.#later);
 
     if (this.#preview) {
       // Drawn at once, without the animation of unfolding.
@@ -151,13 +170,29 @@ class LeaveWord extends HTMLElement {
   disconnectedCallback() {
     this.#view?.disconnect();
     this.#theme?.disconnect();
+    this.#scheme.removeEventListener("change", this.#later);
+    cancelAnimationFrame(this.#frame);
+    this.#frame = 0;
   }
+
+  /** At most once per frame, however often the page changes <html> or <body>. */
+  #later = () => {
+    if (this.#frame) return;
+    this.#frame = requestAnimationFrame(() => {
+      this.#frame = 0;
+      this.#matchHost();
+    });
+  };
 
   #matchHost() {
     const text = getComputedStyle(this).color;
+    const background = backgroundOf(this);
+    // The same colors as the last time need no work.
+    if (`${text}|${background}` === this.#seen) return;
+    this.#seen = `${text}|${background}`;
     // A page may set no background at all and let the browser draw a dark one
     // (color-scheme). Light text then needs a dark card.
-    const bg = backgroundOf(this) || ((luminance(text) ?? 0) > 160 ? "#1c1c1e" : "#fff");
+    const bg = background || ((luminance(text) ?? 0) > 160 ? "#1c1c1e" : "#fff");
     this.style.setProperty("--host-bg", bg);
     this.style.setProperty("--host-text", text);
     // Only set when it changes, the observer below must not see its own work.

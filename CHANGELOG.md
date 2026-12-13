@@ -30,6 +30,11 @@ under *Before you update*. A release without that heading needs nothing from you
   address. A full table now forgets the entries with the fewest requests instead. With that many addresses
   an attacker can reset the counts of others, the other limits (per form per day, per account after wrong
   passwords) still apply.
+- The widget looks at the colours of the page less often. It used to read them again, with a new canvas,
+  for every change of an attribute of `<html>` or `<body>`, which a page that writes a style on every scroll
+  does many times a second. It now looks at most once per frame, and only when the colours have changed.
+  It also no longer takes every page for a dark one when the browser hides what a canvas holds, as some
+  browsers with protection against fingerprinting do.
 - On the design page the grey texts in the empty fields (greeting, text below, tiles) were always German.
   They follow the language of the dashboard now, like the preview next to them.
 
