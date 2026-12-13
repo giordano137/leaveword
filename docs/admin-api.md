@@ -76,7 +76,7 @@ Below `forms/{id}/`. All text of a submission comes from a stranger and has to b
 | `GET pages` | all with the form | `{"pages": [url]}` |
 | `POST submissions/{sid}/read` | all with the form | 204, for the own account |
 | `PATCH submissions/{sid}` | staff, editors of the form | item |
-| `DELETE submissions/{sid}` | staff | 204 |
+| `DELETE submissions/{sid}` | staff, fresh | 204 |
 
 `box` is `open` (default), `done`, `starred` or `spam`. `after` is the ID of the last item shown. An
 item is `id`, `intent`, `message`, `role`, `email`, `page`, `createdAt`, `unread`, `done`, `spam`,

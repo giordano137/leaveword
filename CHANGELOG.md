@@ -25,6 +25,9 @@ under *Before you update*. A release without that heading needs nothing from you
 
 ### Fixed
 
+- Deleting a message asks for a recent sign-in, like the other changes that cannot be undone. The
+  dashboard asks you in place and carries on. Only a script that calls the admin API itself has to
+  handle `sign_in_again`.
 - The widget in the preview of the design page showed German whatever the language of the dashboard.
   It follows the language of the dashboard now.
 
