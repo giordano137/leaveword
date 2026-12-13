@@ -76,6 +76,7 @@
   "markDone": "Done",
   "reopen": "Reopen",
   "copy": "Copy",
+  "copyTitle": "Copy without the email address",
   "copied": "Copied, without the email address",
   "copyFailed": "Copying is not possible",
   "isSpam": "Spam",
