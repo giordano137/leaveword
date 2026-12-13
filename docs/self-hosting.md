@@ -256,12 +256,12 @@ when you report a problem. An image that was not built from a version tag says `
 
 ```sh
 git fetch --tags
-git checkout v0.3.1              # the version you want, not the main branch
-VERSION=0.3.1 docker compose up -d --build
+git checkout v0.4.0              # the version you want, not the main branch
+VERSION=0.4.0 docker compose up -d --build
 ```
 
 Say the version twice: the first line chooses what is built, the second what the dashboard shows at the
-bottom. Without `VERSION` the program says `dev`. Put `VERSION=0.3.1` into `.env` instead to not type it
+bottom. Without `VERSION` the program says `dev`. Put `VERSION=0.4.0` into `.env` instead to not type it
 each time. The main branch is the work in progress, not a release.
 
 The compose files hand `VERSION` on from 0.3.1. Before that, build with
