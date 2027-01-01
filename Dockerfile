@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
 
-FROM --platform=$BUILDPLATFORM node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS widget
+FROM --platform=$BUILDPLATFORM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS widget
 WORKDIR /src/widget
 COPY widget/package.json widget/pnpm-lock.yaml widget/pnpm-workspace.yaml ./
 RUN npm install --global pnpm@12.6.0 && pnpm install --frozen-lockfile
 COPY widget/ ./
 RUN pnpm run build
 
-FROM --platform=$BUILDPLATFORM node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS dashboard
+FROM --platform=$BUILDPLATFORM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS dashboard
 WORKDIR /src/dashboard
 COPY dashboard/package.json dashboard/pnpm-lock.yaml dashboard/pnpm-workspace.yaml ./
 RUN npm install --global pnpm@12.6.0 && pnpm install --frozen-lockfile
@@ -20,7 +20,7 @@ RUN pnpm run build
 # the one of the final image because of the C library. Built on the machine's
 # own architecture; for the other one a cross compiler does the work, which is
 # much faster than emulating it.
-FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:523e75d7317f946a01ec5c2be132f9b54a7440a23c82cc1c05410652921e8001 AS server
+FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS server
 ARG TARGETARCH
 # The version of the program, "dev" without one. The image workflow passes the tag.
 ARG VERSION=dev
@@ -46,7 +46,7 @@ RUN set -eu; \
     CGO_ENABLED=1 GOARCH="$TARGETARCH" go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/leaveword ./cmd/leaveword; \
     mkdir /out/data
 
-FROM gcr.io/distroless/base-debian13:nonroot@sha256:b829eafe301110cc1d4e506c54a34d3bec972934911e26c10cbd2900f85ab252
+FROM gcr.io/distroless/base-debian13:nonroot@sha256:90ec1ffea069bc956aefca8e868eaf22db7126950e25fc63913c07a5c518ec75
 COPY --from=server /out/leaveword /usr/local/bin/leaveword
 # The licences of what is built in ask that their text goes with the program.
 COPY THIRD_PARTY_NOTICES.md /usr/share/doc/leaveword/THIRD_PARTY_NOTICES.md
