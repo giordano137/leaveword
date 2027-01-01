@@ -5,8 +5,8 @@ go 1.27.5
 require (
 	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/go-webauthn/webauthn v0.18.2
-	github.com/mattn/go-sqlite3 v1.14.53
-	golang.org/x/crypto v0.60.0
+	github.com/mattn/go-sqlite3 v1.14.55
+	golang.org/x/crypto v0.62.0
 )
 
 require (
@@ -18,5 +18,5 @@ require (
 	github.com/philhofer/fwd v1.2.0 // indirect
 	github.com/tinylib/msgp v1.6.4 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
